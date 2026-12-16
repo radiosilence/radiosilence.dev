@@ -1,0 +1,16 @@
+{% extends "layout.html" %}
+{% import "shots.html" as shots %}
+{% block content %}
+<article class="page pt-20 pb-24 sm:pt-32">
+  <h1 class="lede">{{ project.name }}</h1>
+  <p class="mt-8 mb-0 max-w-3xl text-title-sm leading-relaxed font-extralight text-strong">{{ project.about }}</p>
+  {% if !project.links.is_empty() %}
+  <p class="links mt-8">{% for (label, href) in project.links %}<a href="{{ href }}">{{ label }}</a> {% endfor %}</p>
+  {% endif %}
+  {{ shots::figure(project) }}
+  <div class="essay mt-16 sm:mt-24">{{ html|safe }}</div>
+  {% if let Some(next) = next %}
+  <p class="mt-24 mb-0 text-title font-extralight"><a href="{{ next.path() }}" rel="next">{{ next.name }} →</a></p>
+  {% endif %}
+</article>
+{% endblock %}

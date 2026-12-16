@@ -12,6 +12,8 @@ axum = "0.8.9"
 koan-kit-web = "0.17"
 sando = { version = "0.5", features = ["assets"] }
 tokio = { version = "1.54", features = ["macros", "rt-multi-thread", "signal"] }
+typst = "0.15.1"
+typst-html = "0.15.1"
 
 [build-dependencies]
 sando = { version = "0.5", default-features = false, features = ["build"] }

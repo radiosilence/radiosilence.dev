@@ -1,3 +1,120 @@
 @import "tailwindcss" source(none);
 @source "../templates";
 @import "./kit/theme.css";
+
+@layer base {
+  html {
+    @apply scroll-smooth motion-reduce:scroll-auto;
+  }
+}
+
+@layer components {
+  .page {
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-10;
+  }
+
+  /* The opening line, in its writer's own case rather than the kit's lowercase. */
+  .lede {
+    @apply m-0 max-w-4xl font-extralight text-balance normal-case;
+    font-size: clamp(2rem, 5.2vw, 3.75rem);
+    line-height: 1.12;
+  }
+
+  /* Text keeps a readable measure while pictures take the whole column. */
+  .essay {
+    @apply leading-relaxed;
+  }
+
+  .essay > :where(p, h2, ol, ul, dl) {
+    @apply max-w-2xl;
+  }
+
+  .essay > p:has(> .shot, > picture) {
+    @apply max-w-none;
+  }
+
+  .essay code {
+    @apply text-strong;
+  }
+
+  .essay > :first-child {
+    @apply mt-0;
+  }
+
+  .essay > :last-child {
+    @apply mb-0;
+  }
+
+  .essay a {
+    @apply underline underline-offset-3;
+  }
+
+  .essay > h2 {
+    @apply mt-16 mb-4 text-title font-extralight normal-case;
+  }
+
+  .essay .shot {
+    @apply my-12;
+  }
+
+  .essay > :is(ol, ul) {
+    @apply my-6 grid gap-3 ps-[3ch] marker:text-muted;
+  }
+
+  .essay > ul {
+    @apply list-disc;
+  }
+
+  .essay > ol {
+    @apply list-decimal;
+  }
+
+  .essay > dl {
+    @apply my-8;
+  }
+
+  .essay dt {
+    @apply mt-4;
+  }
+
+  .essay dd {
+    @apply m-0 text-muted;
+  }
+
+  /* A project's name in the left third, what it is in the rest. */
+  .case {
+    @apply grid gap-x-16 gap-y-8 md:grid-cols-[1fr_2fr];
+  }
+
+  .name {
+    @apply m-0 text-display font-extralight normal-case;
+  }
+
+  .name > a {
+    @apply text-strong no-underline hover:text-brand;
+  }
+
+  .links {
+    @apply flex flex-wrap gap-x-6 gap-y-2;
+  }
+
+  .shot {
+    @apply h-auto w-full border border-rule;
+  }
+
+  .index {
+    @apply m-0 grid gap-4;
+  }
+
+  .index > div {
+    @apply grid gap-x-6 sm:grid-cols-[14rem_1fr];
+  }
+
+  .index dd {
+    @apply m-0 text-muted;
+  }
+
+  .phone {
+    @apply max-w-sm;
+  }
+}
