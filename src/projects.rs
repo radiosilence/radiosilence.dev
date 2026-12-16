@@ -11,7 +11,6 @@ pub struct Project {
 }
 
 impl Project {
-    /// Under `/work`, since at radiosilence.github.io `/<repo>/` belongs to that repository's own Pages site.
     pub fn path(&self) -> String {
         format!("/work/{}", self.slug)
     }
