@@ -50,11 +50,11 @@
   }
 
   .essay > h2 {
-    @apply mt-16 mb-4 text-title font-extralight normal-case;
+    @apply mt-10 mb-4 text-title sm:mt-16 font-extralight normal-case;
   }
 
   .essay .shot {
-    @apply my-12;
+    @apply my-8 sm:my-12;
   }
 
   .essay > :is(ol, ul) {
@@ -83,7 +83,7 @@
 
   /* A project's name in the left third, what it is in the rest. */
   .case {
-    @apply grid gap-x-16 gap-y-8 md:grid-cols-[1fr_2fr];
+    @apply grid gap-x-16 gap-y-5 md:grid-cols-[1fr_2fr];
   }
 
   .name {
