@@ -153,7 +153,7 @@ pub const PROJECTS: &[Project] = &[
         name: "koan-kit",
         about: "The design system all of this is drawn with: GPUI components for native apps, askama components for the web.",
         links: &[
-            ("storybook", "https://ui.koan.rocks"),
+            ("storybook", "https://kit.koan.rocks"),
             (
                 "source",
                 "https://github.com/radiosilence/koan/tree/main/crates/koan-kit",

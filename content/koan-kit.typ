@@ -8,4 +8,4 @@ Components follow the system for contrast, text size, and reduced motion, and te
 
 koan-kit-web is the same design for server-rendered pages: controls as askama components, wired for Datastar, with one stylesheet. A checker fails the build on colours and sizes from outside it. kōan's web UI, séanced, dither, and this site use it.
 
-The web storybook is at #link("https://ui.koan.rocks")[ui.koan.rocks], and `cargo run -p koan-kit` opens the GPUI one.
+The web storybook is at #link("https://kit.koan.rocks")[kit.koan.rocks], and `cargo run -p koan-kit` opens the GPUI one.
