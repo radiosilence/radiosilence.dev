@@ -1,6 +1,6 @@
 #import "article.typ": *
 
-Every tool an MCP server exposes costs context whether it's used or not. Most of these have two: one returns a GraphQL schema, the other runs a query. Everything below a list is batched, so a model gets what it needs in one request instead of looping. TfL's 84 REST endpoints become one graph.
+Every tool an MCP server exposes costs context whether it's used or not. Most of these have two: one returns a GraphQL schema, the other runs a query. Everything below a list is batched, so there's no N+1 and a model rarely needs a second request. TfL's 84 REST endpoints become one graph.
 
 Sending mail, deleting calendar events, and paying for a round are previewed, then confirmed with a single-use token bound to a hash of the exact arguments. Text from third parties is marked untrusted in the schema.
 

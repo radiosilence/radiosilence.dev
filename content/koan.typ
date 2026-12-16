@@ -8,13 +8,13 @@ The core owns decoding, the queue, caching, and sync, and each front end links i
 
 Listening to your own collection on the go has mostly been for people who can set up a server. Everyone else rents their music, and it goes when the subscription does, or when a licence runs out.
 
-The desktop app can share its own library, on macOS and Linux. You turn it on in Settings, scan a QR code, and your phone is signed in. With Tailscale on both, it works from anywhere, encrypted, with nothing open to the internet. The computer has to be awake with kōan running, and if you want something that's always on, the headless server is there for that.
+The desktop app is also a server, on macOS and Linux. Turn on sharing, scan a QR code, and your phone is signed in, over your LAN or your tailnet. For something always on, there's the headless server.
 
 I care about this more than any of the audiophile stuff. Being able to self-host is power over your own life, and you shouldn't need a computer science degree to have it.
 
 = Remote control and handoff
 
-When you mix self-hosted apps with AirPlay, the audio has to stream over the wire from your phone, which is laggy. With kōan the device you send it to plays its own copy. Apps find each other on the local network, or through the server from anywhere, and _Move here_ brings the queue to the device in your hand.
+AirPlay from a self-hosted app streams everything through your phone, which is laggy. With kōan the target plays its own copy. Apps find each other on the local network, or through the server from anywhere, and _Move here_ brings the queue to the device in your hand.
 
 #shot("koan-tv.webp", "Now Playing on Apple TV: the sleeve, the track, and what comes next", width: 2400, height: 1350)
 

@@ -1,10 +1,10 @@
 #import "article.typ": *
 
-rsync puts everything down one SSH connection, so on a bad link one stalled stream stalls the lot. `mza` cuts the data into hashed pieces and moves them over several connections. A stall costs a share of the rate, and a piece is either verified or fetched again.
+rsync is one TCP stream, so a stall stops everything. `mza` moves the data as a private torrent over several, so a stall costs a share of the rate, and a piece that fails its hash is fetched again.
 
 = Losing the connection
 
-Either end can sleep, drop off, or move to another network halfway through. On the host the transfer runs detached from SSH and waits up to a day for you to come back. A file is renamed into place once all its pieces check out, so you never get half of one.
+Either end can sleep, drop off, or move to another network halfway through. On the host the transfer runs detached from SSH and waits up to a day for you to come back. Files are renamed into place once every piece verifies.
 
 = Nothing to install
 
