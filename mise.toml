@@ -1,0 +1,20 @@
+[tools]
+rust = { version = "latest", components = "rustfmt,clippy" }
+node = "24"
+# The release Cargo.toml takes the library from. Our own tool, so mise's wait before installing a new release is off.
+"github:radiosilence/sando" = { version = "0.5.0", minimum_release_age = "0" }
+"github:tailwindlabs/tailwindcss" = "4"
+
+[tasks.dev]
+description = "Run the site on http://localhost:3000, showing each change in the open page"
+depends = ["kit"]
+run = "sdo dev"
+
+[tasks.build]
+description = "Prerender the site into dist/, and check its classes against the web kit"
+depends = ["kit"]
+run = ["sdo build", "node styles/kit/kit-check.mjs templates src"]
+
+[tasks.lint]
+description = "Check formatting and run clippy"
+run = ["cargo fmt --check", "cargo clippy --all-targets -- -D warnings"]

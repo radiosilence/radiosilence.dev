@@ -1,0 +1,20 @@
+# radiosilence.dev: one askama page, crawled by `sdo build` into dist/, which nano-web serves.
+
+[site]
+origin = "https://radiosilence.dev"
+
+[app]
+package = "homepage"
+ready = "/healthz"
+
+[assets]
+dir = "public"
+# The kit's Head preloads the font by this name, with a hash in the query.
+fixed = ["geist-mono.woff2"]
+
+# The stylesheet, and the font it names, from the koan-kit-web version in Cargo.lock (`mise run kit` links its source).
+[[steps]]
+name = "tailwind"
+build = "cp styles/kit/geist-mono.woff2 {assets}/ && tailwindcss --input styles/app.css --output {assets}/app.css --minify"
+watch = "cp styles/kit/geist-mono.woff2 {assets}/ && tailwindcss --input styles/app.css --output {assets}/app.css --watch"
+on = ["styles/**"]

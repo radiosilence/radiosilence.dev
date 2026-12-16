@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  {{ kit::Head::new(assets.href("app.css")).title("radiosilence") }}
+  <meta name="description" content="Small web projects: sun maps, fan games and a Tubele solver.">
+  <link rel="canonical" href="{{ ORIGIN }}/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="radiosilence">
+  <meta property="og:description" content="Small web projects: sun maps, fan games and a Tubele solver.">
+  <meta property="og:url" content="{{ ORIGIN }}/">
+  <link rel="icon" href="{{ assets.href("icon.svg") }}" type="image/svg+xml">
+</head>
+<body>
+  <main class="mx-auto max-w-2xl px-5 py-12 sm:py-20">
+    <h1>radiosilence</h1>
+    <ul class="mt-10 grid gap-7">
+      {% for project in projects %}
+      <li>
+        <a class="text-title-sm font-light" href="https://{{ project.slug }}.radiosilence.dev/">{{ project.title }}</a>
+        <p class="mt-1 mb-0 text-muted">{{ project.about }}</p>
+      </li>
+      {% endfor %}
+    </ul>
+  </main>
+  {% filter kit::wrap(kit::Footer::new()) %}
+    {{ kit::Link::new("GitHub", "https://github.com/radiosilence") }}
+  {% endfilter %}
+</body>
+</html>
