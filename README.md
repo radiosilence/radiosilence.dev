@@ -6,7 +6,7 @@ What radiosilence makes: a front page, an article for each project, and the smal
 
 ## Content
 
-- `src/projects.rs` lists what the front page shows, in order: three headline projects, the smaller ones, then the MCP servers, the tooling and the experiments. A project's blurb also heads its article and describes it to search engines.
+- `src/projects.rs` lists what the front page shows, in order: three headline projects, the smaller ones, then the MCP servers, the tooling, and the experiments. A project's blurb also heads its article and describes it to search engines.
 - `content/<slug>.typ` is the article at `/work/<slug>`. `content/article.typ` holds what articles are written with, such as `shot` for a picture. Anything Typst warns about fails the build.
 - `templates/terminal/<slug>.html` is what a command-line project shows instead of a picture: output captured from a real run of it, as text.
 - `public/shots` holds the pictures, from the apps' demo data rather than anyone's own library. One that follows the colour scheme is a pair, `<name>-dark.avif` and `<name>-light.avif`.

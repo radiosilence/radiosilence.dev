@@ -1,10 +1,10 @@
 #import "article.typ": *
 
-Jest, Metro, Sapling, Buck2 and jj all ask watchman what changed on disk. watchwoman speaks the same protocol, JSON and BSER, and installs itself as `watchman`, so they carry on as before. The integration tests can be run against the real one to check they agree.
+Jest, Metro, Sapling, Buck2, and jj all ask watchman what changed on disk. watchwoman speaks the same protocol, JSON and BSER, and installs itself as `watchman`, so they carry on as before. The integration tests can be run against the real one to check they agree.
 
 = Against watchman
 
-Watching fresh Vite, Next and Expo projects on a Mac, a query takes 3.7 ms where watchman takes 100, mostly because there's no cookie file to wait for. The first scan is 26 ms to 112, and memory 9.6 MB to 26.5.
+Watching fresh Vite, Next, and Expo projects on a Mac, a query takes 3.7 ms where watchman takes 100, mostly because there's no cookie file to wait for. The first scan is 26 ms to 112, and memory 9.6 MB to 26.5.
 
 = Staying small
 

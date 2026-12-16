@@ -4,7 +4,7 @@ rsync puts everything down one SSH connection, so on a bad link one stalled stre
 
 = Losing the connection
 
-Either end can sleep, drop off or move to another network halfway through. On the host the transfer runs detached from SSH and waits up to a day for you to come back. A file is renamed into place once all its pieces check out, so you never get half of one.
+Either end can sleep, drop off, or move to another network halfway through. On the host the transfer runs detached from SSH and waits up to a day for you to come back. A file is renamed into place once all its pieces check out, so you never get half of one.
 
 = Nothing to install
 

@@ -27,12 +27,12 @@ pub struct Shot {
     pub themed: bool,
 }
 
-/// The most finished thing in each of music, apps and infrastructure, at full size.
+/// The most finished thing in each of music, apps, and infrastructure, at full size.
 pub const HEADLINES: &[Project] = &[
     Project {
         slug: "koan",
         name: "kōan",
-        about: "A bit-perfect, gapless music player and OpenSubsonic server for your own library, on macOS, Linux, iOS, tvOS, Android and in a terminal, all on one Rust core.",
+        about: "A bit-perfect, gapless music player and OpenSubsonic server for your own library, on macOS, Linux, iOS, tvOS, Android, and in a terminal, all on one Rust core.",
         links: &[
             ("koan.rocks", "https://koan.rocks"),
             ("demo, as demo / demo", "https://demo.koan.rocks"),
@@ -94,7 +94,7 @@ pub const HEADLINES: &[Project] = &[
     Project {
         slug: "jaritanet",
         name: "jaritanet",
-        about: "All the infrastructure as one Pulumi program: a k3s cluster across a VPS and a box at home, with deploys, monitoring, sign-in and a censorship-resistant VPN sharing port 443 with the websites.",
+        about: "All the infrastructure as one Pulumi program: a k3s cluster across a VPS and a box at home, with deploys, monitoring, sign-in, and a censorship-resistant VPN sharing port 443 with the websites.",
         links: &[("source", "https://github.com/radiosilence/jaritanet")],
         shots: &[],
         terminal: false,
@@ -106,7 +106,7 @@ pub const PROJECTS: &[Project] = &[
     Project {
         slug: "seanced",
         name: "séanced",
-        about: "A Soulseek client and music library manager that runs as a service. Ask for an album and it picks the best lossless copy, checks it for transcodes, tags it and files it.",
+        about: "A Soulseek client and music library manager that runs as a service. Ask for an album and it picks the best lossless copy, checks it for transcodes, tags it, and files it.",
         links: &[("source", "https://github.com/radiosilence/seanced")],
         shots: &[Shot {
             file: "seanced-library",
@@ -134,7 +134,7 @@ pub const PROJECTS: &[Project] = &[
     Project {
         slug: "sbr",
         name: "sbr",
-        about: "A sing-box compatible proxy core in Rust, small enough for an iOS tunnel extension, with apps for iPhone, iPad, Apple TV and Mac.",
+        about: "A sing-box compatible proxy core in Rust, small enough for an iOS tunnel extension, with apps for iPhone, iPad, Apple TV, and Mac.",
         links: &[
             ("sbr.blit.cc", "https://sbr.blit.cc"),
             ("source", "https://github.com/radiosilence/sbr"),
@@ -198,7 +198,7 @@ pub const MCP: Project = Project {
 pub const TOOLING: Project = Project {
     slug: "tooling",
     name: "tooling",
-    about: "Types, live updates, i18n and an LSP for building server-rendered sites with askama, axum and Datastar.",
+    about: "Types, live updates, i18n, and an LSP for building server-rendered sites with askama, axum, and Datastar.",
     links: &[],
     shots: &[],
     terminal: false,
@@ -232,7 +232,7 @@ pub const EXPERIMENTS: &[Item] = &[
     Item {
         href: "https://rushey-sun.radiosilence.dev/",
         title: "Rushey Sun",
-        about: "The same for Catford, Lewisham and the pub gardens",
+        about: "The same for Catford, Lewisham, and the pub gardens",
     },
     Item {
         href: "https://tubele.blit.cc/",
@@ -318,7 +318,7 @@ pub const TOOLS: &[Item] = &[
     Item {
         href: "https://github.com/radiosilence/sando",
         title: "sandō",
-        about: "Dev server, asset hashing and prerendering",
+        about: "Dev server, asset hashing, and prerendering",
     },
     Item {
         href: "https://github.com/radiosilence/nano-web",
