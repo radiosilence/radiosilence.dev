@@ -2,7 +2,7 @@
 {% import "shots.html" as shots %}
 {% block content %}
 <section class="page pt-20 sm:pt-32">
-  <h1 class="lede">Own stuff again</h1>
+  <h1 class="lede">own stuff again.</h1>
   <div class="essay mt-12 sm:mt-16">
     <p>We need to fight back against the concept of renting everything in our lives. Nothing this close to the heart should live at the pleasure of a large corporation, so I run my own homelab and my own music collection, and I built my own audio player. Then came a drink tracker, a Soulseek client, an image host, a proxy, and the infrastructure and tooling underneath.</p>
     <p>All of it is free, with the source on GitHub, no ads and no telemetry. I still think technology can be the thing that gives you back control of your own existence, and that shouldn't depend on a subscription or on knowing how to run a server. Everyone should have a choice.</p>
@@ -25,6 +25,7 @@
 <div class="page mt-32 grid gap-x-10 gap-y-24 sm:mt-48 md:grid-cols-2">
   {% for project in PROJECTS %}
   <section>
+    {{ shots::terminal(project) }}
     {% for shot in project.shots %}{{ shots::picture(shot) }}{% endfor %}
     <h2 class="name mt-6"><a href="{{ project.path() }}">{{ project.name }}</a></h2>
     <p class="mt-4 mb-0 leading-relaxed">{{ project.about }}</p>
