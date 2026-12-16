@@ -270,7 +270,7 @@ pub const EXPERIMENTS: &[Item] = &[
 pub const BY_HAND: &[Item] = &[
     Item {
         href: "https://github.com/pypa/pip/pull/789",
-        title: "pip",
+        title: "pip (contribution)",
         about: "2013. SSL certificate verification, which shipped in 1.3 as the fix for CVE-2013-1629",
     },
     Item {
