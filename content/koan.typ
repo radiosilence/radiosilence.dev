@@ -4,6 +4,14 @@ Built from 25 years of messing about with music, being annoyed with pretty much 
 
 The core owns decoding, the queue, caching, and sync, and each front end links it directly. The GPUI apps do 120Hz easily, and an idle window draws nothing.
 
+= Breaking free from streaming
+
+Listening to your own collection on the go has mostly been for people who can set up a server. Everyone else rents their music, and it goes when the subscription does, or when a licence runs out.
+
+The desktop app can share its own library, on macOS and Linux. You turn it on in Settings, scan a QR code, and your phone is signed in. With Tailscale on both, it works from anywhere, encrypted, with nothing open to the internet. The computer has to be awake with kōan running, and if you want something that's always on, the headless server is there for that.
+
+I care about this more than any of the audiophile stuff. Being able to self-host is power over your own life, and you shouldn't need a computer science degree to have it.
+
 = Remote control and handoff
 
 When you mix self-hosted apps with AirPlay, the audio has to stream over the wire from your phone, which is laggy. With kōan the device you send it to plays its own copy. Apps find each other on the local network, or through the server from anywhere, and _Move here_ brings the queue to the device in your hand.
