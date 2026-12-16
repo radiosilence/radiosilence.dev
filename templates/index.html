@@ -27,7 +27,7 @@
 <div class="page mt-32 grid gap-x-10 gap-y-24 sm:mt-48 md:grid-cols-2">
   {% for project in PROJECTS %}
   <section>
-    {{ shots::terminal(project) }}
+    {{ shots::terminal(project, true) }}
     {% for shot in project.shots %}{{ shots::picture(shot) }}{% endfor %}
     <h2 class="name mt-6"><a href="{{ project.path() }}">{{ project.name }}</a></h2>
     <p class="mt-4 mb-0 leading-relaxed">{{ project.about }}</p>
