@@ -1,29 +1,68 @@
-<!doctype html>
-<html lang="en-GB">
-<head>
-  {{ kit::Head::new(assets.href("app.css")).title("radiosilence") }}
-  <meta name="description" content="Small web projects: sun maps, fan games and a Tubele solver.">
-  <link rel="canonical" href="{{ ORIGIN }}/">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="radiosilence">
-  <meta property="og:description" content="Small web projects: sun maps, fan games and a Tubele solver.">
-  <meta property="og:url" content="{{ ORIGIN }}/">
-  <link rel="icon" href="{{ assets.href("icon.svg") }}" type="image/svg+xml">
-</head>
-<body>
-  <main class="mx-auto max-w-2xl px-5 py-12 sm:py-20">
-    <h1>radiosilence</h1>
-    <ul class="mt-10 grid gap-7">
-      {% for project in projects %}
-      <li>
-        <a class="text-title-sm font-light" href="https://{{ project.slug }}.radiosilence.dev/">{{ project.title }}</a>
-        <p class="mt-1 mb-0 text-muted">{{ project.about }}</p>
-      </li>
-      {% endfor %}
-    </ul>
-  </main>
-  {% filter kit::wrap(kit::Footer::new()) %}
-    {{ kit::Link::new("GitHub", "https://github.com/radiosilence") }}
-  {% endfilter %}
-</body>
-</html>
+{% extends "layout.html" %}
+{% import "shots.html" as shots %}
+{% block content %}
+<section class="page pt-20 sm:pt-32">
+  <h1 class="lede">Own stuff again</h1>
+  <div class="essay mt-12 sm:mt-16">
+    <p>We need to fight back against the concept of renting everything in our lives. Nothing this close to the heart should live at the pleasure of a large corporation, so I run my own homelab and my own music collection, and I built my own audio player. Then came a drink tracker, a Soulseek client, an image host, a proxy, and the infrastructure and tooling underneath.</p>
+    <p>All of it is free, with the source on GitHub, no ads and no telemetry. I still think technology can be the thing that gives you back control of your own existence, and that shouldn't depend on a subscription or on knowing how to run a server. Everyone should have a choice.</p>
+    <p>Self-hosted and open source software has tended to mean putting up with worse UX, mostly because polish takes a team. LLM-assisted development changes that: one person can take something that works and make it what it should have been, with native apps, accessibility and low resource use. I've been building fairly high-quality software for a <em>loooong</em> time (decades) before AI existed, and I'd like to think the decisions reflect that rather than vibing slop. It lets me be more of an architect, technical lead and product owner than the person typing out the code.</p>
+    <p>&mdash; James, <a href="https://github.com/radiosilence">@radiosilence</a></p>
+  </div>
+</section>
+
+<div id="work" class="page mt-28 grid gap-32 sm:mt-40 sm:gap-48">
+  {% for project in HEADLINES %}
+  <section>
+    <h2 class="lede"><a class="text-strong no-underline hover:text-brand" href="{{ project.path() }}">{{ project.name }}</a></h2>
+    <p class="mt-6 mb-0 max-w-3xl text-title-sm leading-relaxed font-extralight text-strong">{{ project.about }}</p>
+    {{ links(project) }}
+    {{ shots::figure(project) }}
+  </section>
+  {% endfor %}
+</div>
+
+<div class="page mt-32 grid gap-x-10 gap-y-24 sm:mt-48 md:grid-cols-2">
+  {% for project in PROJECTS %}
+  <section>
+    {% for shot in project.shots %}{{ shots::picture(shot) }}{% endfor %}
+    <h2 class="name mt-6"><a href="{{ project.path() }}">{{ project.name }}</a></h2>
+    <p class="mt-4 mb-0 leading-relaxed">{{ project.about }}</p>
+    {{ links(project) }}
+  </section>
+  {% endfor %}
+</div>
+
+{{ listed(MCP, SERVERS) }}
+{{ listed(TOOLING, TOOLS) }}
+{{ listed(ARCHITECTURE, NO_ITEMS) }}
+
+<section id="experiments" class="page mt-32 pb-24">
+  <div class="case">
+    <h2 class="name">experiments</h2>
+    {{ list(EXPERIMENTS) }}
+  </div>
+</section>
+{% endblock %}
+{% macro links(project) %}
+<p class="links mt-6"><a href="{{ project.path() }}" aria-label="More about {{ project.name }}">read more</a>{% for (label, href) in project.links %} <a href="{{ href }}">{{ label }}</a>{% endfor %}</p>
+{% endmacro %}
+{% macro list(items) %}
+<dl class="index">
+  {% for item in items %}
+  <div><dt><a href="{{ item.href }}">{{ item.title }}</a></dt><dd>{{ item.about }}</dd></div>
+  {% endfor %}
+</dl>
+{% endmacro %}
+{% macro listed(project, items) %}
+<section class="page mt-32">
+  <div class="case">
+    <h2 class="name"><a href="{{ project.path() }}">{{ project.name }}</a></h2>
+    <div>
+      <p class="m-0 max-w-2xl leading-relaxed">{{ project.about }}</p>
+      {{ links(project) }}
+      {% if !items.is_empty() %}<div class="mt-10">{{ list(items) }}</div>{% endif %}
+    </div>
+  </div>
+</section>
+{% endmacro %}

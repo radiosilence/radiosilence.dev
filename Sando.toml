@@ -1,4 +1,4 @@
-# radiosilence.dev: one askama page, crawled by `sdo build` into dist/, which nano-web serves.
+# radiosilence.dev: askama pages, crawled by `sdo build` into dist/, which nano-web serves.
 
 [site]
 origin = "https://radiosilence.dev"

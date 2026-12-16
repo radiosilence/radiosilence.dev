@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  {{ kit::Head::new(assets.href("app.css")).title(title) }}
+  <meta name="description" content="{{ about }}">
+  <link rel="canonical" href="{{ ORIGIN }}{{ path }}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ title }}">
+  <meta property="og:description" content="{{ about }}">
+  <meta property="og:url" content="{{ ORIGIN }}{{ path }}">
+  <meta property="og:image" content="{{ ORIGIN }}{{ assets.href("og.jpg") }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="kōan on a Mac and an iPhone">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="{{ assets.href("icon.svg") }}" type="image/svg+xml">
+</head>
+<body>
+  {{ kit::SkipLink::new("skip to content", "content") }}
+  <header class="page flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2 pt-8">
+    <a class="text-title-sm font-extralight text-strong no-underline" href="/">radiosilence</a>
+    <nav class="flex flex-wrap gap-x-5 gap-y-1 text-control" aria-label="Site">
+      <a href="/#work">work</a>
+      <a href="{{ ARCHITECTURE.path() }}">architecture</a>
+      <a href="/#experiments">experiments</a>
+      <a href="https://blit.cc">cv</a>
+      <a href="https://github.com/radiosilence">github</a>
+    </nav>
+  </header>
+  <main id="content">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
