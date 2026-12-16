@@ -266,6 +266,60 @@ pub const EXPERIMENTS: &[Item] = &[
     },
 ];
 
+/// Written before LLMs could help. The best known first, then newest to oldest.
+pub const BY_HAND: &[Item] = &[
+    Item {
+        href: "https://github.com/pypa/pip/pull/789",
+        title: "pip",
+        about: "2013. SSL certificate verification, which shipped in 1.3 as the fix for CVE-2013-1629",
+    },
+    Item {
+        href: "https://github.com/radiosilence/xr",
+        title: "xr",
+        about: "2015. A tiny XMLHttpRequest wrapper from before fetch, with over 440 stars",
+    },
+    Item {
+        href: "https://github.com/radiosilence/Ham",
+        title: "Ham",
+        about: "2012. A PHP microframework, from when that was a reasonable thing to write",
+    },
+    Item {
+        href: "https://github.com/radiosilence/mst-task",
+        title: "mst-task",
+        about: "2021. Typed async tasks for MobX-state-tree",
+    },
+    Item {
+        href: "https://github.com/radiosilence/HedgeSonic",
+        title: "HedgeSonic",
+        about: "2020. My first go at a Subsonic player. It got as far as listing artists",
+    },
+    Item {
+        href: "https://github.com/radiosilence/redux-rx-http",
+        title: "redux-rx-http",
+        about: "2017. HTTP requests through redux-observable",
+    },
+    Item {
+        href: "https://github.com/radiosilence/python-nginx",
+        title: "python-nginx",
+        about: "2012. Reads and writes nginx configs, because string manipulation is so '90s",
+    },
+    Item {
+        href: "https://github.com/radiosilence/subdown",
+        title: "subdown",
+        about: "2011. Downloads the images from a subreddit",
+    },
+    Item {
+        href: "https://github.com/radiosilence/wire",
+        title: "wire",
+        about: "2011. Messaging for activists. Long defunct and not secure, so don't use it",
+    },
+    Item {
+        href: "https://github.com/radiosilence/trouble",
+        title: "trouble",
+        about: "2009. Runs a game of Assassins, with a killboard",
+    },
+];
+
 pub const SERVERS: &[Item] = &[
     Item {
         href: "https://github.com/radiosilence/fastmail-cli",

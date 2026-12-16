@@ -10,7 +10,8 @@ use axum::response::Html;
 use axum::routing::get;
 use koan_kit_web as kit;
 use projects::{
-    ARCHITECTURE, EXPERIMENTS, HEADLINES, Item, MCP, PROJECTS, Project, SERVERS, TOOLING, TOOLS,
+    ARCHITECTURE, BY_HAND, EXPERIMENTS, HEADLINES, Item, MCP, PROJECTS, Project, SERVERS, TOOLING,
+    TOOLS,
 };
 use sando::Assets;
 
