@@ -94,7 +94,7 @@ pub const HEADLINES: &[Project] = &[
     Project {
         slug: "jaritanet",
         name: "jaritanet",
-        about: "All the infrastructure as one Pulumi program: a k3s cluster across a VPS and a box at home, with deploys, monitoring, sign-in, and a censorship-resistant VPN sharing port 443 with the websites.",
+        about: "All the infrastructure as one Pulumi program: k3s across a VPS and a box at home, with deploys, monitoring, OIDC, and a censorship-resistant VPN sharing 443 with the websites.",
         links: &[("source", "https://github.com/radiosilence/jaritanet")],
         shots: &[],
         terminal: false,
@@ -171,7 +171,7 @@ pub const PROJECTS: &[Project] = &[
     Project {
         slug: "muzamana",
         name: "muzamana",
-        about: "Copies files the way rsync does, with SSH to set it up and BitTorrent to move the data, so a bad connection doesn't kill it.",
+        about: "rsync-style copies over BitTorrent, negotiated over SSH, so a bad link doesn't kill the transfer.",
         links: &[("source", "https://github.com/radiosilence/muzamana")],
         shots: &[],
         terminal: true,
@@ -306,7 +306,7 @@ pub const BY_HAND: &[Item] = &[
     Item {
         href: "https://github.com/radiosilence/jquery-kojax",
         title: "jquery-kojax",
-        about: "2012. The server sends HTML and says where on the page it goes, which is how htmx and Datastar work now",
+        about: "2012. Server-driven HTML swaps, years before htmx and Datastar",
     },
     Item {
         href: "https://github.com/radiosilence/python-nginx",
@@ -321,7 +321,7 @@ pub const BY_HAND: &[Item] = &[
     Item {
         href: "https://github.com/radiosilence/wire",
         title: "wire",
-        about: "2011. Secure messaging for people who aren't technical, through good UX. It encrypted in the browser five years before WhatsApp finished rolling out end-to-end encryption. Long defunct, so don't use it",
+        about: "2011. Secure messaging with UX for non-technical people. Client-side AES-256 five years before WhatsApp finished rolling out E2EE. Long defunct, so don't use it",
     },
     Item {
         href: "https://github.com/radiosilence/trouble",

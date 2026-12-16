@@ -1,8 +1,8 @@
 #import "article.typ": *
 
-One `pulumi up` creates the VPS, installs k3s on it, reads the kubeconfig back, and deploys everything into the cluster it just built. It's all TypeScript: DNS, TLS, OIDC clients, network policy, metrics, and every app. The box itself runs k3s, tailscaled, and sshd, and the rest is workloads.
+One `pulumi up` creates the VPS, installs k3s, and deploys into the cluster it just built: DNS, TLS, OIDC clients, network policy, metrics, and every app, all in TypeScript. The host runs k3s, tailscaled, and sshd, and the rest is workloads.
 
-The second node is a Dell OptiPlex at home behind NAT with nothing forwarded. It joins over Tailscale, and Cilium does the networking.
+The node at home is behind NAT with nothing forwarded, so node-to-node traffic rides the tailnet. Cilium is the CNI.
 
 = Deploys
 
@@ -12,9 +12,9 @@ Secrets are in 1Password. CI holds one token, which can read one vault, and the 
 
 = Port 443
 
-Xray owns the port and decides per connection. A valid VPN client is proxied, and everything else (a visitor, or a censor's probe) is relayed to Traefik, so the cover site is the real site with its real certificate. Hysteria2 runs beside it over UDP. VPN clients resolve through unbound over DoT.
+Xray (VLESS-REALITY) owns the port. Anything that doesn't authenticate, active probes included, falls through to Traefik, so the cover site is the real site with its real certificate. Hysteria2 has the UDP side. VPN clients resolve through unbound over DoT.
 
-Roles are enforced at the gateway, so editing your profile doesn't get you anywhere.
+Roles are enforced at the gateway, not in the client profile.
 
 = Patching
 
@@ -22,6 +22,6 @@ The VPS checks for security updates every two hours and reboots when one needs i
 
 = Monitoring
 
-Each node scrapes itself and remote-writes to VictoriaMetrics, with a 512 MB buffer, so when my home connection drops the graphs fill in afterwards. Grafana opens on the things that have broken before: USB disks, memory ceilings, the uplink, certificates.
+Each node scrapes itself and remote-writes to VictoriaMetrics, with a 512 MB buffer for when my home connection drops. Grafana opens on the things that have broken before: USB disks, memory ceilings, the uplink, certificates.
 
 Media is btrfs RAID1 with a monthly scrub and nightly read-only snapshots. It's all in one house, so that isn't a backup.

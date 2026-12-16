@@ -8,7 +8,7 @@ I've spent quite a while now playing with non-React stacks out of boredom and cu
 
 = askama-datastar
 
-#link(gh("askama-datastar"))[The glue] between the two: patches, SSE streams that reopen, typed signals, a CSP. A page is drawn by the same templates whether it's loaded whole or changed in place.
+#link(gh("askama-datastar"))[The glue] between the two: patches, SSE streams that reopen, typed signals, a CSP. The same templates render full pages and fragments.
 
 = askama-gettext
 

@@ -1,6 +1,6 @@
 #import "article.typ": *
 
-Jest, Metro, Sapling, Buck2, and jj all ask watchman what changed on disk. watchwoman speaks the same protocol, JSON and BSER, and installs itself as `watchman`, so they carry on as before. The integration tests can be run against the real one to check they agree.
+Jest, Metro, Sapling, Buck2, and jj all use watchman. watchwoman speaks its protocol (JSON and BSER) and installs as `watchman`, so nothing needs reconfiguring. The integration tests can be run against the real one to check they agree.
 
 = Against watchman
 
