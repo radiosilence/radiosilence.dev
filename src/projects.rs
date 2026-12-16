@@ -270,7 +270,7 @@ pub const EXPERIMENTS: &[Item] = &[
 pub const BY_HAND: &[Item] = &[
     Item {
         href: "https://github.com/pypa/pip/pull/789",
-        title: "pip",
+        title: "pip (contribution)",
         about: "2013. SSL certificate verification, which shipped in 1.3 as the fix for CVE-2013-1629",
     },
     Item {
@@ -299,6 +299,16 @@ pub const BY_HAND: &[Item] = &[
         about: "2017. HTTP requests through redux-observable",
     },
     Item {
+        href: "https://github.com/radiosilence/mort",
+        title: "mort",
+        about: "2014. An immutable state store with undo and redo, the year before Redux",
+    },
+    Item {
+        href: "https://github.com/radiosilence/jquery-kojax",
+        title: "jquery-kojax",
+        about: "2012. The server sends HTML and says where on the page it goes, which is how htmx and Datastar work now",
+    },
+    Item {
         href: "https://github.com/radiosilence/python-nginx",
         title: "python-nginx",
         about: "2012. Reads and writes nginx configs, because string manipulation is so '90s",
@@ -311,7 +321,7 @@ pub const BY_HAND: &[Item] = &[
     Item {
         href: "https://github.com/radiosilence/wire",
         title: "wire",
-        about: "2011. Messaging for activists. Long defunct and not secure, so don't use it",
+        about: "2011. Secure messaging for people who aren't technical, through good UX. It encrypted in the browser five years before WhatsApp finished rolling out end-to-end encryption. Long defunct, so don't use it",
     },
     Item {
         href: "https://github.com/radiosilence/trouble",

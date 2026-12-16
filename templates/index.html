@@ -1,19 +1,21 @@
 {% extends "layout.html" %}
 {% import "shots.html" as shots %}
 {% block content %}
-<section class="page pt-20 sm:pt-32">
+<section class="page pt-14 sm:pt-32">
   <h1 class="lede">own stuff again.</h1>
-  <div class="essay mt-12 sm:mt-16">
-    <p>We need to fight back against the concept of renting everything in our lives. Nothing this close to the heart should live at the pleasure of a large corporation, so I run my own homelab and my own music collection, and I built my own audio player. Then came a drink tracker, a Soulseek client, an image host, a proxy, and the infrastructure and tooling underneath.</p>
-    <p>All of it is free, with the source on GitHub, no ads, and no telemetry. I still think technology can be the thing that gives you back control of your own existence, and that shouldn't depend on a subscription or on knowing how to run a server. Everyone should have a choice.</p>
+  <div class="essay mt-8 sm:mt-16">
+    <p>Technology should free people. Most of it is now another tool to extract value from them, and I don't think our relationship with it should have to reflect the nature of capital. We need to fight back against the concept of renting everything in our lives. Nothing this close to the heart should live at the pleasure of a large corporation.</p>
+    <p>So I run my own homelab and my own music collection, and I built my own audio player. Then came a drink tracker, a Soulseek client, an image host, a proxy, and the infrastructure and tooling underneath. All of it is free, with the source on GitHub, no ads, and no telemetry.</p>
+    <p>I still think technology can be the thing that gives you back control of your own existence, and that shouldn't depend on a subscription or on knowing how to run a server. Everyone should have a choice.</p>
     <p>Where you live or how much money you have shouldn't deny you access to content and technology, and at the moment it does, through legal situations that leave those of us in the west with immense privilege. Open source software that people can host themselves is key to emancipating people from that.</p>
+    <p>Those tools are useless unless they're in people's hands, and people can use them without being a software engineer. Taking your own music with you used to mean paying for streaming or learning to run a server. Now you point kōan's desktop app at your music, scan a QR code with your phone, and use Tailscale when you're away from home. You can cancel the subscription, and nobody can take your albums away.</p>
     <p>Self-hosted and open source software has tended to mean putting up with worse UX, mostly because polish takes a team. LLM-assisted development changes that: one person can take something that works and make it what it should have been, with native apps, accessibility, and low resource use. It lets me be more of an architect, technical lead, and product owner than the person typing out the code.</p>
     <p>My 20+ years in the industry have taught me what sort of UX makes a product feel polished and a joy to use. I hope that's reflected in the software I'm giving to the world.</p>
     <p>&mdash; James, <a href="https://github.com/radiosilence">@radiosilence</a></p>
   </div>
 </section>
 
-<div id="work" class="page mt-28 grid gap-32 sm:mt-40 sm:gap-48">
+<div id="work" class="page mt-16 grid gap-16 sm:mt-40 sm:gap-48">
   {% for project in HEADLINES %}
   <section>
     <h2 class="lede"><a class="text-strong no-underline hover:text-brand" href="{{ project.path() }}">{{ project.name }}</a></h2>
@@ -24,14 +26,17 @@
   {% endfor %}
 </div>
 
-<div class="page mt-32 grid gap-x-10 gap-y-24 sm:mt-48 md:grid-cols-2">
+<div class="page mt-16 grid grid-cols-1 gap-x-10 gap-y-16 sm:mt-48 sm:gap-y-24 md:grid-cols-2">
   {% for project in PROJECTS %}
-  <section>
-    {{ shots::terminal(project, true) }}
-    {% for shot in project.shots %}{{ shots::picture(shot) }}{% endfor %}
-    <h2 class="name mt-6"><a href="{{ project.path() }}">{{ project.name }}</a></h2>
+  <section class="flex flex-col">
+    <h2 class="name"><a href="{{ project.path() }}">{{ project.name }}</a></h2>
     <p class="mt-4 mb-0 leading-relaxed">{{ project.about }}</p>
     {{ links(project) }}
+    {# Below the text when stacked, as the projects above are; side by side, the pictures line up along the top. #}
+    <div class="mt-6 md:order-first md:mt-0 md:mb-6">
+      {{ shots::terminal(project, true) }}
+      {% for shot in project.shots %}{{ shots::picture(shot) }}{% endfor %}
+    </div>
   </section>
   {% endfor %}
 </div>
@@ -40,17 +45,17 @@
 {{ listed(TOOLING, TOOLS) }}
 {{ listed(ARCHITECTURE, NO_ITEMS) }}
 
-<section class="page mt-32">
+<section class="page mt-16 sm:mt-32">
   <div class="case">
     <h2 class="name">by hand</h2>
     <div>
-      <p class="m-0 max-w-2xl leading-relaxed">Most of what's above is LLM-assisted. This is from before that was possible, and some of it is really old. There's a gap because I was working full time, and at the end of the day I wanted to get away from computers.</p>
-      <div class="mt-10">{{ list(BY_HAND) }}</div>
+      <p class="m-0 max-w-2xl leading-relaxed">Most of what's above is LLM-assisted. This is from before that was possible, and some of it is really old. There's a gap because I was working full time, so most of what I was building never went on GitHub publicly. A few of these were half-finished versions of things that turned out to be needed later.</p>
+      <div class="mt-8 sm:mt-10">{{ list(BY_HAND) }}</div>
     </div>
   </div>
 </section>
 
-<section id="experiments" class="page mt-32 pb-24">
+<section id="experiments" class="page mt-16 pb-16 sm:mt-32 sm:pb-24">
   <div class="case">
     <h2 class="name">experiments</h2>
     {{ list(EXPERIMENTS) }}
@@ -68,13 +73,13 @@
 </dl>
 {% endmacro %}
 {% macro listed(project, items) %}
-<section class="page mt-32">
+<section class="page mt-16 sm:mt-32">
   <div class="case">
     <h2 class="name"><a href="{{ project.path() }}">{{ project.name }}</a></h2>
     <div>
       <p class="m-0 max-w-2xl leading-relaxed">{{ project.about }}</p>
       {{ links(project) }}
-      {% if !items.is_empty() %}<div class="mt-10">{{ list(items) }}</div>{% endif %}
+      {% if !items.is_empty() %}<div class="mt-8 sm:mt-10">{{ list(items) }}</div>{% endif %}
     </div>
   </div>
 </section>
