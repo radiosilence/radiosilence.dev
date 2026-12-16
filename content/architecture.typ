@@ -4,7 +4,7 @@ I care more about how a system is architected, and that the language is appropri
 
 = Values, in order of precedence
 
-+ Never lose, leak or corrupt the user's data.
++ Never lose, leak, or corrupt the user's data.
 + Work where it's used, against what it talks to. Real devices and real servers first, then make it fast, then tidy.
 + Fast and frugal, as measured. A claim about speed carries a number.
 + Simple, and one of each. An abstraction waits for its third use.
@@ -15,7 +15,7 @@ I care more about how a system is architected, and that the language is appropri
 - A Rust core owns the logic, and front ends are thin. A UI that can link the core does.
 - State crosses boundaries as whole snapshots, so a missed update can't leave a client wrong forever.
 - Servers render HTML and patch it over SSE. Static sites ship no script.
-- One GraphQL schema serves remotes, scripts and agents. MCP exposes it.
+- One GraphQL schema serves remotes, scripts, and agents. MCP exposes it.
 - SQLite unless there's a reason. A static musl binary in a `scratch` image, shipped with the Pulumi package that runs it.
 
 = Enforcement

@@ -1,10 +1,10 @@
 #import "article.typ": *
 
-I've spent quite a while now playing with non-React stacks out of boredom and curiosity, and the one that's stuck for me has been axum, askama and Datastar. It's pleasant to use, blindingly fast, low on resources, and SSR by default. You do miss out on the type safety TSX gives you though, and those ergonomics matter for both manual and AI-assisted coding, so I've been building up the ecosystem.
+I've spent quite a while now playing with non-React stacks out of boredom and curiosity, and the one that's stuck for me has been axum, askama, and Datastar. It's pleasant to use, blindingly fast, low on resources, and SSR by default. You do miss out on the type safety TSX gives you though, and those ergonomics matter for both manual and AI-assisted coding, so I've been building up the ecosystem.
 
 = askama-analyzer
 
-#link(gh("askama-analyzer"))[A language server] for askama templates. It runs askama's own code generator, keeps the template position of every token it generates, and asks rust-analyzer about the result. Completion, go to definition, renames and errors come back in template positions, and they're the compiler's answers because it's the compiler's code. #link(gh("zed-askama"))[zed-askama] packages it for Zed with a tree-sitter grammar.
+#link(gh("askama-analyzer"))[A language server] for askama templates. It runs askama's own code generator, keeps the template position of every token it generates, and asks rust-analyzer about the result. Completion, go to definition, renames, and errors come back in template positions, and they're the compiler's answers because it's the compiler's code. #link(gh("zed-askama"))[zed-askama] packages it for Zed with a tree-sitter grammar.
 
 = askama-datastar
 

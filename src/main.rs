@@ -45,7 +45,7 @@ async fn main() -> anyhow::Result<()> {
     let index = Index {
         assets: &assets,
         title: "radiosilence",
-        about: "Software by James Cleveland: music, apps, infrastructure, MCP servers and Rust web tooling. Free, with the source.",
+        about: "Software by James Cleveland: music, apps, infrastructure, MCP servers, and Rust web tooling. Free, with the source.",
         path: "/",
     }.render()?;
 

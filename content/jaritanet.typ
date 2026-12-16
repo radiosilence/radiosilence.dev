@@ -1,6 +1,6 @@
 #import "article.typ": *
 
-One `pulumi up` creates the VPS, installs k3s on it, reads the kubeconfig back, and deploys everything into the cluster it just built. It's all TypeScript: DNS, TLS, OIDC clients, network policy, metrics and every app. The box itself runs k3s, tailscaled and sshd, and the rest is workloads.
+One `pulumi up` creates the VPS, installs k3s on it, reads the kubeconfig back, and deploys everything into the cluster it just built. It's all TypeScript: DNS, TLS, OIDC clients, network policy, metrics, and every app. The box itself runs k3s, tailscaled, and sshd, and the rest is workloads.
 
 The second node is a Dell OptiPlex at home behind NAT with nothing forwarded. It joins over Tailscale, and Cilium does the networking.
 

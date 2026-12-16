@@ -2,12 +2,22 @@
 {% macro figure(project) %}
 {% if project.slug == "jaritanet" %}
 <div class="mt-12">{% include "jaritanet.html" %}</div>
+{% else if project.terminal %}
+<div class="mt-12">{{ terminal(project, false) }}</div>
 {% else if project.shots.len() > 1 %}
 <div class="mt-12 grid grid-cols-2 gap-5 md:grid-cols-4">
   {% for shot in project.shots %}{{ picture(shot) }}{% endfor %}
 </div>
 {% else if !project.shots.is_empty() %}
 <div class="mt-12">{% for shot in project.shots %}{{ picture(shot) }}{% endfor %}</div>
+{% endif %}
+{% endmacro %}
+{# What a command prints, captured from a run of it: all of it, or cropped to the shape of a screenshot. #}
+{% macro terminal(project, cropped) %}
+{% if project.terminal %}
+<pre {% if cropped %}class="terminal aspect-3/2 overflow-hidden"{% else %}class="terminal overflow-x-auto" tabindex="0" role="region" aria-label="{{ project.name }} in a terminal"{% endif %}>
+{%- if project.slug == "muzamana" %}{% include "terminal/muzamana.html" %}{% else %}{% include "terminal/watchwoman.html" %}{% endif -%}
+</pre>
 {% endif %}
 {% endmacro %}
 {% macro picture(shot) %}
