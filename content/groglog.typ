@@ -2,7 +2,7 @@
 
 I hate the concept of people profiting off others' misery and struggle. So I set out to build something easily better than the paid, closed source alternatives, and released it for free, to help people live the healthier lives they want without being productised by those wishing to exploit their difficulties.
 
-The free option didn't cut it either: Drinkaware's app is slow, can't graph, can't export, and treats a forgotten day the same as a dry one.
+It had to be fast, draw proper graphs, export everything, and know a forgotten day from a dry one.
 
 = The model
 
