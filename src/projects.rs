@@ -164,7 +164,7 @@ pub const PROJECTS: &[Project] = &[
 pub const MCP: Project = Project {
     slug: "mcp",
     name: "MCP servers",
-    about: "Self-hosted MCP servers, each a GraphQL schema behind two tools, and an OAuth gateway that makes them work as Claude connectors.",
+    about: "Self-hosted MCP servers, each one a GraphQL API, and an OAuth gateway that makes them work as Claude connectors.",
     links: &[("gateway", "https://github.com/radiosilence/mcp-gateway")],
     shots: &[],
 };
