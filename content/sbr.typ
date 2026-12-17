@@ -18,4 +18,4 @@ sing-box profiles run unchanged, remote profiles and rule-sets included. A field
 
 It connects only to what your profile names. No account, no analytics, and credentials stay in the Keychain. The #link("https://sbr.blit.cc/benchmarks/")[benchmarks] include the paths where sing-box is faster.
 
-The iPhone, iPad, and Apple TV apps are in beta on TestFlight. There's a notarised Mac app, static Linux binaries, and signed OpenWrt feeds.
+The iPhone, iPad, and Apple TV apps are in beta on #link("https://testflight.apple.com/join/mubsuUwB")[TestFlight]. There's a notarised Mac app, static Linux binaries, and signed OpenWrt feeds.

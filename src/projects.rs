@@ -121,7 +121,13 @@ pub const PROJECTS: &[Project] = &[
         slug: "dither",
         name: "dïther",
         about: "An image and video hosting service and app designed for minimalism, viewing experience, and image quality. No ads, no cruft.",
-        links: &[("source", "https://github.com/radiosilence/dither")],
+        links: &[
+            (
+                "TestFlight beta",
+                "https://testflight.apple.com/join/TNwHpkrK",
+            ),
+            ("source", "https://github.com/radiosilence/dither"),
+        ],
         shots: &[Shot {
             file: "dither",
             alt: "dïther’s app: an album, its page washed in the colours of the first picture",
@@ -136,6 +142,10 @@ pub const PROJECTS: &[Project] = &[
         name: "sbr",
         about: "A sing-box compatible proxy core in Rust, small enough for an iOS tunnel extension, with apps for iPhone, iPad, Apple TV, and Mac.",
         links: &[
+            (
+                "TestFlight beta",
+                "https://testflight.apple.com/join/mubsuUwB",
+            ),
             ("sbr.blit.cc", "https://sbr.blit.cc"),
             ("source", "https://github.com/radiosilence/sbr"),
         ],
