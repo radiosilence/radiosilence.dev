@@ -119,12 +119,12 @@ pub const PROJECTS: &[Project] = &[
     },
     Project {
         slug: "dither",
-        name: "dither",
+        name: "dïther",
         about: "An image and video host with unlisted links that preview properly everywhere. No feed, no ads, no tracking, and the metadata gets stripped.",
         links: &[("source", "https://github.com/radiosilence/dither")],
         shots: &[Shot {
             file: "dither",
-            alt: "dither’s app: albums, and two pictures on their way up",
+            alt: "dïther’s app: an album, its page washed in the colours of the first picture",
             width: 2400,
             height: 1600,
             themed: true,
