@@ -35,11 +35,26 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
 
+  # Known vulnerabilities in the lockfile. An advisory can land on any day, so
+  # every push to main is audited and a pull request is not. The image waits for it.
+  # One that cannot be fixed yet is ignored in .cargo/audit.toml, with why.
+  audit:
+    name: Security Audit
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: cargo install cargo-audit --locked --version 0.23.0
+      - run: cargo audit
+
   image:
     name: Image
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: build
+    needs: [build, audit]
     if: github.ref == 'refs/heads/main'
     permissions:
       contents: read

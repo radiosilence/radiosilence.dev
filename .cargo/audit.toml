@@ -1,0 +1,12 @@
+# Advisories no available release clears, so that `cargo audit` still fails on
+# anything new. Remove each entry once its cause moves.
+[advisories]
+ignore = [
+    # quick-xml 0.38, through typst -> hayagriva -> citationberg: quadratic time
+    # on hostile XML. The typst world in src/article.rs is rooted at content/ and
+    # resolves no packages, so it parses only what ships in this repository.
+    # Remove once typst moves to quick-xml 0.41.
+    "RUSTSEC-2026-0194",
+    # quick-xml 0.38, as above: memory exhaustion from namespace declarations.
+    "RUSTSEC-2026-0195",
+]
