@@ -1,6 +1,6 @@
 name: CI/CD
 
-# Prerenders the site and, on main, publishes it as the image jaritanet deploys at radiosilence.dev.
+# Lints a pull request; on main, prerenders the site and publishes it as the image jaritanet deploys at radiosilence.dev.
 on:
   # Every push to main, docs included: the deployment follows main's head, so every head needs an image.
   push:
@@ -26,18 +26,35 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: mise run lint
       - run: mise run build
+        if: github.event_name != 'pull_request'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name != 'pull_request'
         with:
           name: dist
           path: dist
           include-hidden-files: true
           if-no-files-found: error
 
+  # Known vulnerabilities in the lockfile. An advisory can land on any day, so
+  # every push to main is audited and a pull request is not. The image waits for it.
+  # One that cannot be fixed yet is ignored in .cargo/audit.toml, with why.
+  audit:
+    name: Security Audit
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: cargo install cargo-audit --locked --version 0.23.0
+      - run: cargo audit
+
   image:
     name: Image
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: build
+    needs: [build, audit]
     if: github.ref == 'refs/heads/main'
     permissions:
       contents: read
