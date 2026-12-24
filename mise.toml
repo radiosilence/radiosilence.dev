@@ -2,7 +2,7 @@
 rust = { version = "latest", components = "rustfmt,clippy" }
 node = "24"
 # The release Cargo.toml takes the library from. Our own tool, so mise's wait before installing a new release is off.
-"github:radiosilence/sando" = { version = "0.5.0", minimum_release_age = "0" }
+"github:radiosilence/sando" = { version = "0.6.0", minimum_release_age = "0" }
 "github:tailwindlabs/tailwindcss" = "4"
 
 [tasks.dev]
