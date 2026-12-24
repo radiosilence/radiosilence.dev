@@ -1,33 +1,52 @@
 {# A project's pictures at full width: a diagram for what has no screen, phones side by side. #}
 {% macro figure(project) %}
-{% if project.slug == "jaritanet" %}
-<div class="mt-8 sm:mt-12">{% include "jaritanet.html" %}</div>
-{% else if project.terminal %}
-<div class="mt-8 sm:mt-12">{{ terminal(project, false) }}</div>
-{% else if project.shots.len() > 1 %}
-<div class="mt-8 sm:mt-12 grid grid-cols-2 gap-5 md:grid-cols-4">
-  {% for shot in project.shots %}{{ picture(shot) }}{% endfor %}
-</div>
-{% else if !project.shots.is_empty() %}
-<div class="mt-8 sm:mt-12">{% for shot in project.shots %}{{ picture(shot) }}{% endfor %}</div>
-{% endif %}
+  {% if project.slug == "jaritanet" %}
+    <div class="mt-8 sm:mt-12">{% include "jaritanet.html" %}</div>
+  {% else if project.terminal %}
+    <div class="mt-8 sm:mt-12">{{ terminal(project, false) }}</div>
+  {% else if project.shots.len() > 1 %}
+    <div class="mt-8 sm:mt-12 grid grid-cols-2 gap-5 md:grid-cols-4">
+      {% for shot in project.shots %}{{ picture(shot) }}{% endfor %}
+    </div>
+  {% else if !project.shots.is_empty() %}
+    <div class="mt-8 sm:mt-12">{% for shot in project.shots %}{{ picture(shot) }}{% endfor %}</div>
+  {% endif %}
 {% endmacro %}
 {# What a command prints, captured from a run of it: all of it, or cropped to the width, at one height where two sit side by side. #}
 {% macro terminal(project, cropped) %}
-{% if project.terminal %}
-<pre {% if cropped %}class="terminal overflow-hidden md:h-60"{% else %}class="terminal overflow-x-auto" tabindex="0" role="region" aria-label="{{ project.name }} in a terminal"{% endif %}>
+  {% if project.terminal %}
+    <pre
+      {% if cropped %}class="terminal overflow-hidden md:h-60"{% else %}class="terminal overflow-x-auto" tabindex="0" role="region" aria-label="{{ project.name }} in a terminal"{% endif %}
+    >
 {%- if project.slug == "muzamana" %}{% include "terminal/muzamana.html" %}{% else %}{% include "terminal/watchwoman.html" %}{% endif -%}
 </pre>
-{% endif %}
+  {% endif %}
 {% endmacro %}
 {% macro picture(shot) %}
-{% if shot.themed %}
-<picture>
-  <source srcset="{{ assets.href(&format!("shots/{}-light.avif", shot.file)) }}" media="(prefers-color-scheme: light)">
-  <img class="shot" src="{{ assets.href(&format!("shots/{}-dark.avif", shot.file)) }}" width="{{ shot.width }}" height="{{ shot.height }}" loading="lazy" alt="{{ shot.alt }}">
-</picture>
-{% else %}
-{# Its shadows leave a wide margin, so it runs past the column. #}
-<img class="h-auto max-w-none w-full lg:-mx-14 lg:w-[calc(100%+7rem)]" src="{{ assets.href(&format!("shots/{}", shot.file)) }}" width="{{ shot.width }}" height="{{ shot.height }}" fetchpriority="high" alt="{{ shot.alt }}">
-{% endif %}
+  {% if shot.themed %}
+    <picture>
+      <source
+        srcset="{{ assets.href(&format!("shots/{}-light.avif", shot.file)) }}"
+        media="(prefers-color-scheme: light)"
+      >
+      <img
+        class="shot"
+        src="{{ assets.href(&format!("shots/{}-dark.avif", shot.file)) }}"
+        width="{{ shot.width }}"
+        height="{{ shot.height }}"
+        loading="lazy"
+        alt="{{ shot.alt }}"
+      >
+    </picture>
+  {% else %}
+    {# Its shadows leave a wide margin, so it runs past the column. #}
+    <img
+      class="h-auto max-w-none w-full lg:-mx-14 lg:w-[calc(100%+7rem)]"
+      src="{{ assets.href(&format!("shots/{}", shot.file)) }}"
+      width="{{ shot.width }}"
+      height="{{ shot.height }}"
+      fetchpriority="high"
+      alt="{{ shot.alt }}"
+    >
+  {% endif %}
 {% endmacro %}
