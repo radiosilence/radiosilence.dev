@@ -1,3 +1,5 @@
+<img alt="" src="public/icon.svg" width="96">
+
 # radiosilence.dev
 
 What radiosilence makes: a front page, an article for each project, and the small experiments. [blit.cc](https://blit.cc) is the CV. [askama](https://github.com/askama-rs/askama) templates drawn with [koan-kit-web](https://kit.koan.rocks), articles in [Typst](https://typst.app), prerendered by [sandō](https://github.com/radiosilence/sando).
