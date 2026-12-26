@@ -9,14 +9,14 @@ publish = false
 anyhow = "1"
 askama = "0.16"
 axum = "0.8.9"
-koan-kit-web = "0.17"
-sando = { version = "0.6", features = ["assets"] }
+koan-kit-web = "0.32"
+sando = { version = "0.12", features = ["assets"] }
 tokio = { version = "1.54", features = ["macros", "rt-multi-thread", "signal"] }
 typst = "0.15.1"
 typst-html = "0.15.1"
 
 [build-dependencies]
-sando = { version = "0.6", default-features = false, features = ["build"] }
+sando = { version = "0.12", default-features = false, features = ["build"] }
 
 [lints.rust]
 unsafe_code = "forbid"
