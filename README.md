@@ -23,7 +23,7 @@ Each push to main publishes an image on [nano-web](https://github.com/radiosilen
 
 `mise run poi` serves it on http://127.0.0.1:3000, and `mise run poi:check` checks it. The questions, the results and what each answer counts towards are in `poi/content/*.quiz`, and the cases, the cards and the news are text files beside them. Everything a visitor does is in the address, so the server keeps nothing.
 
-Each push to main publishes its image as well, and jaritanet deploys it the same way.
+A push to main that changes `poi/` publishes its image, and jaritanet deploys that, its updater following the image's `main` tag.
 
 ## Adding an experiment
 

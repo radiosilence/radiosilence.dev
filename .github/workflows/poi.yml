@@ -1,10 +1,13 @@
 name: Person of Interest
 
-# Tests poi/, the server at poi.radiosilence.dev; on main, publishes it as the image jaritanet deploys there.
+# Tests poi/, the server at poi.radiosilence.dev; on main, publishes it as the image jaritanet deploys there. The
+# deployment follows the image's `main` tag and not the branch, so a push that leaves poi/ alone needs nothing from here.
 on:
-  # Every push to main, not only one that changes poi/: the deployment follows main's head, so every head needs an image.
   push:
     branches: [main]
+    paths:
+      - "poi/**"
+      - ".github/workflows/poi.yml"
   pull_request:
     paths:
       - "poi/**"
@@ -79,8 +82,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Known vulnerabilities in poi/Cargo.lock. An advisory can land on any day, so every push to main is audited and a pull
-  # request is not. The image waits for it.
+  # Known vulnerabilities in poi/Cargo.lock. The image waits for it.
   audit:
     name: Security Audit
     if: github.event_name != 'pull_request'
@@ -118,5 +120,5 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - run: |
           docker buildx build dist --file Dockerfile --platform linux/amd64,linux/arm64 \
-            --tag "$IMAGE:sha-${GITHUB_SHA::7}" --tag "$IMAGE:latest" \
+            --tag "$IMAGE:$GITHUB_SHA" --tag "$IMAGE:main" \
             --label org.opencontainers.image.revision="$GITHUB_SHA" --push
