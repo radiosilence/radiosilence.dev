@@ -274,6 +274,11 @@ pub const EXPERIMENTS: &[Item] = &[
         title: "The Gentlemen",
         about: "Two quizzes and a card game",
     },
+    Item {
+        href: "https://poi.radiosilence.dev/",
+        title: "Person of Interest",
+        about: "Three quizzes, four games, and an interview your chatbot takes with curl",
+    },
 ];
 
 /// Written before LLMs could help. The best known first, then newest to oldest.
