@@ -1,0 +1,37 @@
+[package]
+name = "poi"
+description = "poi.radiosilence.dev: a Person of Interest fan site, whose quizzes a person takes in a browser and a language model takes with curl"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# A workspace of its own: the homepage beside it is prerendered, and this is a server.
+[workspace]
+
+[dependencies]
+askama = { version = "0.16.1", default-features = false }
+askama_datastar = "0.3.6"
+askamastar = "0.11.2"
+axum = "0.8.9"
+resvg = { version = "0.51.0", default-features = false, features = ["fontdb"] }
+serde = "1.0.230"
+tokio = { version = "1.55.0", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tower = { version = "0.5.3", features = ["util"] }
+tower-http = { version = "0.7.1", features = ["compression-gzip", "limit"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# As askamastar has it.
+unused_async_trait_impl = "allow"
+# Every share and score here is a small number, shown rounded.
+cast_possible_truncation = "allow"
+cast_possible_wrap = "allow"
+cast_precision_loss = "allow"
+cast_sign_loss = "allow"
+
+[profile.release]
+lto = "thin"
+strip = true

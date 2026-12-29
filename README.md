@@ -17,9 +17,17 @@ What radiosilence makes: a front page, an article for each project, and the smal
 
 Each push to main publishes an image on [nano-web](https://github.com/radiosilence/nano-web). [jaritanet](https://github.com/radiosilence/jaritanet) deploys it at radiosilence.dev, its updater following this repository's main.
 
+## Person of Interest
+
+[poi.radiosilence.dev](https://poi.radiosilence.dev) is a fan site for the television show: tests, games, and an interview that a language model takes with curl. It is a server, so it lives here in `poi/`, a Rust workspace of its own on [askamastar](https://askamastar.radiosilence.dev), and not in a repository on GitHub Pages.
+
+`mise run poi` serves it on http://127.0.0.1:3000, and `mise run poi:check` checks it. The questions, the results and what each answer counts towards are in `poi/content/*.quiz`, and the cases, the cards and the news are text files beside them. Everything a visitor does is in the address, so the server keeps nothing.
+
+Each push to main publishes its image as well, and jaritanet deploys it the same way.
+
 ## Adding an experiment
 
-Experiments stay in their own repositories, on their own GitHub Pages. Add one to `EXPERIMENTS` in `src/projects.rs`, linked at `https://radiosilence.github.io/<name>/`.
+Experiments stay in their own repositories, on their own GitHub Pages, unless one needs a server of its own, as [Person of Interest](#person-of-interest) does. Add one to `EXPERIMENTS` in `src/projects.rs`, linked at `https://radiosilence.github.io/<name>/`.
 
 An experiment can have `<name>.radiosilence.dev` instead:
 

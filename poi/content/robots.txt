@@ -1,0 +1,29 @@
+# Every answer here is an address, so there's no end to them.
+
+# Whoever fetches a page because a person asked for it is welcome to all of it, and so is whatever draws a link.
+User-agent: Claude-User
+User-agent: ChatGPT-User
+User-agent: Perplexity-User
+User-agent: MistralAI-User
+User-agent: facebookexternalhit
+User-agent: meta-externalfetcher
+User-agent: Twitterbot
+User-agent: Slackbot
+User-agent: Slackbot-LinkExpanding
+User-agent: Discordbot
+User-agent: LinkedInBot
+User-agent: TelegramBot
+User-agent: WhatsApp
+Disallow:
+
+# Anyone else would be here for ever.
+User-agent: *
+Allow: /interview/all
+Disallow: /who/
+Disallow: /box/
+Disallow: /side/
+Disallow: /interview/
+Disallow: /numbers/
+Disallow: /trumps/
+Disallow: /seconds/
+Disallow: /payphone/

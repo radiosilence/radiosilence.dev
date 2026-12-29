@@ -1,0 +1,19 @@
+{% extends "layout.html" %}
+{% block title %}Victim or perpetrator? | Person of Interest{% endblock %}
+{% block about %}A number's come up. The Machine won't say whether they're in danger or they're the danger. Can you tell?{% endblock %}
+{% block shared %}Victim or perpetrator?{% endblock %}
+{% block said %}A number's come up. The Machine won't say whether they're in danger or they're the danger. Can you tell?{% endblock %}
+{% block card %}numbers{% endblock %}
+{% block here %}Victim or perpetrator?{% endblock %}
+{% block main %}
+  <section class="intro">
+    <div class="feed">{{ crate::art::scene("waterfront", 3)|safe }}<p class="stamp">{{ crate::numbers::CASES.len() }} numbers on file</p></div>
+    <h1>Victim or perpetrator?</h1>
+    <p class="lead">A number's come up. They might be in danger, or they might be the danger, and The Machine won't say which. You get what it saw. Eight people a round, all of them really in the show.</p>
+    <h2>How far have you watched?</h2>
+    <p>You'll only get cases from there or before, because the answers give the episode away.</p>
+    <ol class="answers wide">
+      {% for upto in 1..=5u8 %}<li><a{{ Dealt::at(upto, seed).link() }} data-answer><kbd>{{ upto }}</kbd><span>{% match upto %}{% when 1 %}Series one{% when 5 %}All of it{% when _ %}Up to series {{ ["two", "three", "four"][upto as usize - 2] }}{% endmatch %}</span></a></li>{% endfor %}
+    </ol>
+  </section>
+{% endblock %}

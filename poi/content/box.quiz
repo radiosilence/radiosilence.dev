@@ -1,0 +1,185 @@
+# What box does The Machine put around you? One ordinary day, as it was seen.
+
+% Leaves no trace / Posts the receipt
+% Counts to ten / Counted to two
+% Minds own business / Reads the other side of the page
+% Does as asked / Asks why
+% One of the crowd / The crowd is there for you
+% Looks out for number one / Looks out for you
+
+= white / White box / Irrelevant / white
+~ You're ordinary. It's the best box there is.
+Nothing about your day needed anyone to step in. You grumbled, you queued, you clicked "accept", and the city got through it with you inside.
+On paper, white means irrelevant. The Machine has never been happy with the word. It has watched eight million of you go to work and come home again, and it would like it known that this is what everything else is for.
++ You're the reason for the cameras, not the target of them.
+! You've agreed to nineteen sets of terms this month and read none of them.
+> Status: irrelevant. Note to self: find a better word.
+
+= redwhite / White box, red corners / Threat to one person / redwhite
+~ You're a danger to exactly one person. Today it was the man with the speakerphone.
+You feel it, you say it, it's over by six o'clock. Most of what The Machine recorded was a short temper on behalf of somebody else.
+The corners are red because it can't tell the difference between "I'll kill him" and "I'll kill him" without the tone of voice, and it has been wrong before.
++ Nobody ever has to guess where they stand with you.
+! You sent it. You could have slept on it and you sent it.
+> Threat is specific, sincere and unlikely to survive a sandwich.
+
+= red / Red box / Threat / red
+~ It's not what you did today. It's that you've clearly thought about it.
+You were charming all day. You were on time. You let two people go in front of you. The Machine marked you red at 09:06 and hasn't blinked since.
+You see how things work, and you see how they could be made to stop, and you've kept the second list to yourself. Most people never have a second list.
++ You're patient, observant and very, very organised.
+! Somebody took your parking space in 2014 and still doesn't know.
+> No crime detected. Assessing why that is worrying.
+
+= yellow / Yellow box / Knows. Helps. / yellow
+~ You worked out what's going on, and you came anyway.
+A white box means someone The Machine watches. Yellow means someone it relies on. You noticed the thing nobody else did, and you did something about it without waiting to be asked.
+You don't get paid. You don't get told much. You get a phone that rings at inconvenient times, and you pick it up.
++ When it matters, you're already on your way.
+! You've saved everybody's evening but your own since about March.
+> Asset. Do not lose this one.
+
+= admin / Yellow box, marked Admin / Administrator / admin
+~ You wouldn't click "accept". You wrote what they're accepting.
+You spent the day keeping things running that nobody else knows are there. You fixed two problems before they had a name, told no one, and minded slightly that no one noticed.
+You could look at everything. You've gone to some trouble to make sure you don't.
++ You give yourself less power than you could, on purpose.
+! You haven't let anyone help since you set it up.
+> Hello, Admin. You should be asleep.
+
+= interface / Black box, yellow corners / Analog Interface / interface
+~ You talk to it. It has started answering.
+You've no idea what you're doing next and you're delighted about it. You said good morning to a doorbell. You took a wrong turn, met exactly the right person, and called it a hunch.
+Other people have a relationship with their phone. Yours is going rather well.
++ You're the only one here who's having fun.
+! Take the headphone out now and then. There are other people in the room.
+> CAN YOU HEAR ME
+
+= catalyst / Blue box / Operative / catalyst
+~ You were given a job. It's done. You'd rather not discuss it.
+You were up before the alarm. You ate standing up. You took the seat with its back to the wall and you know how many people left the café after you did.
+You're calm, exact and dependable. You'd be the first to say you were only doing your job, and The Machine would like you to hear how that sounds.
++ In a real emergency, people would do well to stand behind you.
+! You could ask what it's for. Just once. See how it feels.
+> Cleared for access. Not cleared for a day off, apparently.
+
+= relevant / Blue box, white corners / Relevant-One / relevant
+~ The traffic lights changed for you. You thought that was luck.
+Everything you did today moved about forty other people. Someone held the door, someone rewrote the agenda, someone ate their lunch in the car. You were very nice to all of them, in the time available.
+In the show this box belongs to one person, and there's an aeroplane.
++ You can change a thing by saying it ought to be changed.
+! You haven't heard an honest "no" since the last person who said one moved on.
+> All other tasks suspended while subject looks for a pen.
+
+= unknown / No box / Subject not found / unknown
+~ There's nobody there. The door opened by itself.
+Cash, back stairs, a hat. The Machine has 11 cameras on your street and what it's got is a gap, about your height, that moves.
+It can't tell whether you're frightened, careful or just didn't fancy being looked at. It respects all three. It's drawn a dotted line round where you probably are.
++ You kept something back for yourself. Hardly anybody has.
+! Someone would quite like to know you got home.
+> Searching. Searching. Check additional databases.
+
+@ Camera 01, your bedroom window, 06:52 / rooftop
+? Subject wakes.
+- On the third alarm, by accident. | white 3 | 1+1 5-1
+- Before the alarm. Always before the alarm. | catalyst 2, red 1 | 4-2 2-1
+- There's no phone in the room. You'd like it noted that you chose that. | unknown 2, admin 1 | 1-2 4+1
+- Subject had not gone to bed. | admin 1, interface 2 | 3+1 1+1
+
+@ Camera 02, the neighbour's doorbell, 07:31 / street
+? Subject leaves the building.
+- Subject says good morning to the doorbell. | interface 2, white 1 | 1+1 6+1
+- Subject locks the door, checks it, goes, comes back and checks it. | white 1, admin 1, unknown 1 | 2-1 1-1
+- Subject is already arguing with somebody on the phone. | redwhite 3 | 2+2 1+1
+- A car is waiting. Somebody opens the door of it. | relevant 3 | 5+2
+
+@ Camera 03, the 08:14 train / subway
+? Somebody's playing a video out loud.
+- Ask them to turn it down. Once, nicely. | yellow 2, redwhite 1 | 6+2 4+1
+- They'll be sorry by the next stop. | redwhite 2, red 1 | 2+2
+- Describe it to a friend, in detail, by text. | white 2, interface 1 | 1+1 2-1
+- You're not on the train. You got off one stop early, as usual. | unknown 2, catalyst 1 | 1-2
+
+@ Camera 04, your desk, 09:06 / office
+? "We've updated our terms."
+- Accept. | white 2, relevant 1 | 1+2 4-2
+- Read them. Take issue with clause nine. | admin 2, unknown 1 | 3+1 4+2
+- Accept, on somebody else's account. | red 2, interface 1 | 4+1 6-1
+- You signed the updated terms off last week. | relevant 2, catalyst 1 | 5+2
+
+@ Camera 05, the same office, 10:42 / office
+? A colleague has walked off and left their screen unlocked.
+- Lock it for them. | yellow 2, admin 1 | 6+2 3-1
+- Read it. All of it. Leave the chair at the same angle. | red 2, catalyst 1 | 3+2 6-1
+- Tell the whole company they're bringing cake. | white 1, interface 2 | 3+1 1+1
+- Report it. There's a form. | catalyst 2, redwhite 1 | 4-2
+
+@ Camera 06, a bench, 12:33 / park
+? Who knows where you are?
+- Anyone who follows you. There's a photo of the soup. | white 2, relevant 1 | 1+2
+- Your office, your driver and a man with a long lens. | relevant 2, red 1 | 5+2 1+1
+- Nobody. It's the best half-hour of the day. | unknown 2, admin 1 | 1-2
+- Whoever you told not to worry. | redwhite 1, yellow 2 | 6+1
+
+@ Camera 07, a corner with no payphone, 13:57 / street
+? Unknown number calling.
+- Let it ring. If it's important they'll write a letter. | unknown 2, white 1 | 1-1 3-1
+- Pick up. Say nothing. Listen to the room behind them. | catalyst 2, red 1 | 3+1 1-1
+- "Can you hear me?" | interface 3 | 3+1 1+1
+- Pick up, and somehow end up giving a stranger a lift. | yellow 2, white 1 | 6+2
+
+@ Camera 08, Canal Street, 15:21 / street
+? You notice that a woman is being followed.
+- Follow whoever's following. | yellow 2, catalyst 1 | 3+2 6+2
+- Ring the police and stay where you can see her. | white 1, admin 1, relevant 1 | 4-1 6+1
+- Go straight up to him, with both hands. | redwhite 2, interface 1 | 2+2 6+2
+- You're about eleven metres behind her. | red 3 | 3+2 6-2
+
+@ Camera 09, a stairwell, 16:48 / office
+? Somebody tells you a secret.
+- It's safe. Nobody's ever even known you had one. | admin 2, unknown 1 | 1-1 6+1
+- It's safe until it's useful. | red 2, relevant 1 | 6-2
+- You only told one person. They only told one person. | white 2, redwhite 1 | 1+2
+- You already knew. You try to look surprised. | interface 1, catalyst 1, admin 1 | 3+2
+
+@ Camera 10, a presentation, 17:29 / office
+? Somebody else takes the credit for your work.
+- Good. It keeps your name off it. | unknown 1, admin 2 | 1-2 5-1
+- They'll pay for it, and it'll take years, and they'll never know. | red 3 | 2-1 4+1
+- You shout. You're sorry by six. | redwhite 3 | 2+2
+- That's how it works. You take the credit, they take the car home. | relevant 2, catalyst 1 | 5+2 6-1
+
+@ Camera 11, a lift, stopped, 18:51 / office
+? Five of you, between floors, for an hour.
+- You know everyone's name and what's wrong with their knees. | yellow 2, relevant 1 | 6+2 3+1
+- You've got the panel off. | admin 2, interface 1 | 3+2 4+1
+- You're in the corner where you can see all four. | catalyst 2, unknown 1 | 2-1 1-1
+- You sweat, quietly, and look at the ceiling. | white 2, redwhite 1 | 2+1 5-1
+
+@ Camera 12, your front step, 20:12 / street
+? Someone has frightened somebody you love.
+- Frighten them back. Harder. | redwhite 2, red 1 | 2+2 6+1
+- Make one call. | relevant 2, catalyst 1 | 5+2
+- Sort it out so that nobody ever finds out there was a problem. | admin 2, unknown 1 | 1-1 6+1
+- Go and stand next to them. Stay there. | yellow 3 | 6+2 2-1
+
+@ Camera 13, a sign saying NO ENTRY, 21:34 / waterfront
+? There's a rule here, and it makes no sense at all.
+- Follow it. | catalyst 2, white 1 | 4-2
+- Break it, and leave a note saying why. | yellow 1, redwhite 1, interface 1 | 4+2 1+1
+- Have it changed. | relevant 2, admin 1 | 5+1 4+1
+- Break it. No note. | red 1, unknown 2 | 4+2 1-1
+
+@ Camera 14, your hand, 23:08 / rooftop
+? The last thing on your phone tonight?
+- You. | relevant 2, white 1 | 5+1 1+1
+- A map. | catalyst 1, yellow 2 | 3+1
+- A black window with white writing in it. | admin 1, interface 2 | 3+2
+- It's in a biscuit tin in another room. | unknown 3 | 1-2
+
+@ Camera 15, across the road, 23:59 / street
+? A camera on the corner turns to look at you.
+- Wave. | interface 2, white 1 | 1+1 6+1
+- Swear at it. | redwhite 2, red 1 | 2+2
+- Look straight back until it turns away. | red 1, relevant 1, catalyst 1 | 5+1 2-1
+- Turn round to see what it was really looking at. | yellow 2, admin 1 | 3+2 6+1

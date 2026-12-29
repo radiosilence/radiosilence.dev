@@ -1,0 +1,75 @@
+{% extends "layout.html" %}
+{% block title %}{% if quiz.is_done(&at.sheet) %}{{ best().name }}{% else %}{{ at.sheet.0.len() + 1 }} of {{ quiz.questions.len() }}{% endif %} | {{ at.which.title() }}{% endblock %}
+{% block about %}{{ at.which.about() }}{% endblock %}
+{% block shared %}{% if quiz.is_done(&at.sheet) %}{{ best().name }}. {{ best().line }}{% else %}{{ at.which.title() }}{% endif %}{% endblock %}
+{% block said %}{% if !quiz.is_done(&at.sheet) %}{{ at.which.about() }}{% else if at.which == Which::Interview %}An interview for language models. Give it to yours.{% else %}{{ at.which.title() }} Take it yourself.{% endif %}{% endblock %}
+{% block card %}{{ at.which.id() }}{% if quiz.is_done(&at.sheet) %}-{{ best().id }}{% endif %}{% endblock %}
+{% block here %}{{ at.which.title() }}{% endblock %}
+{% block main %}
+  {% if let Some((number, question)) = quiz.next(&at.sheet) %}
+    <section class="taking" aria-label="Question {{ number }}">
+      <div class="feed">{{ scene(question.scene, **number)|safe }}<p class="stamp">{{ question.place }}</p></div>
+      <div class="question">
+        <ol class="progress" aria-label="{{ *number - 1 }} of {{ quiz.questions.len() }} answered">{% for _ in &quiz.questions %}<li{% if loop.index < *number %} class="done"{% else if loop.index == *number %} class="now"{% endif %}></li>{% endfor %}</ol>
+        <h1 class="ask">{{ question.ask }}</h1>
+        <ol class="answers">
+          {% for option in &question.options %}
+            <li><a{{ after(*loop.index0).link() }} data-answer><kbd>{{ crate::quiz::letter(*loop.index0)|upper }}</kbd><span>{{ option.text }}</span></a></li>
+          {% endfor %}
+        </ol>
+        <p class="back">{% if *number > 2 %}<a{{ before().link() }} data-back>Back</a>{% else %}<a{{ Intro::at(at.which).link() }} data-back>Back</a>{% endif %}</p>
+      </div>
+    </section>
+  {% else %}
+    {% let best = best() %}
+    <article class="result" data-frame="{{ best.frame }}">
+      <header>
+        <p class="kicker">{{ at.which.verdict() }}</p>
+        <h1>{{ best.name }}</h1>
+        <p class="line">{{ best.line }}</p>
+      </header>
+      <div class="dossier">
+        {{ crate::people::portrait(best.id, best.frame)|safe }}
+        <dl>
+          <dt>Designation</dt><dd>{{ best.role }}</dd>
+          <dt>Match</dt><dd>closer than {{ reading.ranked[0].1 }} in 100 random sheets</dd>
+          <dt>File</dt><dd class="file">{{ at.which.quiz().at }}/{{ at.sheet }}</dd>
+        </dl>
+      </div>
+      <div class="finding">
+        {% if at.which.has_needle() %}
+          <div class="needle"><span>The Machine</span>{{ crate::art::gauge(**reading.axes[0])|safe }}<span>Samaritan</span></div>
+          <p class="lean">{{ lean() }}</p>
+        {% endif %}
+        {% for paragraph in &best.text %}<p>{{ paragraph }}</p>{% endfor %}
+        <ul class="traits"><li class="good">{{ best.good }}</li><li class="bad">{{ best.bad }}</li></ul>
+        <p class="note">{{ best.note }}</p>
+        <p class="actions">
+          <button type="button" class="js-only" data-share="{{ told() }}">Share it</button>
+          <a class="go quiet"{{ Intro::at(at.which).link() }}>Do it again</a>
+          <a class="go quiet"{{ Home::at().link() }}>All feeds</a>
+        </p>
+      </div>
+      <section class="axes">
+        <h2>What it noticed</h2>
+        {% for axis in &quiz.axes %}{% if !(at.which.has_needle() && loop.first) %}
+          <div class="axis"><span>{{ axis.low }}</span>{{ crate::art::gauge(**reading.axes[loop.index0])|safe }}<span>{{ axis.high }}</span></div>
+        {% endif %}{% endfor %}
+      </section>
+      {% if also().next().is_some() %}
+        <section class="also">
+          <h2>Also in the frame</h2>
+          <ul>{% for (other, near) in also() %}<li>{{ crate::people::portrait(other.id, other.frame)|safe }}<b>{{ other.name }}</b><span>closer than {{ near }} in 100</span></li>{% endfor %}</ul>
+        </section>
+      {% endif %}
+      <details class="said">
+        <summary>What you said{% if has_lore() %}, and what the show did (spoilers){% endif %}</summary>
+        <ol>
+          {% for (question, answer) in quiz.answered(&at.sheet) %}
+            <li><p class="place">{{ question.place }}</p><p class="asked">{{ question.ask }}</p><p class="answer">{{ question.options[answer as usize].text }}</p>{% if !question.lore.is_empty() %}<p class="lore">{{ question.lore }}</p>{% endif %}</li>
+          {% endfor %}
+        </ol>
+      </details>
+    </article>
+  {% endif %}
+{% endblock %}

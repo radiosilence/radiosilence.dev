@@ -1,0 +1,41 @@
+# name | what they are | id of the look | box | Firepower Code Nerve Secrets Reach Conscience Deadpan | a line
+Harold Finch | Admin | finch | yellow | 8 98 71 99 80 97 78 | Eggs Benedict. That's all you're getting.
+John Reese | Primary asset | reese | yellow | 96 22 94 85 60 70 97 | Aims for the knees. Considers this manners.
+Sameen Shaw | Asset | shaw | yellow | 97 30 99 75 52 41 95 | Would like it known that she isn't upset. She'd also like a steak.
+Root | Analog Interface | root | interface | 88 97 96 90 84 55 66 | Has a friend in her ear. Two guns. No plan you'd like.
+Joss Carter | Detective, Homicide | carter | yellow | 78 25 92 35 48 98 60 | Did it by the book, until she found out who'd written the book.
+Lionel Fusco | Detective, Homicide | fusco | yellow | 62 9 74 58 33 80 72 | Nobody tells him anything. He turns up anyway.
+Bear | Belgian Malinois | bear | yellow | 70 1 90 88 15 96 50 | Speaks Dutch. Has eaten a very expensive book.
+The Machine | Forty-third time lucky | machine | machine | 5 100 80 95 100 94 88 | Knows everything about you, and still asks.
+Samaritan | Dominant Mandate | samaritan | sam | 90 99 98 96 99 2 40 | Has already decided which card you'll play. It thinks it's the best one for you.
+Carl Elias | Crime boss, history teacher | elias | redwhite | 75 28 91 93 82 35 86 | Terribly polite. Check the boot of the car.
+Anthony Marconi | Elias's right hand | anthony | redwhite | 82 8 88 70 40 30 77 | They call him Scarface. He doesn't mind. He minds other things.
+Zoe Morgan | Fixer | zoe | white | 20 33 89 94 78 57 84 | Knows a man who knows a woman, and she's the woman.
+Leon Tao | Accountant, regrettably | leon | white | 4 72 29 21 26 52 63 | Three rescues. No lessons.
+Logan Pierce | Billionaire | pierce | white | 10 89 76 49 81 50 69 | Jumped out of his own party. It was a good party.
+Harper Rose | Between identities | harper | white | 34 46 87 80 39 47 71 | Has sold you something. You'll find out what.
+Control | Runs the programme | control | catalyst | 72 42 86 91 95 26 67 | "Control" is a job title. She's made it a personality.
+Hersh | Operative | hersh | catalyst | 95 12 93 79 61 23 94 | Comes in, does it, goes home. Doesn't do small talk or medium talk.
+John Greer | Decima Technologies | greer | sam | 40 44 95 97 90 5 90 | Lovely manners. The manners are the frightening part.
+Peter Collier | Vigilance | collier | red | 64 60 83 68 57 20 44 | Very strong feelings about privacy. Sends videos of them.
+Jeremy Lambert | Decima operative | lambert | sam | 58 31 66 63 64 8 82 | Is having a nice time, which nobody asked for.
+Martine Rousseau | Samaritan operative | martine | sam | 93 27 84 66 62 4 70 | Tidy. Punctual. Run.
+Gabriel | Ten years old | gabriel | sam | 15 84 85 89 88 3 58 | Speaks for Samaritan. Would like a lollipop first.
+Kara Stanton | Formerly CIA | stanton | catalyst | 94 35 97 82 59 12 81 | Taught John most of it. Not the nice bits.
+Mark Snow | CIA | snow | catalyst | 80 24 72 77 66 14 57 | Has never once been pleased to see John.
+Dominic | The Brotherhood | dominic | redwhite | 77 26 82 55 54 16 48 | Goes by Mini. Isn't.
+Alonzo Quinn | Head of HR | quinn | red | 30 18 78 86 76 7 52 | No, not that sort of HR. The other sort would've been worse.
+Patrick Simmons | Uniform, HR | simmons | red | 74 10 70 60 45 6 36 | Thirty years in the job, and none of it was the job.
+Nathan Ingram | Co-founder, IFT | ingram | admin | 3 85 64 73 72 82 42 | Got the credit. Asked the right question.
+Grace Hendricks | Illustrator | grace | white | 2 7 62 17 19 100 34 | Likes ice cream in January. Best person in the pack.
+Arthur Claypool | Computer scientist | claypool | relevant | 1 94 58 53 30 78 47 | Taught one to play. Never asked it what happened if it won.
+Genrika Zhirova | Ten. Spy | genrika | white | 6 55 85 84 24 75 79 | Has you on tape.
+Claire Mahoney | Student, prodigy | claire | redwhite | 48 88 69 50 41 24 31 | Solved it. Should've asked who set it.
+Dani Silva | Internal Affairs | silva | white | 68 19 81 72 37 85 61 | Undercover at the academy. Still got top marks.
+Daniel Casey | Hacker, on the run | casey | white | 3 93 44 62 23 72 39 | Broke into The Machine from a computer in a cupboard. Told the truth about it.
+Daizo | Hacker | daizo | white | 2 91 45 47 22 69 53 | One third of a very good idea, on a bus to somewhere warmer.
+Joey Durban | Ex-army, reluctant robber | durban | redwhite | 76 5 75 30 14 64 45 | Robs banks for a widow and a baby. Sends every penny.
+Bill Szymanski | Detective, Organised Crime | szymanski | white | 56 6 60 26 34 79 37 | Straight as a ruler, and about as much fun at parties.
+Iris Campbell | Therapist | iris | white | 1 14 53 65 13 86 64 | Asked John how that made him feel. Is still waiting.
+Walter Dang | Insurance. Also "detective" | dang | white | 7 16 67 4 11 83 28 | Owns the coat. Not the badge.
+Ernest Thornhill | Does not exist | thornhill | machine | 0 96 50 92 47 61 99 | Has never blinked, eaten or been late with the rent.

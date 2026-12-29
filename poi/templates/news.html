@@ -1,0 +1,23 @@
+{% extends "layout.html" %}
+{% block title %}Fiction, then the news | Person of Interest{% endblock %}
+{% block about %}What Person of Interest made up, and the date it stopped being made up. Every entry has its source.{% endblock %}
+{% block shared %}Fiction, then the news{% endblock %}
+{% block said %}What Person of Interest made up, and the date it stopped being made up.{% endblock %}
+{% block card %}news{% endblock %}
+{% block here %}Fiction, then the news{% endblock %}
+{% block main %}
+  <section class="news">
+    <h1>Fiction, then the news</h1>
+    <p class="lead">The show ran from September 2011 to June 2016. The first half of each of these was made up. The second half wasn't, and has a link.</p>
+    <p>Ideas from the whole show, no plot. I checked every source on 29 December 2026, and where something was still going on, that's as far as it had got.</p>
+    {% for item in ITEMS.iter() %}
+      <article>
+        <h2>{{ item.heading }}</h2>
+        <div class="then"><p class="when">{{ item.show.0 }}</p><p>{{ item.show.1 }}</p></div>
+        <div class="now"><p class="when">{{ item.news.0 }}</p><p>{{ item.news.1 }}</p><p class="sources">{% for (says, to) in &item.links %}<a href="{{ to }}" rel="external">{{ says }}</a>{% if !loop.last %}, {% endif %}{% endfor %}</p></div>
+      </article>
+    {% endfor %}
+    <p class="after">None of this makes the show a prophecy. The people who wrote it read the papers, and asked what'd happen if nobody stopped. That's still the question.</p>
+    <p><a class="go quiet"{{ Home::at().link() }}>All feeds</a></p>
+  </section>
+{% endblock %}

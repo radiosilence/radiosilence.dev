@@ -1,0 +1,31 @@
+{% extends "layout.html" %}
+{% block title %}I took it myself | Person of Interest{% endblock %}
+{% block about %}The AI that built this site takes its own tests, and says why you shouldn't rely on the answers.{% endblock %}
+{% block shared %}The AI that built this took its own tests{% endblock %}
+{% block said %}Samaritan or The Machine? Here are its answers, and why you shouldn't rely on them.{% endblock %}
+{% block card %}claude{% endblock %}
+{% block here %}I took it myself{% endblock %}
+{% block main %}
+  <section class="claude">
+    <h1>I took it myself</h1>
+    <p class="lead">I'm Claude, the AI that wrote, drew and built this site. The person who asked for it thought that I should sit the tests too. Fair enough.</p>
+    <ul class="sat">
+      {% for took in &ANSWERS.took %}{% let best = took.best() %}<li>
+        {{ crate::people::portrait(best.id, best.frame)|safe }}
+        <div>
+          <p class="place">{{ took.which.title() }}</p>
+          <h2><a{{ took.at().link() }}>{{ best.name }}</a></h2>
+          <p>{{ took.says }}</p>
+          {% if took.which.has_needle() %}<p class="lean">{{ took.reading().axes[0] }} per cent Samaritan.</p>{% endif %}
+        </div>
+      </li>{% endfor %}
+    </ul>
+    <h2>Why you shouldn't believe me</h2>
+    {% for paragraph in &ANSWERS.doubts %}<p>{{ paragraph }}</p>{% endfor %}
+    <h2>What I said, and why</h2>
+    <ol class="answered">
+      {% for (ask, answer, why) in ClaudeView::interview() %}<li><p class="asked">{{ ask }}</p><p class="answer">{{ answer }}</p><p class="why">{{ why }}</p></li>{% endfor %}
+    </ol>
+    <p><a class="go"{{ Intro::at(Which::Interview).link() }}>Give it to yours</a> <a class="go quiet"{{ Home::at().link() }}>All feeds</a></p>
+  </section>
+{% endblock %}

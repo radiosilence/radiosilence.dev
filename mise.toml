@@ -18,3 +18,13 @@ run = ["sdo build", "node styles/kit/kit-check.mjs templates src"]
 [tasks.lint]
 description = "Check formatting and run clippy"
 run = ["cargo fmt --check", "cargo clippy --all-targets -- -D warnings"]
+
+[tasks.poi]
+description = "Run the Person of Interest site on http://127.0.0.1:3000"
+dir = "poi"
+run = "cargo run"
+
+[tasks."poi:check"]
+description = "Check the Person of Interest site: formatting, clippy and tests"
+dir = "poi"
+run = ["cargo fmt --check", "cargo clippy --all-targets -- -D warnings", "cargo test"]
