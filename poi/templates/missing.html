@@ -1,0 +1,11 @@
+{% extends "layout.html" %}
+{% block title %}Subject not found{% endblock %}
+{% block here %}Subject not found{% endblock %}
+{% block main %}
+  <section class="intro">
+    <div class="feed">{{ scene|safe }}<p class="stamp">Searching. Checking additional databases.</p></div>
+    <h1>Subject not found.</h1>
+    <p class="lead">Nobody by that name on any camera. Either the address is wrong or they're very good.</p>
+    <p><a class="go"{{ Home::at().link() }}>All feeds</a></p>
+  </section>
+{% endblock %}

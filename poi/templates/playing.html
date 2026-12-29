@@ -1,0 +1,45 @@
+{% extends "layout.html" %}
+{% block title %}You v {{ at.rival.name() }} | Person of Interest{% endblock %}
+{% block shared %}Persons of interest: the card game{% endblock %}
+{% block card %}trumps{% endblock %}
+{% block here %}You v {{ at.rival.name() }}{% endblock %}
+{% macro card(card, called, call) %}
+  <div class="card" data-frame="{{ card.frame }}">
+    {{ crate::people::portrait(card.look, card.frame)|safe }}
+    <h2>{{ card.name }}</h2>
+    <p class="role">{{ card.role }}</p>
+    <ul class="stats">
+      {% for name in &STATS %}<li{% if called == Some(*loop.index0) %} class="called"{% endif %}>{% if call %}<a{{ after(Some(*loop.index0)).link() }} data-answer><span>{{ name }}</span><b>{{ card.stats[loop.index0] }}</b></a>{% else %}<span>{{ name }}</span><b>{{ card.stats[loop.index0] }}</b>{% endif %}</li>{% endfor %}
+    </ul>
+    <p class="line">{{ card.line }}</p>
+  </div>
+{% endmacro %}
+{% macro back() %}
+  <div class="card theirs" data-frame="{{ at.rival.frame() }}">
+    {{ crate::people::portrait(at.rival.id(), at.rival.frame())|safe }}
+    <h2>{{ at.rival.name() }}</h2>
+    <p class="role">Holding {{ table.theirs.len() }} card{% if table.theirs.len() != 1 %}s{% endif %}, face down.{% if at.rival == Rival::Samaritan %} It can see yours.{% endif %}</p>
+  </div>
+{% endmacro %}
+{% block main %}
+  <section class="table">
+    <p class="score"><span>You <b>{{ table.yours.len() }}</b></span>{% if !table.middle.is_empty() %}<span>In the middle <b>{{ table.middle.len() }}</b></span>{% endif %}<span>{{ at.rival.name() }} <b>{{ table.theirs.len() }}</b></span><span>Rounds left <b>{{ table.left() }}</b></span></p>
+    {% if let Some(round) = &table.last %}
+      <div class="verdict {% match round.took %}{% when Ordering::Greater %}yes{% when Ordering::Less %}no{% when Ordering::Equal %}draw{% endmatch %}" role="status">
+        <p><b>{% match round.took %}{% when Ordering::Greater %}You take it.{% when Ordering::Less %}{{ at.rival.name() }} takes it.{% when Ordering::Equal %}Nobody takes it.{% endmatch %}</b> {% if round.by_you %}You{% else %}{{ at.rival.name() }}{% endif %} called {{ STATS[round.stat]|lower }}: {{ round.yours.name }} {{ round.yours.stats[round.stat] }}, {{ round.theirs.name }} {{ round.theirs.stats[round.stat] }}. {{ round.says }}</p>
+      </div>
+    {% endif %}
+    {% if table.is_over() %}
+      <h1>{% match table.stands() %}{% when Ordering::Greater %}You win{% when Ordering::Less %}{{ at.rival.name() }} wins{% when Ordering::Equal %}A draw{% endmatch %}, {{ table.yours.len() }} to {{ table.theirs.len() }}</h1>
+      <p class="lead">{{ table.ending(*at.rival) }}</p>
+      <p class="actions"><button type="button" class="js-only" data-share="Persons of interest, the card game: {{ table.yours.len() }} to {{ table.theirs.len() }} against {{ at.rival.name() }}. {{ table.ending(*at.rival) }}">Share it</button> <a class="go quiet"{{ Shuffled::at(at.rival, again).link() }}>Again</a> <a class="go quiet"{{ Trumps::at().link() }}>Somebody else</a> <a class="go quiet"{{ Home::at().link() }}>All feeds</a></p>
+    {% else if table.your_call %}
+      <h1 class="ask">Your call. Which one?</h1>
+      <div class="hands">{% call card(table.yours[0], None, true) %}{% endcall %}{% call back() %}{% endcall %}</div>
+    {% else %}
+      <h1 class="ask">{{ at.rival.name() }} calls. This is your card.</h1>
+      <p><a class="go"{{ after(None).link() }} data-answer>Let {% if at.rival == Rival::Samaritan %}it{% else %}him{% endif %} call</a></p>
+      <div class="hands">{% call card(table.yours[0], None, false) %}{% endcall %}{% call back() %}{% endcall %}</div>
+    {% endif %}
+  </section>
+{% endblock %}

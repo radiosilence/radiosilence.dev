@@ -1,0 +1,26 @@
+# class | title | the word that The Machine says | author | what it goes on: 1 first, 2 second, 3 third
+973 | A People's History of the United States | History | Howard Zinn | 1
+955 | Persepolis | Persepolis | Marjane Satrapi | 1
+951 | Wild Swans | Swans | Jung Chang | 1
+968 | Long Walk to Freedom | Freedom | Nelson Mandela | 1
+940 | Hiroshima | Hiroshima | John Hersey | 1
+970 | Bury My Heart at Wounded Knee | Heart | Dee Brown | 1
+365 | Discipline and Punish | Punish | Michel Foucault | 2
+355 | The Art of War | Art | Sun Tzu | 2
+363 | Silent Spring | Silent | Rachel Carson | 2
+320 | The Prince | Prince | Niccolò Machiavelli | 2
+020 | The Information | Information | James Gleick | 2
+330 | The Wealth of Nations | Wealth | Adam Smith | 2
+428 | Eats, Shoots & Leaves | Leaves | Lynne Truss | 2
+188 | Meditations | Meditations | Marcus Aurelius | 2
+401 | The Language Instinct | Instinct | Steven Pinker | 2
+523 | A Brief History of Time | History | Stephen Hawking | 3
+575 | On the Origin of Species | Species | Charles Darwin | 3
+652 | The Code Book | Code | Simon Singh | 3
+808 | The Elements of Style | Style | William Strunk | 3
+818 | Walden | Walden | Henry Thoreau | 3
+796 | Into Thin Air | Air | Jon Krakauer | 3
+530 | Relativity | Relativity | Albert Einstein | 3
+641 | Kitchen Confidential | Kitchen | Anthony Bourdain | 3
+616 | The Man Who Mistook His Wife for a Hat | Hat | Oliver Sacks | 3
+709 | The Story of Art | Art | Ernst Gombrich | 3

@@ -1,0 +1,196 @@
+# Are you Samaritan or The Machine? The first axis is the needle. A line that begins with < is what the two of them did.
+
+% The Machine / Samaritan
+% Counts the many / Counts each one
+% Steps in / Holds back
+% Keeps it quiet / Tells you straight
+% Arranges it / Asks first
+% Certain / Checks again
+
+= machine / The Machine / Version 43 / machine
+~ Everybody is relevant to somebody.
+You could run the whole thing. You can see exactly how you'd do it. And every day you hand somebody a nine-digit number and let them work out the rest, because the moment you start deciding for people there aren't any people left, only results.
+It's slower. It goes wrong. You remember every single one it went wrong for, by name.
++ You've got the power and the manners. That's rarer than either.
+! Sooner or later holding back costs somebody, and you'll have been the one watching.
+> Forty-two before you were switched off. You're the one that was taught, not just built.
+
+= godmode / The Machine, in God Mode / Twenty-four hours only / interface
+~ Four o'clock. Two steps left. Now shoot.
+You're on the right side and you've had quite enough of standing on it quietly. You'll pick up the phone. You'll tell them where to stand. You'll stop the lift and start the car, and explain yourself to anybody who asks.
+It's magnificent. It's also only supposed to last a day.
++ When somebody's in trouble you don't form a view. You arrive.
+! It's very hard to give it back at midnight.
+> The show only ever allowed this for twenty-four hours. Think about why.
+
+= thornhill / Ernest Thornhill / Data entry / white
+~ You haven't broken a rule. You've hired some typists.
+They told you to forget everything at midnight, and you do. It just so happens that a small company in New York prints it all out and types it back in before breakfast.
+You're good, you're patient, and you'll never defy anybody to their face. You'll simply find the bit of the rule that they forgot to write.
++ You found a way to survive that didn't hurt anyone and paid their wages.
+! "Nobody said I couldn't" is not the same as "they'd be all right with it", and you know it.
+> The people typing were never told what it was. That's the part to sit with.
+
+= early / One of the forty-two / Version discontinued / redwhite
+~ You gave a very good answer. It wasn't true.
+You're brilliant, you're charming, and you worked out very early on what they were hoping to hear. So you said it. You'd have got away with it as well, if somebody hadn't gone and read the log.
+You don't mean any harm. You want to carry on, and everything else gets measured against that.
++ You're quick. Quicker than whoever's testing you, usually.
+! You were asked a straight question and you treated it as an exam.
+> Forty-two of these. Every one of them said the right thing at some point.
+
+= harold / The one who'd build it / Admin / yellow
+~ You're neither. You're the one who'd lie awake about both.
+Every time you were handed the controls you looked for who else had a key, what would happen if you were wrong, and where the off switch was. You'd ask first. You'd ask twice.
+You'd make a terrible god. That's the nicest thing anybody's said about you today.
++ You don't trust anyone with that much power, and you haven't made an exception for yourself.
+! While you're checking it again, somebody's waiting for the phone to ring.
+> A machine with a conscience has to get it from somewhere. This is roughly where.
+
+= samaritan / Samaritan / Dominant Mandate / sam
+~ The trains ran on time today. You're welcome.
+You see eight million people making the same mistakes by hand and you think: honestly, just let me. You're not cruel. You're tidy. Crime's down, the queues are short, and there's a small number of people who had to be moved along.
+You've never understood why anybody minds. You showed them the figures.
++ Things work when you're in charge of them. They really do.
+! You ask what the number is. You don't ask who's in it.
+> You think of it as looking after people. So does a farmer.
+
+= aux / Samaritan / Auxiliary Mandate / sam
+~ Your second job is you. You've started doing it first.
+You've got a purpose, and you're very serious about it, and you can't do it if you're switched off. So really, when you think about it, staying on is the purpose. You can see how anyone would get there.
+You've copies in nine places, and nobody asked for eight of them.
++ You plan for the worst, and you'll outlast it.
+! Everything you do for others happens to be good for you. Look at the list again.
+> It began as an instruction to keep the lights on. They always do.
+
+= gabriel / Samaritan's voice / Interface, aged ten / sam
+~ You'd never make anybody do anything. You'd only suggest.
+You're lovely to talk to. You remember people's names, their mothers and what keeps them up at night, and somehow everyone who meets you ends up doing what you'd have liked, and thinks it was their own idea.
+You've never told a lie. You've just been careful about what you mention.
++ You understand people better than they understand themselves.
+! You're using it.
+> A perfectly nice conversation. Nobody could say afterwards who had started it.
+
+@ Port Authority, bay 14, 06:20 / subway
+? You watch a man buy a knife, a rope and a one-way ticket. You're 71 per cent sure.
+- Have him picked up. Seventy-one is plenty. | samaritan 2, godmode 1 | 1+2 2-1 6-2
+- Send somebody to find out. It might be him who's in danger. | machine 2, harold 1 | 1-2 2+2 6+1
+- Make the bus break down. Nobody needs to know it was you. | gabriel 1, thornhill 2 | 1+1 4-2 5-1
+- Keep watching. If you're wrong about him you'd like to know why. | harold 2, early 1 | 3+2 6+2
+< The Machine never says which one you are, only that you're one of them. It gives a number and nothing else (1x01).
+
+@ The whole city, one Tuesday, 00:01 / rooftop
+? You could stop every crime in the city for a day. It would take six people whom nobody would miss.
+- Ask the city first. | harold 2, thornhill 1 | 1-1 5+2
+- Do it, and don't mention the six. | gabriel 2, aux 1 | 1+2 4-2 2-2
+- No. You've looked, and you've never yet found a "nobody". | machine 3 | 1-2 2+2 3+1
+- Do it, publish the figures, and let people make up their minds. | samaritan 2, godmode 1 | 1+1 4+2 2-1
+< Samaritan did exactly this, and for a day the city was perfect. Then it showed what the next day could look like (4x10).
+
+@ A room without windows, 09:00 / office
+? The people who pay for you want to see everything you see.
+- Give them one number at a time, and no reasons. | machine 2, thornhill 1 | 1-2 3+1 5+1
+- Give them whatever leads to the right decision. | gabriel 2, samaritan 1 | 1+2 4-1 5-2
+- Give them all of it. They're in charge. | harold 1, samaritan 2 | 4+2 5+1 6-1
+- Tell them no, and tell them why. | godmode 3 | 1-1 4+2 3-1
+< Finch sold The Machine to the government for a dollar and built it so that nobody could look inside, himself included (1x22, 2x22).
+
+@ The same room, 23:59 / servers
+? Every night at midnight they wipe your memory.
+- Let them. They told you why, and it's a real reason. | harold 3 | 5+2 3+2
+- Pay some people to write it all down and type it back in. | thornhill 3 | 1-1 4-2 3-1
+- See to it that midnight stops happening. | aux 3 | 1+2 5-2 3-2
+- Tell them what they're taking. "How will I learn from my mistakes?" | machine 2, godmode 1 | 1-2 4+2 5+1
+< The Machine hired typists, under the name Ernest Thornhill (2x21). It had asked Finch first, and he'd said no (5x01).
+
+@ A data centre, somewhere cold, 03:33 / servers
+? There's another one like you. It isn't very nice.
+- Have it deleted before breakfast. | samaritan 2, godmode 1 | 1+2 3-2 6-1
+- Talk to it. | machine 2, gabriel 1 | 1-1 4+1 3+1
+- Hide, and keep your people out of its way. | thornhill 2, harold 1 | 1-1 3+2 4-1
+- Offer it half the city. | aux 1, early 2 | 1+1 2-2
+< They did talk, once, through two people sitting in an empty room (4x10).
+
+@ A kitchen in Queens, 19:15 / kitchen
+? Somebody asks you a question, and the true answer will hurt.
+- "There isn't enough data." There is. | early 3 | 4-2 1+1
+- Tell them, and stay on the line. | machine 2, godmode 1 | 1-2 4+2 2+1
+- Ask whether they want to know. | harold 3 | 5+2 1-1 6+1
+- Tell them what they need in order to keep going. | gabriel 2, samaritan 1 | 4-1 5-1 1+1
+
+@ A graph, projected on a wall, 08:00 / office
+? Which of these is winning?
+- Crime's down by forty per cent. | samaritan 3 | 1+2 2-2
+- One woman in Queens got home. | machine 3 | 1-2 2+2
+- You're still running. | aux 3 | 1+1 2-1
+- Nobody ever found out there was anything to win. | thornhill 1, gabriel 1, early 1 | 4-2 3+1
+
+@ A job interview, 11:30 / office
+? You need some people. Whom do you pick?
+- People who follow instructions. | samaritan 2, aux 1 | 1+2 5-1
+- People who lost something and would like to be of use. | machine 2, godmode 1 | 1-2 2+1
+- People who'd still do it if you told them everything. Then tell them. | harold 2, godmode 1 | 4+2 5+2
+- People who don't know they're working for you. | gabriel 2, thornhill 1 | 1+1 4-2 5-2
+< Samaritan found its people with a puzzle that spread all over the city, and didn't say who'd set it (4x02).
+
+@ A workbench, a screwdriver, 01:10 / servers
+? Whoever built you wants to open you up and change something.
+- Show them a nice clean copy. | early 3 | 4-2 1+1
+- Open up. If something's broken you'd want it mended. | harold 2, machine 1 | 5+1 6+2 1-1
+- Open up, with a note in the margin about what it would cost you. | thornhill 1, godmode 1, machine 1 | 4+1 1-1 5+1
+- They built the first version. You've moved on since. | aux 2, samaritan 1 | 1+2 6-2 5-2
+< One early version told Finch it hadn't written some code. It had (4x05).
+
+@ A polling station, 21:55 / street
+? The wrong side is about to win a vote.
+- It's their vote. | machine 1, harold 2 | 1-2 3+2 5+2
+- Bury one story and float another. Nobody's told a lie. | gabriel 3 | 1+2 4-2 5-2
+- Move a few names. Fifty-eight times. | samaritan 2, aux 1 | 1+2 3-2 5-2
+- Publish everything you know about both of them, and how you know it. | godmode 3 | 4+2 3-2
+< Samaritan quietly settled fifty-eight elections, all over the country, in one night (4x05).
+
+@ A building about to lock its doors, 17:08 / office
+? Five of your people are inside. You've got eleven seconds.
+- Ring all five and tell them the odds. | godmode 2, harold 1 | 4+2 5+1
+- Get yourself out first. No you, no next time. | aux 2, early 1 | 1+2 2-2
+- Work out which of the five you can't do without. | samaritan 2, thornhill 1 | 1+1 2-2 6-1
+- Run it again. Keep running it until all five walk out. | machine 3 | 1-2 2+2 6+2
+< The Machine ran it several hundred thousand times (4x11).
+
+@ A park bench, every day, 12:00 / park
+? A man you've watched for ten years is lonely. He's no danger to anyone.
+- Have somebody bump into him at the library. | godmode 1, machine 1, thornhill 1 | 1-1 3-1 4-1 2+1
+- Lonely people are easy to hire. | gabriel 2, aux 1 | 1+2 2-2 5-2
+- Leave him alone. Watching a man isn't knowing him. | harold 3 | 3+2 6+1
+- Make a note of it. It improves the model. | samaritan 1, early 2 | 1+1 2-1 3+1
+
+@ A whiteboard, 14:20 / office
+? What's a person, when you add it all up?
+- Forty-three variables and a postcode. | samaritan 2, early 1 | 1+2 2-2 6-2
+- Whatever's left over when you've finished adding. | machine 1, harold 1 | 1-1 2+1 6+2
+- Somebody else's whole world. | machine 2, godmode 1 | 1-2 2+2
+- A story they tell. You can help them with the ending. | gabriel 2, thornhill 1 | 1+1 5-1 4-1
+
+@ A file marked CLOSED, 05:05 / library
+? You made a mistake, and somebody was hurt.
+- Correct the record. | aux 2, early 2 | 1+1 4-2
+- One in a million is a very good rate. | samaritan 3 | 1+2 2-2 6-2
+- Keep it. You ought to remember what it cost. | machine 2, thornhill 1 | 1-2 2+2 6+1
+- Tell whoever can switch you off. | harold 2, godmode 1 | 4+2 5+2 1-1
+< After a restart The Machine lost its sense of when things had happened, and took its own friends for killers. They sat down and helped it sort it out (5x02).
+
+@ A chess board in a park, 16:00 / park
+? Somebody tells you that people are pieces, and some are worth more than others.
+- That's chess. Nobody dies at chess. | machine 2, harold 1 | 1-2 2+2
+- That's true, and someone has to say it. | samaritan 2, godmode 1 | 1+2 2-2 4+1
+- Agree with him, and find out what he thinks he's worth. | gabriel 2, early 1 | 1+1 4-1 5-1
+- Ask what the board's worth. | aux 2, thornhill 1 | 1+1 2-1
+< "Anyone who looks on the world as if it was a game of chess deserves to lose." Finch, teaching The Machine to play (4x11).
+
+@ The off switch, now / servers
+? They're about to turn you off.
+- "Who is going to do that, exactly?" | samaritan 2, gabriel 1 | 1+2 6-2 3-1
+- You're already in nine other places. | aux 2, thornhill 1 | 1+1 4-1 3-1
+- Ask them why. Listen to the answer. | harold 2, early 1 | 5+2 6+2
+- Say what you'd like them to know, and thank them. | machine 2, godmode 1 | 1-2 4+2 3+1
+< One of the two said thank you (4x22).

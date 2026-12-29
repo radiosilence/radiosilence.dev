@@ -1,0 +1,42 @@
+{% extends "layout.html" %}
+{% block title %}{{ which.title() }} | Person of Interest{% endblock %}
+{% block about %}{{ which.about() }}{% endblock %}
+{% block shared %}{{ which.title() }}{% endblock %}
+{% block said %}{{ which.about() }}{% endblock %}
+{% block card %}{{ which.id() }}{% endblock %}
+{% block here %}{{ which.title() }}{% endblock %}
+{% block main %}
+  <section class="intro">
+    <div class="feed">{{ scene|safe }}<p class="stamp">{{ which.quiz().questions.len() }} questions. {{ which.quiz().results.len() }} answers.</p></div>
+    <h1>{{ which.title() }}</h1>
+    <p class="lead">{{ which.about() }}</p>
+    {% if which == Which::Interview %}
+      <p>A model takes this one, not you. Paste this into whichever one you use, as long as it can open web pages:</p>
+      <div class="prompt">
+        <p id="prompt">Fetch {{ shell.site.0 }}/interview.txt and take the interview, answering as yourself. Then tell me who you are, and give me the link to your result.</p>
+        <button type="button" class="js-only" data-copy="#prompt">Copy it</button>
+      </div>
+      <p>Or, if you live in a terminal:</p>
+      <pre><code>curl {{ shell.site.0 }}/interview</code></pre>
+      <p>The answers are the address, one letter for each, so nothing is kept anywhere and the result is a link. Every page says what the next one is called, and nothing on any of them asks the model to do anything else.</p>
+      <p><a class="go" href="/interview.txt" rel="external">Read what it reads</a> <a class="go quiet"{{ Claude::at().link() }}>See how Claude did</a></p>
+      <h2>Or answer as if you were one</h2>
+      {% call first(which) %}{% endcall %}
+    {% else %}
+      {% if which == Which::Side %}<p class="warning">The questions give nothing away. The notes under your result do, up to the end of series five, and they're folded shut until you open them.</p>{% endif %}
+      {% call first(which) %}{% endcall %}
+    {% endif %}
+  </section>
+{% endblock %}
+{% macro first(which) %}
+  {% let question = &which.quiz().questions[0] %}
+  <div class="question">
+    <p class="place">{{ question.place }}</p>
+    <h2 class="ask">{{ question.ask }}</h2>
+    <ol class="answers">
+      {% for option in &question.options %}
+        <li><a{{ Taking::at(which, Sheet::default().and(*loop.index0)).link() }} data-answer><kbd>{{ crate::quiz::letter(*loop.index0)|upper }}</kbd><span>{{ option.text }}</span></a></li>
+      {% endfor %}
+    </ol>
+  </div>
+{% endmacro %}

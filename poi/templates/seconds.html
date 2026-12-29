@@ -1,0 +1,55 @@
+{% extends "layout.html" %}
+{% block title %}Eleven seconds | Person of Interest{% endblock %}
+{% block about %}The library's been found. Run it again until everybody walks out.{% endblock %}
+{% block shared %}Eleven seconds{% endblock %}
+{% block said %}The library's been found. Run it again until everybody walks out.{% endblock %}
+{% block card %}seconds{% endblock %}
+{% block here %}Eleven seconds{% endblock %}
+{% block main %}
+  <section class="simulation">
+    {% if plans.0.is_empty() %}
+      <div class="feed">{{ crate::art::scene("library", 11)|safe }}<p class="stamp">Eleven seconds until the door goes</p></div>
+      <h1>Eleven seconds</h1>
+      <p class="lead">The library's been found. There are six men on the stairs. Five of ours are inside, and one of those is a dog. You can't stop the door from going. You can run it first and see who doesn't walk out.</p>
+      <p>Five decisions make a run. There's one way out that costs nobody. Every loss tells you something, if you can stand to read it.</p>
+    {% endif %}
+    {% if let Some((number, plan)) = ended() %}
+      {% let lost = crate::seconds::run(plan) %}
+      <div class="log" role="status">
+        <h2>Simulation {{ number }}</h2>
+        <ol>{% for line in SecondsView::said(plan) %}<li>{{ line }}</li>{% endfor %}</ol>
+        {% if lost.is_empty() %}<p class="all">Assets lost: none.</p>{% else %}
+          <ul class="lost">{% for (who, why) in &lost %}<li><b>{{ ASSETS[*who as usize] }}.</b> {{ why }}</li>{% endfor %}</ul>
+        {% endif %}
+      </div>
+    {% endif %}
+    {% if is_over() %}
+      {% if is_out() %}
+        <h1>Everybody walks out</h1>
+        <p class="lead">{% let many = runs().count() %}{{ many }} simulation{% if many != 1 %}s{% endif %}. {{ rank() }}</p>
+        <p class="actions"><button type="button" class="js-only" data-share="Eleven seconds: I got everybody out in {{ runs().count() }}. {{ rank() }}">Share it</button> <a class="go quiet"{{ Home::at().link() }}>All feeds</a></p>
+      {% else %}
+        <h1>Out of time</h1>
+        <p class="lead">Twenty simulations, and the door's gone. The Machine would've kept going, but it runs on more electricity than you do.</p>
+        <p class="actions"><a class="go"{{ Seconds::at().link() }}>From the top</a> <a class="go quiet"{{ Home::at().link() }}>All feeds</a></p>
+      {% endif %}
+    {% else %}
+      <div class="question">
+        <p class="place">Simulation {{ runs().count() + 1 }}, decision {{ plan().len() + 1 }} of {{ DECISIONS.len() }}</p>
+        {% if !plan().is_empty() %}<ol class="so-far">{% for line in SecondsView::said(plan()) %}<li>{{ line }}</li>{% endfor %}</ol>{% endif %}
+        {% if plans.0.is_empty() %}<h2 class="ask">{{ decision().ask }}</h2>{% else %}<h1 class="ask">{{ decision().ask }}</h1>{% endif %}
+        <ol class="answers">
+          {% for option in &decision().options %}<li><a{{ after(*loop.index0).link() }} data-answer><kbd>{{ crate::quiz::letter(*loop.index0)|upper }}</kbd><span>{{ option }}</span></a></li>{% endfor %}
+        </ol>
+        {% if !plans.0.is_empty() %}<p class="back"><a{% if plans.0.len() == 1 %}{{ Seconds::at().link() }}{% else %}{{ before().link() }}{% endif %} data-back>Back</a></p>{% endif %}
+      </div>
+    {% endif %}
+    {% if runs().count() > 1 %}
+      <details class="said"><summary>Every run so far</summary>
+        <table><thead><tr><th>Run</th><th>Plan</th><th>Lost</th></tr></thead><tbody>
+          {% for (number, plan) in runs().rev() %}<tr><td>{{ number }}</td><td>{% for decision in &DECISIONS %}{% if !loop.first %}; {% endif %}{{ decision.options[plan[loop.index0] as usize]|lower }}{% endfor %}</td><td>{% for (who, _) in crate::seconds::run(plan) %}{% if !loop.first %}, {% endif %}{{ ASSETS[who] }}{% else %}nobody{% endfor %}</td></tr>{% endfor %}
+        </tbody></table>
+      </details>
+    {% endif %}
+  </section>
+{% endblock %}

@@ -1,0 +1,11 @@
+/* What is drawn, wherever it is: on a page, and in the picture beside a link, which knows no variables. */
+.box { fill: none; stroke: #fff; stroke-width: 2.5; }
+.box.yellow { stroke: #eee93c; }
+.box.red { stroke: #ff4437; }
+.box.catalyst { stroke: #4aa3ff; }
+.box.dark { stroke: #000; stroke-width: 7; }
+.box.unknown { stroke-dasharray: 3 6; }
+.box.sam { stroke: #c8102e; }
+.fill.sam { fill: #c8102e; }
+.tag { fill: #fff; font-family: "B612 Mono", monospace; font-size: 11px; paint-order: stroke; stroke: #000; stroke-width: 3px; }
+

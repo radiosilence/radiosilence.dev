@@ -1,0 +1,16 @@
+{% extends "layout.html" %}
+{% block title %}The card game | Person of Interest{% endblock %}
+{% block about %}Forty persons of interest, seven stats, two piles. Play Bear, Fusco, Elias, or somebody who can see your hand.{% endblock %}
+{% block shared %}Persons of interest: the card game{% endblock %}
+{% block said %}Forty persons of interest, seven stats, two piles. Play Bear, Fusco, Elias, or somebody who can see your hand.{% endblock %}
+{% block card %}trumps{% endblock %}
+{% block here %}The card game{% endblock %}
+{% block main %}
+  <section class="intro">
+    <h1>Pick somebody to play</h1>
+    <p class="lead">Ten cards each. Call a stat, and the higher number takes both cards. Whoever took the last one calls the next. After twenty-four rounds, whoever has more cards wins.</p>
+    <ul class="files">
+      {% for rival in RIVALS %}<li data-frame="{{ rival.frame() }}"><a{{ Shuffled::at(rival, seed).link() }} data-answer>{{ crate::people::portrait(rival.id(), rival.frame())|safe }}<b>{{ rival.name() }}</b><span>{{ rival.about() }}</span></a></li>{% endfor %}
+    </ul>
+  </section>
+{% endblock %}

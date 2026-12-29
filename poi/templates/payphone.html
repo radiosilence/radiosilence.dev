@@ -1,0 +1,15 @@
+{% extends "layout.html" %}
+{% block title %}The payphone | Person of Interest{% endblock %}
+{% block about %}It's ringing. Three book titles and a pencil.{% endblock %}
+{% block shared %}The payphone's ringing.{% endblock %}
+{% block said %}Three books, nine digits, one person who might be in trouble. Or be it.{% endblock %}
+{% block card %}payphone{% endblock %}
+{% block here %}The payphone{% endblock %}
+{% block main %}
+  <section class="intro">
+    <div class="feed ringing">{{ crate::art::scene("subway", 1)|safe }}<p class="stamp">Ringing</p></div>
+    <h1>It's for you.</h1>
+    <p class="lead">You're walking past. It rings. Nobody else looks up. You could keep walking, and somebody else's bad day would stay somebody else's.</p>
+    <p><a class="go"{{ Call::at(seed).link() }} data-answer>Pick it up</a> <a class="go quiet"{{ Home::at().link() }} data-back>Keep walking</a></p>
+  </section>
+{% endblock %}

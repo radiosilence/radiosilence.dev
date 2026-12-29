@@ -1,0 +1,48 @@
+# episode | name | job | what was seen | v, p or b (both) | what it was
+1x01 | Diane Hansen | Assistant district attorney | Prosecuting a murder. Keeps meeting the same three detectives in places with no lights. | p | The crooked detectives weren't after her. They were working for her.
+1x02 | Theresa Whitaker | None. Status: deceased | Officially dead for two years. Bought a sandwich on Tuesday. | v | The man sent to kill her family couldn't do it to a child. Somebody still wanted it finished.
+1x04 | Megan Tillman | Doctor | Works double shifts, then follows the same man home. Has bought a lot of cleaning things. | p | He'd attacked her sister. She had it all worked out, down to the drive home.
+1x05 | Samuel Gates | Judge | Known for long sentences. Has just been very kind to somebody for the first time in years. | v | They'd taken his little boy.
+1x06 | Zoe Morgan | Not listed | Eleven phone calls before breakfast. Everyone she meets looks relieved, or frightened. | v | She's a fixer. She'd been handed something that a drug company would kill for.
+1x07 | Charlie Burton | History teacher | Saw a shooting in a corner shop. Has a very good memory and is hiding from the Russian mob. | b | They really were trying to kill him. He was also the man who'd ordered it. Hello, Carl Elias.
+1x09 | Joss Carter | Detective | Has reopened an old case that everyone else was glad to see closed. | v | She was getting close to Elias, so Elias made arrangements.
+1x13 | Scott Powell | Unemployed. Hasn't told his wife | Turned up at a congressman's event. The congressman is now dead. | v | He'd been chosen to take the blame because nobody would ask twice.
+1x14 | Darren McGrady | Schoolboy | Hasn't been in since his brother was shot. Trying to buy a gun. | p | Three men had killed his brother and he meant to do something about all three.
+1x16 | Adam Saunders | Trader | Twenty-something, very pleased with himself, has just asked an awkward question about a share price. | v | The answer was worth three hundred million dollars, so they framed him for murder.
+1x17 | Leila Smith | None | Six months old. No known associates. Has been asleep for most of the day. | v | Two sets of people wanted her gone over somebody else's family secret. If you said "perpetrator", go and have a sit down.
+1x22 | Henry Peck | Analyst | Reads reports for the government. Keeps asking who else is writing in them. | v | He'd noticed names that nobody had put there. The people who knew why sent someone round.
+1x23 | Caroline Turing | Therapist | Someone's paid a great deal of money to have her killed, tonight. | p | She'd paid it. She wanted to see who'd come to save her. That was Root.
+2x01 | Leon Tao | Accountant | Has eight million dollars that he didn't have last week. Has stopped going home. | v | It belonged to some very bad neo-Nazis. In his defence, he'd already lost most of it.
+2x05 | Maxine Angelis | Journalist | On to a story about the man in the suit. Has just published a name. | v | It was the wrong name, she'd been fed it, and the right people were furious.
+2x06 | Graham Wyler | Suburban father | Good at barbecues. Very good with locks. Two old friends have turned up. | v | He used to break into safes. They wanted one more, and they knew where his family lived.
+2x07 | Madeleine Enright | Surgeon | Tomorrow she'll operate on a very rich man. Tonight somebody has rung her about her wife. | b | They had a rifle on the wife. The price was the patient. She didn't pay it.
+2x08 | Daniel and Sabrina Drake | Publishers. Married to each other | Two numbers at once. Same address. Separate lawyers. | b | They'd each hired a hit man. For each other.
+2x10 | Abby Monroe | Works for a charity | Has recently come by several boxes of plastic explosive and the plans of a bank. | b | She was robbing it. Her boss was stealing from wounded veterans and the proof was in his deposit box. There were men with guns after her as well.
+2x15 | Mira Dobrica | Hotel maid | Lovely English. A new surname. Three men have checked in and none of them has any luggage. | v | At sixteen she'd seen a war crime. The man who did it was running for prime minister.
+2x18 | Lou Mitchell | Retired | Collects his prescriptions, goes to the casino, loses a fortune. Every day. | v | The pensioners were laundering the money. He'd been keeping a bit back. He played on for revenge.
+2x19 | Monica Jacobs | Executive at a firm that makes routers | Works late. Copies files. Has been asking about a man who died. | v | She looked like the spy. She was the one who'd noticed there was one.
+2x20 | Richard Nelson | Professor | It's his party. Everybody's been so kind. He's had one glass. | v | They were too late. He'd been poisoned with polonium and had about a day, so he spent it finding out who.
+2x21 | Ernest Thornhill | Runs a data-entry firm | Never been seen. Pays on time. His staff type page after page of nothing at all. | v | There's no such man. The Machine made him up to look after its memories, and it was asking for help.
+3x01 | Jack Salazar | Sailor on shore leave | Best man on his ship. Out looking for a friend who isn't. | v | The friend had been bringing diamonds home. Jack wouldn't leave him to it.
+3x02 | Wayne Kruger | Sells other people's private lives. Legally | Somebody has published his. | v | A lot of people had a reason. One of them was organised, and called it Vigilance.
+3x03 | Ian Murphy | Businessman | Keeps a file on every woman he takes out. Changes his clothes and his favourite films to match. | v | He looked exactly like a killer. He was only a very well-prepared date, and a rich man wanted him gone.
+3x04 | Vanessa Watkins | Used to be a prosecutor | Has reported her husband dead. The dog knows something. | b | He was alive. They'd planned it together. Then he'd planned some more by himself.
+3x05 | Genrika Zhirova | Aged ten. Spy (self-employed) | Has bugged the entire building. Has very good tapes. | v | Some of the voices on the tapes sold drugs, and some were police.
+3x07 | Hayden Price | Hypnotist | His clients go home feeling wonderful, and slightly poorer. | b | He was robbing them. His girlfriend was robbing him. She was better at it.
+3x11 | Arthur Claypool | Patient | Can't tell you what year it is. Three separate teams are watching his door. | v | He'd built Samaritan, years ago, and some days he could remember where he'd left it.
+3x13 | Owen Matthews | Handcuffed. Seat 4C | On a flight to Rome with two marshals and, it turns out, a number of people who'd like him dead. | v | About half the plane was there for him. He was very bad company.
+3x14 | Kelli Lin | Event planner | Faultless references. Six countries this year. There was a robbery in each. | p | She was the thief, and a brilliant one. They were holding her daughter to make sure of it.
+3x15 | Sandra Nicholson | Answers emergency calls | Calm, kind, two thousand calls a month. Somebody's rung to speak to her in particular. | v | He wanted a recording deleted, and he had a little boy on the other line.
+3x17 | Cyrus Wells | Janitor | Used to be very rich. Isn't now. Seems completely happy. | v | He was the way into something that Samaritan needed, and he had no idea.
+4x01 | Ali Hasan | Sells phones | Up a ladder at three in the morning, putting an aerial on somebody else's roof. | v | A gang wanted a phone network of its own. They had his son.
+4x02 | Claire Mahoney | Student | Has stopped going to lectures. Stares at posters. Hasn't slept since Thursday. | v | It was a game with clues all over the city. She wanted to win it. Nobody had told her who'd set it.
+4x03 | Andre Cooper | Professional wingman | Teaches shy men to talk to women. Used to work on the docks, and left in a hurry. | v | His old friends thought he'd gone to the police. Fusco was undercover as a shy man. He was magnificent.
+4x06 | Walter Dang | Insurance by day | By night he's a detective. Not one that the police have heard of. | v | He was looking into a death for a colleague. It led him to a truck full of weapons, and to the gang who wanted it back.
+4x08 | Dani Silva | Police cadet | Takes a lot of calls outside. Better at this than a cadet should be. | v | She was undercover, looking for a mole, and the mole's friends had framed her for murder.
+4x13 | Albert Weiss | Somebody's uncle | Timid. Says sorry to doors. | p | A contract killer. Very good. The sorry was part of it.
+4x14 | Emma Blake | Retired teacher, on a jury | Lovely with people. The others are coming round to her way of thinking one by one. | b | She was fixing the verdict, because somebody was making her. Professor Whistler was on the same jury.
+4x19 | Sulaiman Khan | Runs an antivirus company | Lost his reputation on Monday, his money on Tuesday and his friends on Wednesday. | v | Samaritan wanted what his software could reach. It took him apart to get it.
+5x03 | Alex Duncan | Clerk | Has walked out of work with some very secret paper, about his dead brother. | v | He wanted to know how his brother had died. The man protecting him knew exactly.
+5x05 | Ethan Garvin | Listens to gunshots for the city | Says that one was a gun. The computer says fireworks. | v | He was right. Samaritan had been correcting the computer.
+5x07 | Max Greene | Late-night radio | Tells his insomniacs that there's a voice in the static. | v | There was. It was Samaritan's.
+5x08 | James Ko | Businessman | Landed this morning. Has a cough. | v | He'd been given a flu that nobody had seen before, and he was only the first step.
