@@ -36,7 +36,7 @@ export const mount = ({ stage, seed, dice, input, sound, save, settings, asked, 
 });
 ```
 
-`mount` can be async. "Start again" destroys the game and mounts another. The shell has the loop, the pause, half speed, full screen and the settings, so a game has no loop, no pause and no timers.
+`mount` can be async. "Start again" destroys the game and mounts another. The shell has the loop, the pause, half speed, full screen and the settings, so a game has no loop, no pause and no timers. The stage is `inert` whenever the game isn't playing, so nothing on it can be clicked or have the focus then.
 
 - **`stage`** is an empty element for a canvas or anything else. It is 16:9, or 3:4 on a phone held upright, and any size: draw for what `resize` gives.
 - **`dice()`** is from 0 up to 1, and `dice.below(6)` is a whole number from 0 to 5. Both follow `seed`.

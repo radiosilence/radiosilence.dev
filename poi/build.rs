@@ -174,11 +174,25 @@ impl About {
             controls.collect::<Vec<_>>(),
             self.one("calm"),
             mine("style.css"),
-            sent(files, slug),
-            self.ceiling(),
+            literal(sent(files, slug)),
+            literal(self.ceiling()),
         )
         .expect("memory can be written to");
     }
+}
+
+/// A number as it is written in Rust, `12_345`, which clippy asks of the table as well.
+fn literal(number: usize) -> String {
+    let digits = number.to_string();
+    let first = digits.len() % 3;
+    let mut written = String::new();
+    for (at, digit) in digits.char_indices() {
+        if at > 0 && at % 3 == first {
+            written.push('_');
+        }
+        written.push(digit);
+    }
+    written
 }
 
 /// What a directory costs to load. The picture is on other pages.
@@ -221,7 +235,7 @@ fn main() {
 
     let mut table = format!(
         "pub const RELEASE: &str = \"{release:016x}\";\npub const SHARED: usize = {};\n",
-        sent(&found, "shared")
+        literal(sent(&found, "shared"))
     );
     table.push_str("pub static GAMES: &[Game] = &[\n");
     for slug in slugs.iter().filter(|slug| *slug != "shared") {
