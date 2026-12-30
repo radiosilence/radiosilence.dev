@@ -12,10 +12,10 @@ button:focus-visible { outline: 3px solid #ffda5f; outline-offset: -3px; }
 .hand .pull { position: absolute; top: calc(var(--picture) - var(--unit) * 48 - max(66px, var(--unit) * 88)); right: calc(var(--unit) * 14); width: max(66px, var(--unit) * 88); height: max(66px, var(--unit) * 88); padding: 0; border-radius: 50%; border: 3px solid #ffda5f; background: #09172580; color: #ffda5f; font-size: max(16px, var(--unit) * 19); }
 .hand .pull:active { background: #ffda5f; color: #091725; }
 
-.tall .words { position: absolute; top: calc(var(--picture) + 8px); left: 16px; right: 16px; margin: 0; display: block; text-align: center; font-size: 17px; }
+.tall .words { position: absolute; top: calc(var(--picture) + 8px); left: 16px; right: 16px; margin: 0; display: block; text-align: center; font-size: 16px; }
 .tall .words[hidden] { display: none; }
 .tall .words.bad { color: #ff7958; }
-.tall .hand { top: calc(var(--picture) + 60px); left: 12px; right: 12px; bottom: 12px; flex-wrap: wrap; align-content: flex-start; }
+.tall .hand { top: calc(var(--picture) + 78px); left: 12px; right: 12px; bottom: 12px; flex-wrap: wrap; align-content: flex-start; }
 .tall .hand button { height: 44px; padding: 0 14px; font-size: 14px; }
 .tall .hand .pull { top: auto; bottom: 4px; right: 4px; width: 118px; height: 118px; padding: 0; font-size: 20px; }
 
