@@ -80,7 +80,7 @@ export const ending = (kept, again) => {
   const picture = svg("svg", { viewBox: `470 ${foot - 128} 420 168`, preserveAspectRatio: "xMidYMax slice", "aria-hidden": true }, made.is, roofs(0, 0, "none", 1, 0), n9, ...everyone, line("", "none", 0));
   const said = [
     "The bus was late as well. Pia thinks that somebody must be typing that, too.",
-    isAlone ? "Nobody else came. The hall is flats now." : widow && band ? "There are two seats at the front, and a jar of plum jam to get through." : widow ? "There's a jar of plum jam to get through before the end of the line." : band ? "You could hear the tuba as far as the bridge." : "The two of you had the top deck.",
+    isAlone ? widow ? "Mrs Adeyinka came. The hall is flats now, and she hasn't forgotten it, and she's brought the jam." : "Nobody else came. The hall is flats now." : widow && band ? "There are two seats at the front, and a jar of plum jam to get through." : widow ? "There's a jar of plum jam to get through before the end of the line." : band ? "You could hear the tuba as far as the bridge." : "The two of you had the top deck.",
     `${money(kept.money)} in the tin. ${kept.nights} jobs. ${kept.money > 2000 ? "Pia counted it, and then she looked out of the window for a while." : "Pia would like you to know that it isn't much, for the knees."}`,
   ];
   return html("div", { className: "desk ending" }, html("div", { className: "glass" }, picture), html("h2", { textContent: "The N9, all stops" }), ...said.map((text) => html("p", { textContent: text })), html("div", { className: "keys" }, key("Start again from the first card", again, { className: "key go" })));

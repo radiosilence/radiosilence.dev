@@ -159,13 +159,13 @@ export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) 
 
   // --- After it.
 
-  /** The latest place to go on from that's far enough back, and that leaves enough time to get out. */
-  const back = () => backs.findLast((one) => state.tick - one.tick > 3 * RATE && (!(one.trace.is || one.isHome) || one.hold - one.trace.at > wayLeft(one) * 1.25));
+  /** The latest place to go on from that's far enough back, leaves enough time to get out, and hasn't gone wrong twice. */
+  const back = () => backs.findLast((one) => state.tick - one.tick > 6 * RATE && !(one.goes >= 2) && (!(one.trace.is || one.isHome) || one.hold - one.trace.at > wayLeft(one) * 1.25));
   const lose = () => {
     const [title, line] = LOST[job.isHome && state.over === "caught" ? "home" : state.over], from = back();
     screen = "end";
     show(letter(title, [line], [
-      ...(from ? [[`Go back ${Math.round((state.tick - from.tick) / RATE)} seconds`, () => { const now = structuredClone(from); backs = backs.slice(0, backs.indexOf(from) + 1); start(now); }]] : []),
+      ...(from ? [[`Go back ${Math.round((state.tick - from.tick) / RATE)} seconds`, () => { from.goes = (from.goes ?? 0) + 1; const now = Object.assign(structuredClone(from), { dice: (from.dice + from.goes * 7919) >>> 0 }); backs = backs.slice(0, backs.indexOf(from) + 1); start(now); }]] : []),
       ["From the beginning", enter], ...(job.isHome ? [] : [["Another way there", toRoute]]),
     ]));
   };
