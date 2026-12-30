@@ -21,4 +21,10 @@
 .game:fullscreen > :not(.screen, .settings) { display: none; }
 .game:fullscreen .settings { margin: .5rem auto 0; }
 @media (max-width: 40rem) and (orientation: portrait) { .game { --shape: 3 / 4; } }
+/* A phone held sideways has no height to spare for what is above the stage, so that scrolls away. */
+@media (max-height: 30rem) and (orientation: landscape) {
+  html { scroll-padding: .75rem 0; }
+  .bar { position: static; }
+  .game:not(:fullscreen) { --room: 2rem; }
+}
 @media (max-width: 40rem) { .keys { grid-template-columns: 1fr; gap: 0; } .keys dd { margin-bottom: .6rem; } }
