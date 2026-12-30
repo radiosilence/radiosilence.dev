@@ -63,7 +63,7 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
       return one;
     };
     if (isDue) return number.party(dice).map((one, nth) => come({ stays: 1, ...one }, nth));
-    const isTrouble = riders === 1 || (riders > 1 && dice() < 0.36);
+    const isTrouble = riders === 1 || (riders > 1 && dice() < 0.2);
     riders += 1;
     return [come(passenger(dice, number, isTrouble), 0)];
   };
@@ -86,8 +86,8 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
       w.cast.push({ ...one, z: 1.9, x: one.x * 1.2, state: "plain", pose: "stand", does: undefined, holds: undefined, gaze: 0, turn: 0, looks: undefined, isLeaving: true, face: Math.PI, walks: { at: 6, to: [Math.sign(one.x) * 5.5, 4.4], pace: 0.03 } });
       w.did.rides += 1;
       if (one.isDone) continue;
-      if (w.hits > 0) { w.hits -= 1; tell("mend"); say("They left you a plaster. One hit mended."); }
-      else w.spare = Math.min(SPARE, w.spare + 1);
+      if (w.hits > 0) { w.hits -= 1; tell("mend"); say("They left you a plaster and a bag. One hit mended."); }
+      w.spare = Math.min(SPARE, w.spare + 1);
     }
     w.riders = w.riders.filter((is) => is.stays > 0);
     w.runners = w.next.isTop ? [] : comers(someone);
@@ -325,11 +325,13 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
   const ride = () => {
     if (w.t === 1) {
       plan();
+      w.isTold = false;
       for (const one of w.riders) one.stays -= 1;
       if (w.next.isTop) say(w.number.last);
       else if (!w.riders.length) {
         const word = w.number.word(w.floor, w.from);
         if (word) say(word);
+        w.isTold = Boolean(word);
         if (w.stow) { if (!word) say(STOWS.gun.say); } else if (w.floor === 1 || !word) board(w.did.rides + w.past.length < 3 ? "balloon" : ["balloon", "parcel", "pigeon"][dice.below(3)]);
       } else say(w.riders.some((is) => is.isNumber || is.isOther) ? "" : line(HABITS.lines));
     }
@@ -350,13 +352,17 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
         if (acts.isFound && w.stow?.kind !== "gun") Object.assign(acts, { isTrouble: false, brings: "sandwich" });
         if (acts.isFound) w.stow = undefined;
         acts.holds = acts.isTrouble ? "pistol" : acts.brings;
-        if (acts.isTrouble) { Object.assign(acts, { state: "draws", t: 1, target: "you" }); pose(acts, "aim", 18); } else pose(acts, "look", 16);
+        // Longer than on a floor: there is no door to get behind.
+        if (acts.isTrouble) { Object.assign(acts, { state: "draws", t: 1, target: "you", need: 1.4 }); pose(acts, "aim", 18); } else pose(acts, "look", 16);
       }
       if (!acts.isTrouble && acts.t > 80) acts.acts = false;
       if (acts.isTrouble && acts.isDone) { Object.assign(acts, { stays: 0, isTrouble: false, acts: false }); w.t = Math.min(w.t, 90); }
     }
     for (const one of w.riders) if (one.isHurt) { one.acts = false; one.stays = Math.min(one.stays, 0); }
-    const long = w.next.isTop ? 200 : w.riders.some((is) => is.isNumber) ? 150 : w.riders.length ? 108 : w.said.length > 60 ? 130 : 100;
+    // Somebody new gets as long as they need with the first thing in the mirror. Anybody else gets long enough to read.
+    const isFirst = isNew && !scene && w.floor === 1 && w.past.length === 1;
+    if (isFirst && w.t > 60 && !w.stow && !w.taught) w.taught = w.t;
+    const long = w.next.isTop ? 330 : isFirst ? (w.taught ? w.taught + 45 : 600) : w.riders.some((is) => is.isNumber) ? 150 : w.riders.length ? 108 : w.isTold ? 210 : 100;
     if (w.t > long && !w.riders.some((is) => is.acts)) arrive();
   };
 

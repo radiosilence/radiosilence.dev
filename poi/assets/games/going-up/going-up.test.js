@@ -101,6 +101,12 @@ test("every scene can be cleared without a hit, on the highest floor too, by som
   }
 });
 
+test("the lift waits for somebody new to try the mirror, and goes once they have", () => {
+  const long = (more, ctl) => { const { w, step } = run({ dice: dice(4), ...more }); let many = 0; for (; w.phase === "ride"; many += 1) step(ctl?.(w)); return many; };
+  const hit = (w) => { const at = w.t === 90 && w.stow?.now[0].ends, to = at && [at[0] - w.cam[0], at[1] - w.cam[1], 2 * DOOR - at[2] - w.cam[2]], far = to && Math.hypot(...to); return to ? { shot: { from: [...w.cam], way: to.map((is) => is / far) } } : {}; };
+  assert.ok(long({}) === 601 && long({}, hit) < 150 && long({ isNew: false }) < 110);
+});
+
 test("doing nothing gets nowhere, and hiding all the time gets no further", () => {
   assert.equal(climb({ seed: 1, react: 1e6 }).floor, 1);
   const { w, step } = run({ dice: dice(1) });
