@@ -134,10 +134,10 @@ export const SCENES = {
     for (let at = 0; at < 5; at += 1) {
       const x = -2.6 + at * 1.3, z = 4 + (at % 2) * 0.7;
       cast.push(isTrue && at === odd
-        ? later(d, x, z, "crouch", { at: 62, need: 1.2 })
-        : who(d, x, z, { pose: "crouch", hat: true, turns: { at: 50, pose: "aim", holds: "popper", looks: "you" } }));
+        ? later(d, x, z, "crouch", { at: 74, need: 1.2 })
+        : who(d, x, z, { pose: "crouch", hat: true, turns: { at: 60, pose: "aim", holds: "popper", looks: "you" } }));
     }
-    return { name: "Nothing on this floor", cast, props: [], lights: 10 };
+    return { name: "Nothing on this floor", cast, props: [], lights: 20 };
   } },
   office: { from: 13, make: (d) => {
     const cast = [who(d, 0, 4.6, { pose: "aim", holds: "banana", looks: 1 }), who(d, 1.2, 4.6, { pose: "scared", face: -1 }), gun(d, -2.7, 4.3, 0, { at: 46 }), gun(d, 3, 5.2, "you", { at: 150 })];

@@ -7,9 +7,10 @@ import { SCENES } from "./scenes.js";
 import { DOOR, HALF, HITS, LEAST, TOP, run } from "./sim.js";
 
 const climb = ({ seed, floor = 1, isNew = true, watch, ...how }) => {
-  const { w, step } = run({ dice: dice(seed), floor, isNew });
+  // The building goes on past where the page stops, or everybody good would seem to be the same.
+  const { w, step } = run({ dice: dice(seed), floor, isNew, top: 60 });
   const player = robot({ dice: dice(seed + 1000), ...how });
-  for (let many = 0; many < 60 * 600 && w.phase !== "over" && w.phase !== "won"; many += 1) {
+  for (let many = 0; many < 60 * 300 && w.phase !== "over" && w.phase !== "won"; many += 1) {
     step(player(w));
     watch?.(w);
     w.events.length = 0;
@@ -81,7 +82,7 @@ test("everybody with a gun gets to use it on somebody who does nothing, so that 
 test("somebody quicker gets further, and so does somebody who can tell a gun from a hairdryer", () => {
   const far = (how) => middle(seeds(40).map((seed) => climb({ seed, ...how }).floor));
   const [quick, usual, slow] = [250, 400, 600].map((react) => far({ react }));
-  assert.ok(quick >= usual + 1 && usual >= slow + 2, `floors ${quick}, ${usual} and ${slow}`);
+  assert.ok(quick >= usual + 2 && usual >= slow + 2, `floors ${quick}, ${usual} and ${slow}`);
   assert.ok(usual > far({ react: 400, reads: false }), "reading is worth nothing");
   assert.ok(slow >= 6, `a slow player sees only ${slow} floors`);
 });

@@ -18,11 +18,11 @@ const PLACES = [[-0.72, -0.75], [0.74, -0.8], [-0.58, -1.25], [0.6, -1.3]];
 export const needs = (n) => Math.max(LEAST, Math.round(96 - 3.6 * (n - 1)));
 /** How much of a scene's own delay is left on a higher floor: enough to read a gun before it is raised, and less each time. Getting
  * behind the door saves nobody else, so somebody else is always given longer. */
-const patience = (n, who) => (who.target === "you" ? 1.25 - n * 0.045 : 1.25 - n * 0.012);
+const patience = (n, who) => (who.target === "you" ? Math.max(0.3, 1.25 - n * 0.045) : Math.max(1, 1.25 - n * 0.012));
 
-export const run = ({ dice, floor = 1, isNew = true, scene }) => {
+export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
   const w = {
-    phase: "ride", t: 0, floor, from: floor, hits: 0, bags: BAGS, gap: 0, duck: 0, squeeze: 1, cam: [0, EYE, 0],
+    phase: "ride", t: 0, floor, from: floor, hits: 0, bags: BAGS, gap: 0, duck: 0, behind: 0, squeeze: 1, cam: [0, EYE, 0],
     cast: [], props: [], riders: [], flying: [], loose: [], marks: [], events: [], past: [],
     name: "", said: "", light: 1, next: undefined, waits: 0, steps: 0, shots: 0,
     did: { guns: 0, early: 0, knees: 0, sorry: 0, rides: 0 },
@@ -58,7 +58,7 @@ export const run = ({ dice, floor = 1, isNew = true, scene }) => {
     // Long enough for the last of them to have fired, and for you to have something left to do about it.
     const armed = w.cast.filter(isArmed), slow = needs(w.floor);
     const last = armed.map((is) => is.at * patience(w.floor, is) + (is.draws ? 40 : 0) + slow * (is.need ?? 1));
-    w.lasts = Math.round(Math.max(112 - w.floor, ...last) + (armed.length ? 24 + armed.length * 16 : 0));
+    w.lasts = Math.round(Math.max(90, 112 - w.floor, ...last) + (armed.length ? 24 + armed.length * 16 : 0));
     // Whose floor it is gets out, past you and into whatever is going on.
     for (const one of w.riders.filter((is) => is.stays <= 0)) {
       w.cast.push({ ...one, z: 1.7, x: one.x * 1.3, state: "plain", pose: "stand", gaze: 0, looks: undefined, isLeaving: true, face: Math.PI, walks: { at: 0, to: [Math.sign(one.x) * 5.5, 5], pace: 0.034 } });
@@ -313,7 +313,7 @@ export const run = ({ dice, floor = 1, isNew = true, scene }) => {
     const done = !w.void && !armed;
     if (armed && !w.void) say("Somebody up there still has a gun. Same floor again.");
     if (done) {
-      if (w.floor === TOP) { w.phase = "won"; w.t = 0; tell("won"); return; }
+      if (w.floor === top) { w.phase = "won"; w.t = 0; tell("won"); return; }
       w.floor += 1;
     }
     Object.assign(w, { phase: "ride", t: 0, cast: [], props: [], gap: 0, isDark: false, light: 1, bags: BAGS, runner: undefined });
@@ -327,7 +327,8 @@ export const run = ({ dice, floor = 1, isNew = true, scene }) => {
     const isUp = w.phase === "opening" || w.phase === "open" || w.phase === "closing" || w.phase === "ride";
     w.duck = Math.max(0, Math.min(1, w.duck + (ctl.duck && isUp ? 0.14 : -0.14)));
     const slide = w.duck * w.duck * (3 - 2 * w.duck);
-    w.cam = [slide * (HALF * w.squeeze + 0.62), EYE - slide * 0.12, slide * 0.5];
+    w.cam = [slide * 0.2, EYE - slide * 0.08, 0];
+    w.behind = slide;
 
     if (w.phase === "ride") ride(ctl);
     else if (w.phase === "opening") {
@@ -347,7 +348,8 @@ export const run = ({ dice, floor = 1, isNew = true, scene }) => {
     }
     if (w.phase === "opening" || w.phase === "open" || w.phase === "closing") runs(ctl);
     if (w.lights && w.phase !== "ride" && w.t >= w.lights && w.phase === "open") w.lights = 0;
-    w.light += ((w.isDark && (w.next.lights === undefined || w.lights) ? 0.16 : 1) - w.light) * 0.2;
+    // No quicker than this: a room that goes dark and comes straight back is a flash.
+    w.light += ((w.isDark && (w.next.lights === undefined || w.lights) ? 0.16 : 1) - w.light) * 0.09;
 
     for (const prop of w.props) {
       if (prop.with !== undefined) prop.from ??= w.cast[prop.with].x - prop.is[0];

@@ -157,21 +157,28 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       if (ending && !(ending -= 1)) over();
     },
     draw() {
-      const jolt = settings.calm ? 0 : shake * 0.05;
-      const cam = [w.cam[0] + Math.sin(w.steps * 1.7) * jolt, w.cam[1] + Math.cos(w.steps * 2.3) * jolt, w.cam[2]];
+      // One knock and not a rattle, which would make every edge flicker.
+      const jolt = settings.calm ? 0 : shake * 0.06;
+      const cam = [w.cam[0], w.cam[1] + jolt, w.cam[2]];
       const [across, down] = [canvas.width, canvas.height];
       const flat = (x, y) => [((x - cam[0]) / (DOOR - cam[2]) / lens.wide + 1) / 2 * across, (((y - cam[1]) / (DOOR - cam[2]) + lens.shift) / lens.high + 1) / 2 * down];
       const half = HALF * w.squeeze, open = half * w.gap;
       const top = Math.min(down, Math.round(flat(0, HIGH)[1]));
       const strip = (from, to) => { const [a, b] = [flat(from, 0)[0], flat(to, 0)[0]].map((is) => Math.max(0, Math.min(across, Math.round(is)))); return [a, 0, b - a, top]; };
       const view = { cam, view: lens };
-      paint.paint([], { ...view, within: [0, 0, across, down], back: [0.2, 0.2, 0.21] });
+      // The wall beside the door is about as light as the floor is, so that getting behind it and back isn't a flash.
+      const wall = 0.2 + 0.36 * w.light * (w.phase === "ride" ? 0.6 : 1);
+      paint.paint([], { ...view, within: [0, 0, across, down], back: [wall, wall, wall] });
       if (open > 0) paint.paint(bag(room()), { ...view, within: strip(-open, open), back: [0.6, 0.6, 0.6].map((is) => is * w.light), lit: w.light });
       if (open < half) {
         const lift = bag(inside());
-        for (const [from, to] of [[-half, -open], [open, half]]) paint.paint(lift, { ...view, within: strip(from, to), back: [0.3, 0.3, 0.32], isMirror: DOOR, wash: [0.55, 0.57, 0.6, 0.3] });
+        for (const [from, to] of [[-half, -open], [open, half]]) paint.paint(lift, { ...view, within: strip(from, to), back: [0.3, 0.3, 0.32], isMirror: DOOR, lit: 0.8, wash: [0.46, 0.48, 0.5, 0.3] });
         for (const edge of [-open, open]) paint.paint([], { ...view, within: strip(edge - 0.012, edge + 0.012), back: [0.08, 0.08, 0.08] });
       }
+      // Getting behind the door brings the door across. Moving the view instead drags everybody past, there and back.
+      const edge = Math.round(across * (1 - 0.95 * w.behind));
+      paint.paint([], { ...view, within: [edge, 0, across - edge, down], back: [wall, wall, wall] });
+      paint.paint([], { ...view, within: [edge, 0, w.behind ? Math.round(across * 0.008) : 0, down], back: [0.08, 0.08, 0.08] });
       number.textContent = w.floor;
       name.textContent = w.name;
       hits.forEach((is, index) => is.classList.toggle("gone", index >= HITS - w.hits));
