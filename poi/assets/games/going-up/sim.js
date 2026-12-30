@@ -72,7 +72,8 @@ export const run = ({ dice, floor = 1, isNew = true, isTaught = !isNew, scene, t
       return one;
     };
     if (isDue) return number.party(dice).map((one, nth) => come({ stays: 1, ...one }, nth));
-    if (someone === "conga") return PLACES.slice(w.riders.length).map((_, nth) => come({ ...dancer(dice, nth), z: 5, pace: 0.075, starts: 30 }, nth));
+    // Far enough apart that no more than three of them pass in front of you in any second, which would be a flash.
+    if (someone === "conga") return PLACES.slice(w.riders.length).map((_, nth) => come({ ...dancer(dice, nth), x: side * (4.3 + nth * 2), z: 5, pace: 0.06, starts: 30 }, nth));
     if (!w.hasMet) return [come(admirer(dice), 0)];
     // Somebody has reached into a coat behind you once, for nothing worse than a sandwich, before anybody does it for a gun.
     const isTrouble = Boolean(w.isWarned) && (!troubles || dice() < 0.2);
@@ -95,13 +96,13 @@ export const run = ({ dice, floor = 1, isNew = true, isTaught = !isNew, scene, t
     if (isConga) w.cast.forEach((one, nth) => { one.turns = { at: 40 + nth * 9, pose: nth % 3 ? "dance" : "tada", does: "jig", facing: 0 }; });
     const armed = w.cast.filter(isArmed), slow = needs(w.floor), beat = Math.max(0, ...w.cast.map((is) => (is.turns?.at ?? 0)));
     const last = armed.map((is) => is.at * patience(w.floor, is) + (is.draws ? 40 : 0) + (is.walks?.at ?? 0) + slow * (is.need ?? 1));
-    w.lasts = armed.length ? Math.round(Math.max(90, 112 - w.floor / 2, ...last) + 24 + armed.length * 16) : Math.max(isConga ? 150 : !w.hasMet && someone ? 110 : 64, beat - 50 + 58);
+    w.lasts = armed.length ? Math.round(Math.max(90, 112 - w.floor / 2, ...last) + 24 + armed.length * 16) : Math.max(isConga ? 170 : !w.hasMet && someone ? 110 : 64, beat - 50 + 58);
     // Whose floor it is gets out, past you and into whatever is going on.
     let hasHat = false;
     for (const [nth, one] of w.riders.filter((is) => is.stays <= 0).entries()) {
       if (one.isConga) {
         // All the same way, one behind another, and they have left you a hat.
-        w.cast.push({ ...one, z: 1.9, x: one.x * 1.2, state: "plain", pose: "conga", age: 0, gaze: 0, turn: 0, isLeaving: true, face: Math.PI, walks: { at: 24 + nth * 16, to: [5.5, 4.4], pace: 0.042 } });
+        w.cast.push({ ...one, z: 1.9, x: one.x * 1.2, state: "plain", pose: "conga", age: 0, gaze: 0, turn: 0, isLeaving: true, face: Math.PI, walks: { at: 20 + nth * 24, to: [5.5, 4.4], pace: 0.042 } });
         w.did.rides += 1;
         if (hasHat) continue;
         hasHat = true;
@@ -456,7 +457,7 @@ export const run = ({ dice, floor = 1, isNew = true, isTaught = !isNew, scene, t
         // They come when things are quiet, or as the doors start to shut.
         const isQuiet = settled() || !w.hadGuns, isLast = w.clear > 8 || w.t > w.lasts - 24;
         if (w.void || w.phase !== "open" || !isQuiet || !(one.starts === undefined ? isLast : w.t > one.starts)) continue;
-        Object.assign(one, { isOut: true, walks: { at: 0, to: [one.place[0] * 0.5, DOOR + 0.25], pace: one.isConga ? 0.075 : 0.055 }, age: 1, inks: { ...w.inks } });
+        Object.assign(one, { isOut: true, walks: { at: 0, to: [one.place[0] * 0.5, DOOR + 0.25], pace: one.isConga ? 0.06 : 0.055 }, age: 1, inks: { ...w.inks } });
         w.cast.push(one);
         tell("wait");
       } else if (one.isHurt) w.runners = w.runners.filter((is) => is !== one);

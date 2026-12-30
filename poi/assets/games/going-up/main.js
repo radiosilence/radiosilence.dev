@@ -98,7 +98,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     }
     const { guns, early, sorry, rides, pairs } = w.did, end = w.phase === "won" && w.ending && ENDS[w.ending][w.number.isDanger ? 1 : 0];
     const line = [
-      `${guns || "No"} ${guns === 1 ? "gun" : "guns"} out of hands${early ? `, ${early} of them early` : ""}${pairs ? `, and ${pairs === 1 ? "once" : `${pairs} times`} every one on a floor that had more than one` : ""}.`,
+      `${guns || "No"} ${guns === 1 ? "gun" : "guns"} out of hands${early ? `, ${early} of them early` : ""}.${pairs ? ` ${pairs} ${pairs === 1 ? "pair" : "pairs"} at once.` : ""}`,
       sorry ? `${sorry} ${sorry === 1 ? "person is" : "people are"} owed an apology.` : "Nobody is owed an apology.",
       rides ? `${rides} delivered to their floor.` : "",
     ];

@@ -39,8 +39,8 @@ export const passenger = (d, number, isTrouble, brings = pick(d, ["phone", "sand
 /** The first of them in any run. It is your hat that they have come about, and what is in their coat can wait for the next ride. */
 export const admirer = (d) => { const wear = dress(d); return { isAdmirer: true, isTrouble: false, brings: "sandwich", wear, habit: (one, w, pose) => { if (one.rides || one.isHurt || one.walks) return; if (w.t > 16 && w.t < 92 && !one.looks) { one.looks = "you"; pose(one, "point", 14); } if (w.t === 92) { one.looks = undefined; pose(one, "stand", 14); } } }; };
 /** A party on its way up one floor, round and round behind you. */
-export const dancer = (d, nth) => ({
-  isConga: true, isTrouble: false, pose: "conga", does: "conga", stays: 1, wear: dress(d, { hat: "party", main: "rust", coat: undefined }),
+export const dancer = (d, nth, ink = ["wine", "deep", "rust", "slate"][nth]) => ({
+  isConga: true, isTrouble: false, pose: "conga", does: "conga", stays: 1, wear: dress(d, { hat: "party", main: "rust", coat: undefined, shirt: undefined, tie: undefined, top: ink, legs: ink, sleeve: ink }),
   habit: (one, w) => { if (one.isHurt || one.walks) return; const turn = w.t * 0.045 + nth * 1.571; one.x += (Math.cos(turn) * 0.76 - one.x) * 0.12; one.z += (-1.24 + Math.sin(turn) * 0.34 - one.z) * 0.12; one.faces = Math.atan2(-Math.sin(turn), -Math.cos(turn) * 0.5); },
 });
 
