@@ -1,4 +1,5 @@
-import { atDoor, begin, enemy, near, onLine, open, rooms, step } from "./room.js";
+import { atDoor, begin, enemy, near, onLine, open, step } from "./room.js";
+import { rooms } from "./market.js";
 import { replay, runs } from "./runner.js";
 
 const gold = "#ffcf52", white = "#f2f5f6", red = "#ff785f", blue = "#78d5ff", green = "#88e9b3";
@@ -13,6 +14,8 @@ function hint(s) {
   }
   if (s.sweep) return "Reeling in";
   if (s.time < s.until) return s.notice;
+  if (s.bell) return "Lead the porter over the brass bell. Only his boots ring it.";
+  if (s.tickets) return "Pull all slips in order. Walk from the highest to 1.";
   if (s.ice) {
     if (!onLine(s, s.room.grip)) return "Cross the blue ring. Only the porter slips on ice.";
     if (s.index > 1) return "The porter slips on ice. Bring the blue ring back first.";
@@ -92,6 +95,8 @@ function draw(c, s, calm) {
     circle(s.tray, 24, blue);
   }
 
+  if (s.bell) circle(s.bell, 24, gold);
+  s.tickets?.forEach((p, i) => { circle(p, 24, white); label(i + 1, p.x, p.y, 18, white, "center"); });
   if (s.parked) {
     const { x, y } = s.parked;
     rect(x - 17, y - 17, 34, 34, "#375668");

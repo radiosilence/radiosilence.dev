@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { atDoor, begin, near, open, rooms, step } from "./room.js";
+import { atDoor, begin, near, open, step } from "./room.js";
+import { rooms } from "./market.js";
 import { replay, runs } from "./runner.js";
 
 const play = (room, plan, mashEvery = null) => {
