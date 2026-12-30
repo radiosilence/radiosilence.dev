@@ -9,7 +9,7 @@ export const input = (stage) => {
   const actions = new Map();
   const held = new Map();
   const fresh = new Set();
-  const pointer = { x: 0, y: 0, kind: "mouse" };
+  const nowhere = { x: 0, y: 0, kind: "mouse" }, pointer = { ...nowhere };
   let isLive = false;
 
   const press = (action, by) => {
@@ -39,20 +39,27 @@ export const input = (stage) => {
   stage.addEventListener("keyup", (event) => release(actions.get(event.code), event.code));
 
   const point = (event) => {
-    if (event.isPrimary === false) return;
+    // A game that isn't running doesn't see the mouse, so one exact moment is the same wherever the mouse is.
+    if (!isLive || event.isPrimary === false) return;
     const box = stage.getBoundingClientRect();
     Object.assign(pointer, { x: event.clientX - box.left, y: event.clientY - box.top, kind: event.pointerType });
     // A second button pressed while the first is held is told of as a movement, but one that names the button.
     const mayPress = event.button >= 0 && !on(event)(`${TYPED}, ${PRESSED}, [data-own]`);
-    if (event.type === "pointerdown" && mayPress && actions.has("Pointer")) stage.setPointerCapture?.(event.pointerId);
-    for (const [bit, code] of [[1, "Pointer"], [2, "Pointer2"]]) {
-      const action = actions.get(code), isHeld = held.get(action)?.has(code);
+    for (const [bit, button, code] of [[1, 0, "Pointer"], [2, 2, "Pointer2"]]) {
+      const action = actions.get(code);
       if (!(event.buttons & bit)) release(action, code);
-      else if (!isHeld && mayPress) press(action, code);
+      else if (action && event.button === button && mayPress) {
+        press(action, code);
+        // It's told of the release wherever that happens.
+        stage.setPointerCapture?.(event.pointerId);
+      }
     }
   };
+  const letGo = () => ["Pointer", "Pointer2"].forEach((code) => release(actions.get(code), code));
   for (const kind of ["pointerdown", "pointermove", "pointerup"]) stage.addEventListener(kind, point);
-  stage.addEventListener("pointercancel", () => ["Pointer", "Pointer2"].forEach((code) => release(actions.get(code), code)));
+  stage.addEventListener("pointercancel", (event) => { if (event.isPrimary !== false) letGo(); });
+  // A finger on something inside the stage has a capture of its own, which isn't this one.
+  stage.addEventListener("lostpointercapture", (event) => { if (event.composedPath()[0] === stage) letGo(); });
   stage.addEventListener("contextmenu", (event) => { if (isLive && actions.has("Pointer2")) event.preventDefault(); });
 
   return {
@@ -89,6 +96,6 @@ export const input = (stage) => {
     },
     live(is) { isLive = is; clear(); },
     stepped() { fresh.clear(); },
-    unbind() { clear(); actions.clear(); },
+    unbind() { clear(); actions.clear(); Object.assign(pointer, nowhere); },
   };
 };
