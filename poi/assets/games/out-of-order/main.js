@@ -387,8 +387,9 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     resize(width, height, ratio) {
       const isTall = height > width, scale = Math.max(1, Math.round((width * ratio) / (isTall ? 160 : 320))), one = scale / ratio;
       const wide = Math.min(WIDE, Math.ceil(width / one)), high = Math.min(224, Math.ceil(height / one));
-      size = { wide, high, one, full: Math.min(wide, width / one), tall: height / one, isSmall: !isTall && width < 520, up: Math.min(225 - high, Math.round(FEET - high * (isTall ? 0.6 : 0.67))) };
+      size = { wide, high, one, full: Math.min(wide, width / one), tall: height / one, isSmall: !isTall && width < 860, up: Math.min(225 - high, Math.round(FEET - high * (isTall ? 0.6 : 0.67))) };
       root.classList.toggle("small", size.isSmall);
+      root.style.setProperty("--dot", `${one}px`);
       keysFor = "";
       Object.assign(canvas, { width: wide, height: high });
       Object.assign(canvas.style, { width: `${wide * one}px`, height: `${high * one}px` });
