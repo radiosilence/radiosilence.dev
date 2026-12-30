@@ -7,8 +7,9 @@ use std::path::PathBuf;
 use std::sync::LazyLock;
 
 use askama::Template as _;
+use askamastar::Address as _;
 use axum::Router;
-use axum::extract::{Path, State};
+use axum::extract::Path;
 use axum::http::{StatusCode, header};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::get;
@@ -122,7 +123,7 @@ async fn file(Path((release, path)): Path<(String, String)>) -> Response {
 pub fn router(site: Site) -> Router {
     let mut router = Router::new();
     for game in GAMES {
-        let page = |cx: Cx| async move {
+        let page = move |cx: Cx| async move {
             let shell = Shell::from(&cx);
             match (GameView { shell, game }).render() {
                 Ok(html) => Html(html).into_response(),

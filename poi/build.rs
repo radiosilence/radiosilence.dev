@@ -1,6 +1,11 @@
 //! Finds the games in `assets/games/`, so that one is on the site because its directory is there. Writes the table that
 //! `src/games.rs` reads: each file, each game as its `about.txt` has it, and a number made of all of it.
 
+#![expect(
+    clippy::case_sensitive_file_extension_comparisons,
+    reason = "a file's name is in small letters"
+)]
+
 use std::fmt::Write as _;
 use std::fs;
 use std::io::Write as _;
@@ -142,9 +147,10 @@ impl About {
             assert!(mine(needed), "{GAMES}/{slug}: no {needed}");
         }
         let controls = self.all("control").into_iter().map(|line| {
-            line.split_once('|')
-                .map(|(key, does)| (key.trim(), does.trim()))
-                .unwrap_or_else(|| panic!("{GAMES}/{slug}: not `key | what it does`: {line}"))
+            let (key, does) = line
+                .split_once('|')
+                .unwrap_or_else(|| panic!("{GAMES}/{slug}: not `key | what it does`: {line}"));
+            (key.trim(), does.trim())
         });
         writeln!(
             into,

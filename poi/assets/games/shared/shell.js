@@ -145,7 +145,12 @@ const mount = async () => {
   game = made;
   return safely(size);
 };
-const start = async () => { if (await mount()) go(); };
+const start = async () => {
+  if (!await mount()) return;
+  go();
+  // Somebody may have gone elsewhere while it loaded.
+  if (document.hidden || !document.hasFocus()) pause();
+};
 
 const shown = () => {
   button("half").textContent = `Half speed: ${settings.half ? "on" : "off"}`;

@@ -137,7 +137,7 @@ pub fn router(site: Site) -> Router {
         Home Intro Taking Numbers Dealt Calling Trumps Shuffled Playing Seconds Running Payphone Call News Claude
     };
     let pages = GAMES.iter().fold(pages, |pages, game| {
-        let text = |State(site): Cx, asked: Request| async move {
+        let text = move |State(site): Cx, asked: Request| async move {
             let mut text = Text::new(site, end(asked.extensions()));
             game.plain(&mut text);
             (
