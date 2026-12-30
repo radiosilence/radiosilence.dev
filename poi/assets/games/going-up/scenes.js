@@ -397,9 +397,10 @@ const AGAIN = { 3: "hair", 10: "hair", 24: "hair", 38: "hair", 39: "thanks" };
 
 /** The scene for a floor. `past` is what this run has seen, and `isNew` is somebody who hasn't been up here before. */
 export const choose = (d, n, past, isNew, sorry) => {
-  // The same floor again is the same room, and a gun that was left there is still somewhere in it.
-  const last = past.at(-1), isAgain = last?.n === n;
-  let [name, isTrue, someone] = isAgain ? [last.name, last.isQuiet ? undefined : true] : (isNew && FIRST[n - 1]) || [AGAIN[n]];
+  // The same floor again is the same room, and a gun that was left there is still somewhere in it. After three goes it is
+  // another room, or one that somebody can't do would be the end of the building. The first two floors are for learning on.
+  const last = past.at(-1), isStuck = n > 2 && last?.n === n && past.at(-3)?.n === n, isAgain = last?.n === n && !isStuck;
+  let [name, isTrue, someone] = isStuck ? [] : isAgain ? [last.name, last.isQuiet ? undefined : true] : (isNew && FIRST[n - 1]) || [AGAIN[n]];
   if (!name) {
     const seen = new Set(past.map((one) => one.name)), all = Object.keys(SCENES).filter((is) => is !== "hair" && SCENES[is].from <= n + 1 && (n < 12 || SCENES[is].from > 3));
     const may = all.filter((is) => !seen.has(is));

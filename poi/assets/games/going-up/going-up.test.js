@@ -214,14 +214,14 @@ test("a hit is followed by long enough to learn from it, and nobody is hit twice
   assert.ok(hits > 100, `${hits} hits`);
 });
 
-test("there are never two quiet floors in a row from 31 up, nor three below, and the same floor again is the same room", () => {
+test("there are never two quiet floors in a row from 31 up, nor three below, and the same floor again is the same room for three goes", () => {
   for (const seed of seeds(12)) {
     const { past } = climb({ seed, react: 250, isNew: seed % 2 === 0, floor: seed % 3 ? 1 : 21 });
     for (const [nth, { n, name, isQuiet }] of past.entries()) {
       if (n >= TOP) break;
       const before = past.slice(Math.max(0, nth - (n > 30 ? 1 : 2)), nth), { n: last, name: was, isQuiet: wasQuiet } = past[nth - 1] ?? {};
       assert.ok(!isQuiet || n < 12 || n === 39 || before.length < (n > 30 ? 1 : 2) || before.some((is) => !is.isQuiet), `seed ${seed}, floor ${n}`);
-      if (last === n) assert.ok(was === name && (wasQuiet || !isQuiet), `seed ${seed}, floor ${n}: ${was}, then ${name}`);
+      if (last === n && past[nth - 3]?.n !== n) assert.ok(was === name && (wasQuiet || !isQuiet), `seed ${seed}, floor ${n}: ${was}, then ${name}`);
     }
   }
 });
