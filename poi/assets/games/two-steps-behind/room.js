@@ -78,7 +78,8 @@ const walk = (s, dx, dy) => {
 const sweep = (s) => {
   const next = Math.floor((s.trace.length - 1) * (s.sweep - 1) / turn);
   while (s.path.length > next) {
-    s.player = s.path.pop();
+    s.path.pop();
+    s.player = s.path.at(-1) ?? s.porter;
     for (const g of s.guards) {
       if (g.gone || g.age < 0 || distance(enemy(g), s.player) > 25) continue;
       g.gone = true;
@@ -88,8 +89,8 @@ const sweep = (s) => {
     if (s.tray && distance(s.player, s.tray) <= 24) s.dragging = true;
     if (s.dragging) Object.assign(s.tray, s.player);
   }
-  if (--s.sweep) return;
-  s.player = s.porter;
+  s.sweep -= 1;
+  if (s.sweep) return;
   if (s.dragging) {
     if (near(s.porter, s.tray.pad)) {
       s.parked = s.porter;

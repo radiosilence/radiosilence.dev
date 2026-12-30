@@ -73,7 +73,7 @@ test("leaving the second guard behind fails, as does missing the last lift", () 
 });
 
 for (const [index, room] of rooms.entries()) {
-  test(room.name + " can be cleared by timing the pulls, and resists repeated or missing presses", () => {
+  test(room.name + " rewards timed pulls over repeated or missing presses", () => {
     const s = play(index, runs[index]);
     assert.equal(s.lost, "");
     assert.ok(s.won && atDoor(s, s.player) && atDoor(s, s.porter));
@@ -90,7 +90,7 @@ for (const [index, room] of rooms.entries()) {
     const lastMove = commands.lastIndexOf("S15") - 1;
     const original = commands[lastMove];
     let streak = 0, best = 0;
-    for (let duration = 1; duration <= 120; duration++) {
+    for (let duration = 1; duration <= Number(original.slice(1)) + 90; duration++) {
       commands[lastMove] = original[0] + duration;
       const s = play(index, commands.join(" "));
       streak = s.won ? streak + 1 : 0;
