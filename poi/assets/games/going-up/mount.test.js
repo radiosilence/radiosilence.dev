@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dice } from "../shared/loop.js";
+import { save as keeper } from "../shared/save.js";
 import { mount } from "./main.js";
 import { TOP } from "./sim.js";
 
@@ -18,10 +19,10 @@ const page = () => {
   };
   return all;
 };
-const start = (records, query = "", { seed = 3, held = [] } = {}) => {
+const start = (records, query = "", { seed = 3, held = [], kept } = {}) => {
   const all = page(), written = [], silence = { tone() {}, noise() {}, always() {} };
   const input = { bind() {}, button() {}, held: (what) => held.includes(what), pressed: () => false, pointer: { x: 0, y: 0 } };
-  const heard = [], save = { read: (version) => records[version] ?? null, write: (version, record) => written.push({ version, ...record }) };
+  const heard = [], save = kept ?? { read: (version) => records[version] ?? null, joins() {}, write(version, record) { written.push({ version, ...record }); return record; } };
   const game = mount({ stage: { append() {} }, dice: dice(seed), input, sound: silence, save, settings: { calm: false }, asked: new URLSearchParams(query), say: (text) => heard.push(text) });
   game.resize(1280, 720, 1);
   const go = (steps) => { for (let many = 0; many < steps; many += 1) game.step(); game.draw(); };
@@ -72,6 +73,22 @@ test("a new floor is saved as it is reached, for somebody who leaves in the midd
   });
   assert.ok(climbs.some((is) => is.length > 1), JSON.stringify(climbs));
   for (const bests of climbs) assert.deepEqual(bests, bests.map((_, nth) => nth + 12));
+});
+
+test("a run that ends keeps the higher floor and the more wins of two tabs, and what was kept before the tabs had to agree", () => {
+  for (const [version, wins] of [[1, undefined], [2, 2]]) {
+    let text = JSON.stringify({ version, record: { best: 4, wins } });
+    const storage = { getItem: () => text, setItem: (_, now) => { text = now; } }, stale = keeper("lift", storage), other = keeper("lift", storage);
+    const { go, menu, floors } = start({}, "", { kept: stale.game });
+    if (version === 2) {
+      other.game.read(2);
+      other.game.write(2, { best: 21, wins: 1 });
+    }
+    go(6000);
+    assert.ok(!menu.hidden);
+    assert.deepEqual(JSON.parse(text).record, version === 2 ? { best: 21, wins: 2 } : { best: 4, wins: 0 });
+    assert.deepEqual(floors(), version === 2 ? [1, 11, 21] : [1]);
+  }
 });
 
 test("the game waits while the browser has taken the picture away, and goes on when it is back", () => {

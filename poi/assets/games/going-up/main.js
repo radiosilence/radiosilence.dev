@@ -52,8 +52,11 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     left: ["ArrowLeft"], right: ["ArrowRight"], up: ["ArrowUp"], down: ["ArrowDown"],
   });
   // One part at a time, so that a bad one is only itself. Version 1 had a building of twenty floors.
-  const kept = save.read(2) ?? save.read(1) ?? {}, whole = (is, least, most, or) => (Number.isInteger(is) && is >= least && is <= most ? is : or);
-  const record = { best: whole(kept.best, 1, TOP, 1), wins: whole(kept.wins, 0, 1e6, 0) };
+  const whole = (is, least, most, or) => (Number.isInteger(is) && is >= least && is <= most ? is : or);
+  const known = (kept) => ({ best: whole(kept.best, 1, TOP, 1), wins: whole(kept.wins, 0, 1e6, 0) });
+  const record = known(save.read(2) ?? save.read(1) ?? {});
+  save.joins((was, now) => { const { best, wins } = known(was); return { best: Math.max(best, now.best), wins: Math.max(wins, now.wins) }; });
+  const keep = () => Object.assign(record, save.write(2, record));
   const isRobot = asked.has("robot"), one = asked.get("scene");
   const at = whole(Number(asked.get("floor")), 1, TOP, undefined);
   // An address that starts higher up, or plays by itself, is for looking at and earns nothing.
@@ -88,7 +91,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
   const over = () => {
     if (isKept) {
       if (w.phase === "won") record.wins += 1;
-      save.write(2, record);
+      keep();
     }
     const { guns, early, sorry, rides } = w.did, end = w.phase === "won" && w.ending && ENDS[w.ending][w.number.isDanger ? 1 : 0];
     const line = [
@@ -204,7 +207,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       if (ctl.close) hinted.close = 2;
       if (play && ctl.shot) { const { way } = ctl.shot; aim = [way[0] / way[2] / lens.wide, (way[1] / way[2] + lens.shift) / lens.high]; }
       going.step(ctl);
-      if (isKept && w.floor > record.best) { record.best = w.floor; save.write(2, record); }
+      if (isKept && w.floor > record.best) { record.best = w.floor; keep(); }
       if (w.phase !== "ride") hint = ""; else if (w.t === 1) hint = remind();
       // Your own arm would be in front of whoever you aim at, which is where their hands are.
       raised += ((w.riders.length ? 0 : 1) - raised) * 0.14;

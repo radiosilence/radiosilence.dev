@@ -1,7 +1,7 @@
 import { begin, enemy, lit, near, onLine, step, wound } from "./room.js";
 import { floors, rooms } from "./market.js";
 import { replay, runs, targets } from "./runner.js";
-import { kept, recall } from "./progress.js";
+import { join, kept, recall } from "./progress.js";
 import { ALONE, hint, verdict } from "./words.js";
 import { auction } from "./auction.js";
 import { person } from "./people.js";
@@ -373,13 +373,19 @@ export const mount = ({ stage, asked, input, sound, settings, save, say }) => {
 
   const robot = Number(asked.get("robot")), isKept = !robot && !asked.has("level");
   const { level, unlocked: reached, best } = recall(isKept ? save.read(1) : null, rooms.length);
+  save.joins(join);
   const wanted = Number(asked.get("level")) - 1, first = rooms[wanted] ? wanted : level;
   let unlocked = Math.max(first, reached);
   let touch = matchMedia("(pointer: coarse)").matches;
   let s, moves, last, background, hold, menu = null, isTold, idle, tries = 0, caught, isTall = false, isWalking = false, isFirst = false;
   let wide = 640, high = 360;
   const thumb = { x: 0, y: 0 };
-  const write = () => { if (isKept) save.write(1, kept({ unlocked, best })); };
+  const write = () => {
+    if (!isKept) return;
+    const joined = save.write(1, kept({ unlocked, best }));
+    unlocked = joined.unlocked;
+    Object.assign(best, joined.best);
+  };
   const canSkip = () => tries >= STUCK && s.index === unlocked && unlocked < rooms.length - 1 && !s.won;
   function start(index) {
     if (index !== s?.index) [tries, isTold] = [0, false];

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { atDoor, begin, enemy, lit, near, onLine, open, step, wound } from "./room.js";
 import { rooms } from "./market.js";
-import { kept, recall } from "./progress.js";
+import { join, kept, recall } from "./progress.js";
 import { pulls, replay, runs, targets } from "./runner.js";
 import { ALONE, hint, verdict } from "./words.js";
 
@@ -265,6 +265,17 @@ test("saves from before the rooms were rebuilt open where they were left", () =>
   assert.deepEqual(now.best.flatMap((n, i) => (n ? [] : [i])), [13, 14, 16, 20, 22]);
   assert.deepEqual(recall(JSON.parse(JSON.stringify(kept({ unlocked: 23, best: Array(24).fill(2) }))), 24).best, Array(24).fill(2));
   assert.deepEqual(recall({ level: 4 }, 24), { level: 3, unlocked: 3, best: Array(24).fill(null) });
+});
+
+test("two tabs keep the furthest room and the fewest pulls of either", () => {
+  const of = (unlocked, ...pulls) => kept({ unlocked, best: Array.from({ length: 24 }, (_, i) => pulls[i] ?? null) });
+  assert.deepEqual(join(of(4, 3, 1, null, 5), of(2, 2, 4)), of(4, 2, 1, null, 5));
+  assert.deepEqual(join(of(1, 3), of(3, 4, 2, 2)), of(3, 3, 2, 2));
+  // What was kept before the rooms were rebuilt is only good for the rooms that weren't.
+  const old = { level: 24, unlocked: 23, best: Array(24).fill(1) }, now = join(old, of(0, 2));
+  assert.equal(now.unlocked, 23);
+  assert.deepEqual(now, kept(recall(old, 24)));
+  for (const was of [7, "x", [], { best: "x", unlocked: 99 }]) assert.deepEqual(join(was, of(2, 2)), of(2, 2));
 });
 
 test("a damaged save starts from what can be made out", () => {

@@ -17,3 +17,10 @@ export const recall = (record, count) => {
 };
 
 export const kept = ({ unlocked, best }) => ({ edition: EDITION, level: unlocked + 1, unlocked, best });
+
+/** One record of what two tabs have kept: the furthest room and the fewest pulls of either. */
+export const join = (was, now) => {
+  const { unlocked, best } = recall(was, now.best.length);
+  const fewest = best.map((pulls, i) => Math.min(pulls ?? Infinity, now.best[i] ?? Infinity));
+  return kept({ unlocked: Math.max(unlocked, now.unlocked), best: fewest.map((pulls) => (pulls < Infinity ? pulls : null)) });
+};
