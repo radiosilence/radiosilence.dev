@@ -91,8 +91,9 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     mend: () => sound.tone({ from: 660, to: 990, length: 0.3, loud: 0.1 }),
   };
 
-  ask("Going up", "");
-  if (record.best < 6 || isRobot || at || scene) begin(at ?? 1);
+  // There is always a lift to draw, and whoever has a choice of floors sees it behind the menu.
+  begin(at ?? 1);
+  if (record.best > 5 && !isRobot && !at && !scene) ask("Going up", "");
 
   const people = (from) => from.flatMap((who) => w.shape(who).map(({ is, tone }) => ({ is, tone })));
   const lights = (from) => from.flatMap((who) => {
