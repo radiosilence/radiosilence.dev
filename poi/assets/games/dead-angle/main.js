@@ -1,8 +1,31 @@
-import { LEVELS, WORLD_W } from "./levels.js";
+import { LEVELS, WORLD_H, WORLD_W } from "./levels.js";
+import { CHEST } from "./people.js";
 import { createRenderer } from "./render.js";
-import { createState, createTriageDeck, makeRobot, stepState } from "./sim.js";
+import { ENTRY_STEPS, createState, createTriageDeck, makeRobot, seconds, stepState } from "./sim.js";
+import { ENDING, TOLD, paintEnding } from "./story.js";
 
 const SAVE_VERSION = 2;
+/** How long the last shot is left to be seen before a card comes up over it. */
+const CARD_AFTER = 50;
+/** What would have helped, by how they were seen. */
+const TIPS = {
+  lit: [
+    "You were in the light. Guards don’t see far in the dark, so step out of a beam and they lose you.",
+    "A dash goes through bullets. The red line shows where the next one will go.",
+    "A payphone fetches the two nearest guards. Ring it, and wait in the dark beside a yellow beam.",
+  ],
+  near: [
+    "In the dark a guard sees you at a few steps. Keep away from their footsteps until they are in yellow light.",
+    "A dash goes through bullets, and takes you out of their reach.",
+    "Hold Q to see the whole floor and where every beam goes.",
+  ],
+  alarm: [
+    "A red camera had found you, and then every guard knows where you are. Dash through red light.",
+    "A red lens that has been shot is blind for three and a half seconds.",
+    "Every box you flip turns its cameras yellow. A technician will come and turn them back.",
+  ],
+};
+const IDLE = { mx: 0, my: 0, fire: false, dash: false, use: false };
 
 function panFor(x) {
   if (typeof x !== "number") return 0;
@@ -28,8 +51,15 @@ function playEvents(state, sound) {
     } else if (ev.kind === "phone") {
       sound.tone({ from: 440, to: 440, shape: "sine", length: 0.15, loud: 0.13, pan });
       sound.tone({ from: 480, to: 480, shape: "sine", length: 0.15, loud: 0.13, pan });
-      sound.tone({ from: 440, to: 440, shape: "sine", length: 0.15, loud: 0.11, at: 0.21, pan });
-      sound.tone({ from: 480, to: 480, shape: "sine", length: 0.15, loud: 0.11, at: 0.21, pan });
+      if (ev.heard) {
+        sound.tone({ from: 440, to: 440, shape: "sine", length: 0.15, loud: 0.11, at: 0.21, pan });
+        sound.tone({ from: 480, to: 480, shape: "sine", length: 0.15, loud: 0.11, at: 0.21, pan });
+      } else {
+        sound.tone({ from: 300, to: 210, shape: "triangle", length: 0.2, loud: 0.09, at: 0.24, pan });
+      }
+    } else if (ev.kind === "coffee") {
+      sound.noise({ filter: "highpass", from: 3200, to: 1500, length: 0.34, loud: 0.1, pan });
+      sound.tone({ from: 260, to: 390, shape: "sine", length: 0.16, loud: 0.12, at: 0.3, pan });
     } else if (ev.kind === "dash") {
       sound.noise({ filter: "bandpass", from: 880, to: 240, length: 0.12, loud: 0.14, pan });
     } else if (ev.kind === "red-tick") {
@@ -97,7 +127,6 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
   const wrap = document.createElement("div");
   wrap.className = "da-wrap";
 
-  // Top telemetry bar — strictly outside the playable floor
   const topbar = document.createElement("div");
   topbar.className = "da-topbar";
 
@@ -106,25 +135,23 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
   const sectorEl = document.createElement("span");
   sectorEl.className = "da-sector";
   const targetsEl = document.createElement("span");
-  const conesEl = document.createElement("span");
+  targetsEl.className = "da-count";
   const hpEl = document.createElement("span");
   hpEl.className = "da-hp";
-  leftGroup.append(sectorEl, targetsEl, conesEl, hpEl);
+  leftGroup.append(sectorEl, targetsEl, hpEl);
 
   const levelBar = document.createElement("div");
   levelBar.className = "da-levels";
 
   const rightGroup = document.createElement("div");
   rightGroup.className = "da-group";
-  const lockEl = document.createElement("span");
   const comboEl = document.createElement("span");
   const timeEl = document.createElement("span");
   timeEl.className = "da-dim";
-  rightGroup.append(lockEl, comboEl, timeEl);
+  rightGroup.append(comboEl, timeEl);
 
   topbar.append(leftGroup, levelBar, rightGroup);
 
-  // Unobstructed playfield canvas + single non-overlapping tag layer
   const playfield = document.createElement("div");
   playfield.className = "da-playfield";
 
@@ -136,14 +163,13 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
 
   playfield.append(canvas, tagsEl);
 
-  // Bottom status bar — strictly outside the playable floor
   const botbar = document.createElement("div");
   botbar.className = "da-botbar";
   const promptEl = document.createElement("div");
   promptEl.className = "da-prompt";
   const hintsEl = document.createElement("div");
   hintsEl.className = "da-hints";
-  hintsEl.textContent = "LMB fire · Shift/RMB dash · E flip/ring · R retry";
+  hintsEl.textContent = "Shift dash · Q look · R again";
   botbar.append(promptEl, hintsEl);
 
   const modal = document.createElement("div");
@@ -165,6 +191,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     use: ["KeyE", "KeyF"],
     restart: ["KeyR"],
     next: ["Enter"],
+    whole: ["KeyQ"],
   });
 
   function readProgress(raw) {
@@ -189,15 +216,46 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
   const triageBag = createTriageDeck(dice);
 
   const askedLevel = Number.parseInt(asked.get("level"), 10);
-  let levelIndex = Number.isInteger(askedLevel) && askedLevel >= 1 && askedLevel <= LEVELS.length ? askedLevel - 1 : 0;
-
+  const isLevelAsked = Number.isInteger(askedLevel) && askedLevel >= 1 && askedLevel <= LEVELS.length;
   const robotStyle = asked.get("robot");
+  // The first floor that hasn't been cleared, or the first of all once they have been.
+  let levelIndex = isLevelAsked ? askedLevel - 1 : robotStyle ? 0 : Math.max(0, LEVELS.findIndex((lvl) => !progress.best[lvl.id]));
   let robot = robotStyle ? makeRobot(robotStyle) : null;
   let state = createState(levelIndex, dice, triageBag);
   let modalStatus = "playing";
+  // What is up over the room: nothing, or a card that Enter takes further.
+  let onEnter = null;
+  let isClicked = false;
+  const deaths = { lit: 0, near: 0, alarm: 0 };
+  let ending = null;
   let fieldW = 960;
   let fieldH = 476;
   let lastRatio = 1;
+
+  // Where the room is looked at from: all of it until somebody moves, and then close by.
+  let view;
+  const seat = () => {
+    const at = { x: WORLD_W / 2, y: WORLD_H / 2, near: 0 };
+    view = { now: at, was: at };
+  };
+  seat();
+  const moveView = () => {
+    const { now } = view;
+    const p = state.player;
+    const isWhole = state.entry === ENTRY_STEPS || (!robot && input.held("whole"));
+    const ahead = Math.min(1, Math.hypot(state.aimWorld[0] - p.x, state.aimWorld[1] - p.y) / 240) * 62;
+    const x = p.x + Math.cos(p.aim) * ahead;
+    const y = p.y - 16 + Math.sin(p.aim) * ahead;
+    const near = Math.max(0, Math.min(1, now.near + (isWhole ? -1 : 1) / (settings.calm ? 1 : 34)));
+    const pull = settings.calm || now.near < 0.5 ? 1 : 0.085;
+    view = { was: now, now: { x: now.x + (x - now.x) * pull, y: now.y + (y - now.y) * pull, near } };
+  };
+  const smooth = (t) => t * t * (3 - 2 * t);
+  const lookFrom = (between) => {
+    const { was, now } = view;
+    const part = (name) => was[name] + (now[name] - was[name]) * between;
+    renderer.look(part("x"), part("y"), smooth(part("near")));
+  };
 
   const levelButtons = LEVELS.map((lvl, idx) => {
     const btn = document.createElement("button");
@@ -229,9 +287,9 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     levelIndex = idx;
     state = createState(levelIndex, dice, triageBag);
     robot = robotStyle ? makeRobot(robotStyle) : null;
+    seat();
     modalStatus = "playing";
-    modal.hidden = true;
-    modal.replaceChildren();
+    putAway();
     updateLevelButtons();
     say(`Sector ${state.level.id}, ${state.level.name}. ${state.level.brief}`);
   }
@@ -242,95 +300,108 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     renderer.resize(fieldW, fieldH, lastRatio);
   }
 
-  function renderModal() {
-    modal.hidden = false;
+  function putAway() {
+    onEnter = null;
+    ending = null;
+    modal.hidden = true;
+    modal.className = "da-modal";
     modal.replaceChildren();
-    const card = document.createElement("div");
-    card.className = state.status === "downed" ? "da-card fail" : "da-card";
+  }
 
-    const h2 = document.createElement("h2");
-    const lead = document.createElement("p");
-    const secs = state.step / 60;
-    const underPar = secs <= state.level.par;
-    const rec = progress.best[state.level.id];
+  const make = (tag, className, ...inside) => {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    el.append(...inside);
+    return el;
+  };
+  const paragraphs = (lines) => lines.map((line) => make("p", "", line));
+  const button = (text, act, isQuiet) => {
+    const el = make("button", isQuiet ? "da-btn quiet" : "da-btn", text);
+    el.type = "button";
+    // Enter on a button that has the focus is a click as well, and counts once.
+    el.addEventListener("click", () => { isClicked = true; act(); });
+    return el;
+  };
+  const put = (...inside) => {
+    modal.hidden = false;
+    modal.replaceChildren(...inside);
+  };
+  const figures = (items) => make("dl", "da-stats", ...items.map(([name, value, isGood]) => make("div", "", make("dt", "", name), make("dd", isGood ? "da-par-hit" : "", value))));
 
-    if (state.status === "cleared") {
-      h2.textContent = `${state.level.id} · ${state.level.name} cleared`;
-      if (levelIndex === LEVELS.length - 1) {
-        lead.textContent = underPar
-          ? "All nine sectors cleared under par. Every camera accounted for."
-          : "All nine sectors cleared. Replay any sector to beat its par time.";
-      } else {
-        lead.textContent = underPar
-          ? `Clean sweep under ${state.level.par}s par (+500 bonus).`
-          : `All hostiles incapacitated inside friendly vision. Beat ${state.level.par}s for par.`;
-      }
+  function showOpening() {
+    onEnter = putAway;
+    put(make("div", "da-card", make("h2", "", "Corbel House, nine floors"), ...paragraphs(TOLD[0]), make("div", "da-actions", button("Pick it up (Enter)", putAway))));
+  }
+
+  function showResult() {
+    const { level } = state;
+    const again = () => loadLevel(levelIndex);
+    if (state.status === "downed") {
+      const when = state.shotWhen, tips = TIPS[when];
+      put(make("div", "da-card fail", make("h2", "", "They got you"), ...paragraphs([tips[deaths[when] % tips.length]]), make("div", "da-actions", button("Go again (R)", again))));
+      deaths[when] += 1;
+      return;
+    }
+    const secs = seconds(state);
+    const rec = progress.best[level.id];
+    const isLast = levelIndex === LEVELS.length - 1;
+    onEnter = isLast ? () => showEnding(0) : () => loadLevel(levelIndex + 1);
+    put(make("div", "da-card",
+      make("h2", "", `${level.id} · ${level.name} cleared`),
+      ...paragraphs(TOLD[level.id]),
+      figures([
+        ["Time", `${secs.toFixed(1)} s`, secs <= level.par],
+        ["Par", `${level.par} s`],
+        ["Best time", `${rec.time.toFixed(1)} s`],
+        ["Longest chain", `${state.maxCombo}`],
+        ["Score", `${state.score}`],
+        ["Best score", `${rec.score}`],
+      ]),
+      make("div", "da-actions", button(isLast ? "Go and look (Enter)" : "Next floor (Enter)", onEnter), button("Again (R)", again, true))));
+  }
+
+  function showEnding(page) {
+    const isLast = page === ENDING.length - 1;
+    const picture = make("canvas", "da-picture");
+    const words = make("div", "da-told", ...paragraphs([ENDING[page]]));
+    if (isLast) {
+      const all = LEVELS.map((lvl) => progress.best[lvl.id]);
+      const underPar = LEVELS.filter((lvl, i) => all[i] && all[i].time <= lvl.par).length;
+      const cleared = all.filter(Boolean);
+      words.append(figures([
+        ["Floors cleared", `${cleared.length} of ${LEVELS.length}`],
+        ["Under par", `${underPar} of ${LEVELS.length}`, underPar === LEVELS.length],
+        ["Best times together", `${cleared.reduce((sum, rec) => sum + rec.time, 0).toFixed(1)} s`],
+        ["Knees", `${LEVELS.reduce((sum, lvl) => sum + lvl.enemies.length, 0)}`],
+      ]));
+      const missing = LEVELS.findIndex((lvl, i) => !all[i]);
+      const slow = LEVELS.findIndex((lvl, i) => all[i] && all[i].time > lvl.par);
+      const target = missing >= 0 ? missing : Math.max(0, slow);
+      onEnter = () => loadLevel(target);
+      words.append(make("div", "da-actions", button(`${missing >= 0 ? "A floor you missed" : slow >= 0 ? "Beat a par time" : "From the lobby"} (Enter)`, onEnter)));
     } else {
-      h2.textContent = "Asset compromised";
-      lead.textContent = "Caught out of position. Press R to restart immediately.";
+      onEnter = () => showEnding(page + 1);
+      words.append(make("div", "da-actions", button("Go on (Enter)", onEnter)));
     }
+    modal.className = "da-modal whole";
+    put(picture, words);
+    ending = { page, picture, ctx: picture.getContext("2d"), t: 0 };
+    say(ENDING[page]);
+  }
 
-    const stats = document.createElement("div");
-    stats.className = "da-stats";
-    const items = [
-      ["TIME", `${secs.toFixed(1)}s / ${state.level.par}s par`, state.status === "cleared" && underPar],
-      ["SCORE", `${state.score}`, false],
-      ["BEST TIME", rec ? `${rec.time.toFixed(1)}s` : "—", false],
-      ["BEST SCORE", rec ? `${rec.score}` : "—", false],
-      ["CONES FLIPPED", `${state.conesFlipped}`, false],
-      ["MAX COMBO", `${state.maxCombo}x`, false],
-    ];
-    for (const [k, v, hi] of items) {
-      const cell = document.createElement("div");
-      const b = document.createElement("b");
-      b.textContent = v;
-      if (hi) b.className = "da-par-hit";
-      cell.append(`${k}: `, b);
-      stats.append(cell);
-    }
-
-    const log = document.createElement("ul");
-    log.className = "da-log";
-    for (const line of state.triageLog.slice(-4)) {
-      const li = document.createElement("li");
-      li.textContent = line;
-      log.append(li);
-    }
-
-    const actions = document.createElement("div");
-    actions.className = "da-actions";
-
-    if (state.status === "cleared" && levelIndex < LEVELS.length - 1) {
-      const nextBtn = document.createElement("button");
-      nextBtn.type = "button";
-      nextBtn.className = "da-btn";
-      nextBtn.textContent = "Next sector (Enter)";
-      nextBtn.addEventListener("click", () => loadLevel(levelIndex + 1));
-      actions.append(nextBtn);
-    }
-
-    const retryBtn = document.createElement("button");
-    retryBtn.type = "button";
-    retryBtn.className = state.status === "downed" || levelIndex === LEVELS.length - 1 ? "da-btn" : "da-btn quiet";
-    retryBtn.textContent = "Replay sector (R)";
-    retryBtn.addEventListener("click", () => loadLevel(levelIndex));
-    actions.append(retryBtn);
-
-    card.append(h2, lead, stats);
-    if (state.triageLog.length) card.append(log);
-    card.append(actions);
-    modal.append(card);
+  function drawEnding(between) {
+    const { page, picture, ctx, t } = ending;
+    const [w, h] = [Math.round(picture.clientWidth * lastRatio), Math.round(picture.clientHeight * lastRatio)];
+    if (!w || !h) return;
+    if (picture.width !== w || picture.height !== h) [picture.width, picture.height] = [w, h];
+    paintEnding(ctx, page, w, h, t + between, settings.calm);
   }
 
   function updateHud() {
     const alive = state.enemies.filter((e) => e.alive).length;
-    const yellowCams = state.cameras.filter((c) => c.side === "yellow" && c.blind <= 0 && !c.brownout).length;
-    const totalCams = state.cameras.length;
-    const rec = progress.best[state.level.id];
 
     sectorEl.textContent = `${state.level.id} · ${state.level.name}`;
-    targetsEl.textContent = `Hostiles ${alive}/${state.enemies.length}`;
-    conesEl.textContent = `Yellow ${yellowCams}/${totalCams}`;
+    targetsEl.textContent = alive === 1 ? "1 guard" : `${alive} guards`;
 
     hpEl.replaceChildren();
     for (let i = 0; i < state.player.maxHp; i += 1) {
@@ -339,54 +410,39 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       hpEl.append(pip);
     }
 
-    if (state.aimLock && state.aimLock.kind === "enemy") {
-      lockEl.className = "da-ok";
-      lockEl.textContent = state.player.fireCd > 0 ? "Cycling" : "Lock: kneecap";
-    } else if (state.aimLock && state.aimLock.kind === "camera") {
-      lockEl.className = "da-ok";
-      lockEl.textContent = "Lock: blind lens";
-    } else if (state.aimLock && state.aimLock.kind === "hostile-feed") {
-      lockEl.className = "da-warn";
-      lockEl.textContent = "Hostile feed";
-    } else {
-      lockEl.className = "da-dim";
-      lockEl.textContent = "No lock";
-    }
-
     comboEl.className = state.combo > 1 ? "da-sector" : "da-dim";
     comboEl.textContent = state.combo > 1 ? `${state.combo}x chain` : `Score ${state.score}`;
-    const bestLabel = rec ? ` · Best ${rec.time.toFixed(1)}s` : "";
-    timeEl.textContent = `${(state.step / 60).toFixed(1)}s / ${state.level.par}s${bestLabel}`;
+    timeEl.textContent = `${seconds(state).toFixed(1)}s / ${state.level.par}s`;
 
     if (state.alarmTimer > 0) {
       promptEl.className = "da-prompt warn";
-      promptEl.textContent = `Red lock alarm ${(state.alarmTimer / 60).toFixed(1)}s — break sightline`;
+      promptEl.textContent = `A red camera has you. Get out of its light: ${(state.alarmTimer / 60).toFixed(1)}s`;
     } else if (state.nearbyInteract) {
       promptEl.className = "da-prompt";
       promptEl.textContent = state.nearbyInteract.label;
     } else if (state.level.brownout && state.brownoutWarnCam >= 0) {
       promptEl.className = "da-prompt warn";
-      promptEl.textContent = `Power dip on camera ${state.brownoutWarnCam + 1} — offline in ${(state.brownoutCountdown / 60).toFixed(1)}s`;
+      promptEl.textContent = `Camera ${state.brownoutWarnCam + 1} is fading. Off in ${(state.brownoutCountdown / 60).toFixed(1)}s`;
     } else if (state.level.brownout && state.brownoutCam >= 0) {
       promptEl.className = "da-prompt warn";
-      promptEl.textContent = `Camera ${state.brownoutCam + 1} offline (${(state.brownoutCountdown / 60).toFixed(1)}s)`;
+      promptEl.textContent = `Camera ${state.brownoutCam + 1} is off for ${(state.brownoutCountdown / 60).toFixed(1)}s`;
     } else {
       promptEl.className = "da-prompt";
       promptEl.textContent = state.level.brief;
     }
 
-    // Single floating tag at a time, pushed clear of the operative so it never blocks vision
     tagsEl.replaceChildren();
     if (state.activeTag) {
       const t = state.activeTag;
-      let [tx, ty] = renderer.worldToScreen(t.x, t.y);
-      const [px, py] = renderer.worldToScreen(state.player.x, state.player.y);
-      // It is wide and low, so it goes over or under the operative, and never beside them.
-      if (Math.abs(tx - px) < 130 && Math.abs(ty - py) < 62) {
-        tx = px;
-        ty = py < 84 ? py + 62 : py - 62;
-      }
-      const padX = Math.min(130, fieldW * 0.24);
+      let [tx, ty] = renderer.worldToScreen(t.x, t.y - 44);
+      // It goes over what it is about, or clear above or below if there is somebody there.
+      const people = [state.player, ...state.enemies.filter((e) => e.alive && (e.seenYellow || e.seenRed || e.windup > 0))];
+      const isClear = (y) => people.every((who) => {
+        const [wx, wy] = renderer.worldToScreen(who.x, who.y - 26);
+        return Math.abs(wx - tx) > 116 || Math.abs(wy - y) > 62;
+      });
+      ty = [ty, ty - 58, ty + 96, ty - 104, ty + 140].find(isClear) ?? ty - 58;
+      const padX = Math.min(170, fieldW * 0.3);
       const sx = Math.max(padX, Math.min(fieldW - padX, tx));
       const sy = Math.max(18, Math.min(fieldH - 18, ty));
       const el = document.createElement("div");
@@ -401,6 +457,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
 
   updateLevelButtons();
   say(`Sector ${state.level.id}, ${state.level.name}. ${state.level.brief}`);
+  if (!robotStyle && !isLevelAsked && !asked.has("at") && !Object.keys(progress.best).length) showOpening();
 
   return {
     resize(_width, _height, ratio) {
@@ -412,21 +469,39 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
         loadLevel(levelIndex);
         return;
       }
-      if (state.status !== "playing") {
-        if (state.status === "cleared" && input.pressed("next") && levelIndex < LEVELS.length - 1) {
-          loadLevel(levelIndex + 1);
-        }
+      const isNext = input.pressed("next") && !isClicked;
+      isClicked = false;
+      if (onEnter && isNext) {
+        onEnter();
         return;
       }
+      if (ending) {
+        if (ending.page === ENDING.length - 1 && ending.t % 120 === 0 && ending.t < 1200) {
+          for (const from of [440, 480]) for (const at of [0, 0.34]) sound.tone({ from, length: 0.24, loud: 0.07, at, pan: -0.6 });
+        }
+        ending.t += 1;
+        return;
+      }
+      // Nobody can see the room until the browser gives the picture back.
+      if (renderer.isLost()) return;
+      if (state.status !== "playing") {
+        stepState(state, IDLE);
+        moveView();
+        if (state.after === CARD_AFTER && !robot) showResult();
+        return;
+      }
+      if (!modal.hidden) return;
 
       let ctrl;
       if (robot) {
         ctrl = robot(state);
       } else {
         const hasPointer = input.pointer.x !== 0 || input.pointer.y !== 0;
-        const [aimX, aimY] = hasPointer
+        lookFrom(1);
+        const [aimX, chestY] = hasPointer
           ? renderer.screenToWorld(input.pointer.x - playfield.offsetLeft, input.pointer.y - playfield.offsetTop)
-          : [480, 270];
+          : [480, 270 - CHEST];
+        const aimY = chestY + CHEST;
         ctrl = {
           mx: (input.held("right") ? 1 : 0) - (input.held("left") ? 1 : 0),
           my: (input.held("down") ? 1 : 0) - (input.held("up") ? 1 : 0),
@@ -439,6 +514,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       }
 
       stepState(state, ctrl);
+      moveView();
       if (settings.calm) {
         state.hitstop = 0;
         state.shake = 0;
@@ -448,7 +524,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       if (state.status !== modalStatus) {
         modalStatus = state.status;
         if (state.status === "cleared") {
-          const secs = Number((state.step / 60).toFixed(2));
+          const secs = Number(seconds(state).toFixed(2));
           if (!robot) {
             progress.best[state.level.id] = better(progress.best[state.level.id], { time: secs, score: state.score });
             progress.best = save.write(SAVE_VERSION, progress).best;
@@ -456,12 +532,16 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
           }
           say(`${state.level.name} cleared in ${secs.toFixed(1)} seconds.`);
         } else if (state.status === "downed") {
-          say("Asset compromised. Press R to restart.");
+          say("They got you. Press R to go again.");
         }
-        if (!robot) renderModal();
       }
     },
     draw(between) {
+      if (ending) {
+        drawEnding(between);
+        return;
+      }
+      lookFrom(between);
       renderer.draw(state, between, settings.calm);
       updateHud();
     },

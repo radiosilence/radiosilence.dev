@@ -16,7 +16,7 @@ const LOCK_DECAY = 1 / 24;
 // The dark hides the player as it hides the guards: out of every beam, they have to be this near to see anybody.
 const DARK_SIGHT = 95;
 // Nobody looks for the player until they first act, and for this long after.
-const ENTRY_STEPS = 75;
+export const ENTRY_STEPS = 75;
 const CELL = 40;
 const GRID_W = WORLD_W / CELL;
 
@@ -161,6 +161,11 @@ export function visionAt(state, x, y) {
   return { yellow, red };
 }
 
+const WAYS = [
+  [1, 0], [-1, 0], [0, 1], [0, -1],
+  [1, 1], [-1, 1], [1, -1], [-1, -1],
+];
+
 function buildNavGrid(walls) {
   const rows = Math.ceil(WORLD_H / CELL);
   const grid = new Uint8Array(GRID_W * rows);
@@ -179,12 +184,17 @@ function buildNavGrid(walls) {
       grid[gy * GRID_W + gx] = blocked ? 1 : 0;
     }
   }
-  return { grid, rows };
+  // Which of the eight ways out of each cell are clear. A wall can be thin enough to stand between two free cells.
+  const ways = grid.map((_, at) => {
+    const [x, y] = [(at % GRID_W + 0.5) * CELL, (Math.floor(at / GRID_W) + 0.5) * CELL];
+    return WAYS.reduce((all, [dx, dy], d) => (segmentHitsWalls(x, y, x + dx * CELL, y + dy * CELL, walls) ? all : all | (1 << d)), 0);
+  });
+  return { grid, rows, ways };
 }
 
 function findNextWaypoint(nav, sx, sy, tx, ty, walls) {
   if (!segmentHitsWalls(sx, sy, tx, ty, walls)) return [tx, ty];
-  const { grid, rows } = nav;
+  const { grid, rows, ways } = nav;
   const sgx = clamp(Math.floor(sx / CELL), 0, GRID_W - 1);
   const sgy = clamp(Math.floor(sy / CELL), 0, rows - 1);
   const tgx = clamp(Math.floor(tx / CELL), 0, GRID_W - 1);
@@ -196,10 +206,6 @@ function findNextWaypoint(nav, sx, sy, tx, ty, walls) {
   const parent = new Int16Array(GRID_W * rows).fill(-1);
   const queue = [start];
   parent[start] = start;
-  const dirs = [
-    [1, 0], [-1, 0], [0, 1], [0, -1],
-    [1, 1], [-1, 1], [1, -1], [-1, -1],
-  ];
   let found = false;
   for (let head = 0; head < queue.length; head += 1) {
     const cur = queue[head];
@@ -209,14 +215,15 @@ function findNextWaypoint(nav, sx, sy, tx, ty, walls) {
     }
     const cx = cur % GRID_W;
     const cy = Math.floor(cur / GRID_W);
-    for (let d = 0; d < dirs.length; d += 1) {
-      const nx = cx + dirs[d][0];
-      const ny = cy + dirs[d][1];
+    for (let d = 0; d < WAYS.length; d += 1) {
+      const nx = cx + WAYS[d][0];
+      const ny = cy + WAYS[d][1];
       if (nx < 0 || nx >= GRID_W || ny < 0 || ny >= rows) continue;
       const idx = ny * GRID_W + nx;
       if (parent[idx] !== -1) continue;
       if (grid[idx] === 1 && idx !== goal) continue;
-      if (dirs[d][0] !== 0 && dirs[d][1] !== 0) {
+      if (!(ways[cur] & (1 << d)) && (idx !== goal || segmentHitsWalls((cx + 0.5) * CELL, (cy + 0.5) * CELL, tx, ty, walls))) continue;
+      if (WAYS[d][0] !== 0 && WAYS[d][1] !== 0) {
         if (grid[cy * GRID_W + nx] === 1 || grid[ny * GRID_W + cx] === 1) continue;
       }
       parent[idx] = cur;
@@ -360,6 +367,14 @@ export function createState(levelIndex, dice, triageBag = null) {
     dice,
     triageBag: triageBag ?? createTriageDeck(dice),
     step: 0,
+    // How long it has been over for, and how long people have been about in all.
+    after: 0,
+    // The steps before the player first acts, which their time leaves out.
+    waited: 0,
+    // How they were seen by whoever shot them last: "lit", "near" or "alarm".
+    shotWhen: "",
+    clock: 0,
+    kept: { fire: false, dash: false, use: false },
     status: "playing",
     player: {
       x: def.spawn[0],
@@ -378,6 +393,10 @@ export function createState(levelIndex, dice, triageBag = null) {
       fireBuffer: 0,
       recoil: 0,
       stride: 0,
+      moving: 0,
+      side: 1,
+      swayX: 0,
+      swayY: 0,
       footTimer: 0,
       redLock: 0,
     },
@@ -403,6 +422,10 @@ export function createState(levelIndex, dice, triageBag = null) {
       windup: 0,
       windupMax: e.kind === "enforcer" ? 44 : 36,
       shootCd: 20,
+      cooled: e.kind === "enforcer" ? 54 : 34,
+      face: i + idx * 2,
+      fell: 0,
+      side: 1,
       aimAngle: 0,
       investigate: null,
       investigateTimer: 0,
@@ -451,8 +474,8 @@ function setTag(state, x, y, text, tone = "yellow", life = 110) {
   state.activeTag = { x, y, text, tone, life, maxLife: life };
 }
 
-function addRing(state, x, y, maxR, tone, life = 34) {
-  state.rings.push({ x, y, r: 4, maxR, tone, life, maxLife: life });
+function addRing(state, x, y, maxR, tone, life = 34, step = {}) {
+  state.rings.push({ x, y, r: 4, maxR, tone, life, maxLife: life, ...step });
 }
 
 function alertNearby(state, x, y, radius, reason = "noise") {
@@ -469,6 +492,7 @@ function alertNearby(state, x, y, radius, reason = "noise") {
       if (reason === "phone" && attracted >= 2) break;
     }
   }
+  return attracted;
 }
 
 function pointToRayDist(px, py, ox, oy, dx, dy, maxDist) {
@@ -560,22 +584,81 @@ function findNearbyInteract(state) {
       return { kind: "phone", target: ph, label: "Press E to ring payphone" };
     }
   }
+  for (let i = 0; i < state.props.length; i += 1) {
+    const cup = state.props[i];
+    if (!cup.broken && !cup.drunk && dist(p.x, p.y, cup.x, cup.y) <= 46) return { kind: "coffee", target: cup, label: "Press E for an espresso" };
+  }
   return null;
 }
 
+/** What goes on moving when the rules have stopped: people falling over, and rings and flashes dying away. */
+function settle(state) {
+  state.clock += 1;
+  for (let i = 0; i < state.enemies.length; i += 1) {
+    const e = state.enemies[i];
+    if (e.alive) continue;
+    e.fell += 1;
+    e.prevX = e.x;
+    e.prevY = e.y;
+  }
+  for (let i = state.rings.length - 1; i >= 0; i -= 1) {
+    const r = state.rings[i];
+    r.life -= 1;
+    r.r = r.maxR * (1 - r.life / r.maxLife);
+    if (r.life <= 0) state.rings.splice(i, 1);
+  }
+  for (let i = state.tracers.length - 1; i >= 0; i -= 1) {
+    state.tracers[i].life -= 1;
+    if (state.tracers[i].life <= 0) state.tracers.splice(i, 1);
+  }
+  if (state.activeTag) {
+    state.activeTag.life -= 1;
+    if (state.activeTag.life <= 0) state.activeTag = null;
+  }
+}
+
+/** Nobody is between two places while the rules are stopped. */
+function holdStill(state) {
+  for (const who of [state.player, ...state.enemies]) {
+    who.prevX = who.x;
+    who.prevY = who.y;
+  }
+}
+
+/** How long the player has taken over this floor. */
+export const seconds = (state) => (state.step - state.waited) / 60;
+
 export function stepState(state, ctrl) {
   state.events.length = 0;
-  if (state.status !== "playing") return;
+  if (state.status !== "playing") {
+    state.after += 1;
+    state.shake = Math.max(0, state.shake - 0.55);
+    if (state.after === 1) holdStill(state);
+    for (const e of state.enemies) { e.vx = 0; e.vy = 0; }
+    state.player.moving = 0;
+    settle(state);
+    return;
+  }
 
+  const { kept } = state;
   if (state.hitstop > 0) {
+    // Whatever is pressed in the stopped steps after a hit is done as soon as they are over.
+    kept.fire ||= Boolean(ctrl.fire);
+    kept.dash ||= Boolean(ctrl.dash);
+    kept.use ||= Boolean(ctrl.use);
+    holdStill(state);
     state.hitstop -= 1;
     return;
+  }
+  if (kept.fire || kept.dash || kept.use) {
+    ctrl = { ...ctrl, fire: ctrl.fire || kept.fire, dash: ctrl.dash || kept.dash, use: ctrl.use || kept.use };
+    kept.fire = kept.dash = kept.use = false;
   }
 
   state.step += 1;
   if (state.entry < ENTRY_STEPS || ctrl.mx || ctrl.my || ctrl.fire || ctrl.dash || ctrl.use) {
     state.entry = Math.max(0, state.entry - 1);
-  }
+  } else state.waited += 1;
   if (state.shake > 0) state.shake = Math.max(0, state.shake - 0.55);
   if (state.alarmTimer > 0) state.alarmTimer -= 1;
   if (state.comboTimer > 0) {
@@ -678,7 +761,7 @@ export function stepState(state, ctrl) {
   } else if (mLen > 0.01) {
     nextX += mx * PLAYER_SPEED;
     nextY += my * PLAYER_SPEED;
-    p.stride += 0.28;
+    p.stride += 0.3;
     p.footTimer += 1;
     if (p.footTimer >= 22) {
       p.footTimer = 0;
@@ -686,6 +769,10 @@ export function stepState(state, ctrl) {
     }
   }
   [p.x, p.y] = resolveCircleWalls(nextX, nextY, PLAYER_R, state.walls);
+  // Her coat and scarf come after her.
+  p.swayX += (p.x - p.prevX - p.swayX) * 0.18;
+  p.swayY += (p.y - p.prevY - p.swayY) * 0.18;
+  p.moving += ((mLen > 0.01 ? 1 : 0) - p.moving) * 0.28;
 
   // Player red-cone lock-on check
   const pVis = visionAt(state, p.x, p.y);
@@ -750,10 +837,16 @@ export function stepState(state, ctrl) {
       ph.cd = PHONE_CD;
       ph.ringTimer = 95;
       state.phonesRung += 1;
-      setTag(state, ph.x, ph.y - 24, "INCOMING CALL", "blue", 85);
       addRing(state, ph.x, ph.y, ph.range, "blue", 44);
-      state.events.push({ kind: "phone", x: ph.x });
-      alertNearby(state, ph.x, ph.y, ph.range, "phone");
+      const heard = alertNearby(state, ph.x, ph.y, ph.range, "phone");
+      setTag(state, ph.x, ph.y - 24, heard ? `INCOMING CALL: ${heard === 1 ? "ONE" : "TWO"} COMING` : "NOBODY NEAR ENOUGH TO HEAR", heard ? "blue" : "dim", 95);
+      state.events.push({ kind: "phone", x: ph.x, heard });
+    } else if (state.nearbyInteract.kind === "coffee") {
+      state.nearbyInteract.target.drunk = true;
+      p.dashCd = 0;
+      state.score += 50;
+      setTag(state, p.x, p.y - 26, "ESPRESSO: ADMINISTERED", "yellow", 95);
+      state.events.push({ kind: "coffee", x: p.x });
     }
   }
 
@@ -766,6 +859,8 @@ export function stepState(state, ctrl) {
     if (state.aimLock && state.aimLock.kind === "enemy") {
       const e = state.aimLock.target;
       e.alive = false;
+      e.vx = 0;
+      e.vy = 0;
       state.shotsTaken += 1;
       state.combo += 1;
       state.comboTimer = 210;
@@ -797,7 +892,6 @@ export function stepState(state, ctrl) {
       const prop = state.aimLock.target;
       prop.broken = true;
       state.shotsTaken += 1;
-      state.score = Math.max(0, state.score - 100);
       const tag = "ESPRESSO MACHINE: NON-RECOVERABLE";
       state.triageLog.push(tag);
       setTag(state, prop.x, prop.y - 20, tag, "red", 125);
@@ -967,7 +1061,8 @@ export function stepState(state, ctrl) {
       e.footTimer += 1;
       if (e.footTimer >= 22) {
         e.footTimer = 0;
-        addRing(state, e.x, e.y, 46, e.seenYellow ? "yellow" : e.seenRed ? "red" : "foot", 42);
+        e.side = -e.side;
+        addRing(state, e.x, e.y, 46, e.seenYellow ? "yellow" : e.seenRed ? "red" : "foot", 42, { angle: e.facing, side: e.side });
         if (!e.seenYellow && !e.seenRed && dist(e.x, e.y, p.x, p.y) < 340) {
           state.events.push({ kind: "footstep", x: e.x, loud: 1 - dist(e.x, e.y, p.x, p.y) / 380 });
         }
@@ -990,6 +1085,7 @@ export function stepState(state, ctrl) {
     if (p.dash <= 0 && p.invuln <= 0 && dist(b.x, b.y, p.x, p.y) <= PLAYER_R + 4) {
       state.bullets.splice(i, 1);
       p.hp -= 1;
+      state.shotWhen = state.alarmTimer > 0 ? "alarm" : pVis.yellow || pVis.red ? "lit" : "near";
       p.invuln = 42;
       state.shake = 5.2;
       state.events.push({ kind: "player-hit", hp: p.hp, x: p.x });
@@ -1002,28 +1098,12 @@ export function stepState(state, ctrl) {
     }
   }
 
-  // Decay rings, tracers, single active tag
-  for (let i = state.rings.length - 1; i >= 0; i -= 1) {
-    const r = state.rings[i];
-    r.life -= 1;
-    r.r = r.maxR * (1 - r.life / r.maxLife);
-    if (r.life <= 0) state.rings.splice(i, 1);
-  }
-  for (let i = state.tracers.length - 1; i >= 0; i -= 1) {
-    state.tracers[i].life -= 1;
-    if (state.tracers[i].life <= 0) state.tracers.splice(i, 1);
-  }
-  if (state.activeTag) {
-    state.activeTag.life -= 1;
-    state.activeTag.y -= 0.14;
-    if (state.activeTag.life <= 0) state.activeTag = null;
-  }
+  settle(state);
 
   if (aliveCount === 0 && state.status === "playing") {
     state.status = "cleared";
     // Par time bonus
-    const secs = state.step / 60;
-    if (secs <= state.level.par) state.score += 500;
+    if (seconds(state) <= state.level.par) state.score += 500;
     state.events.push({ kind: "cleared", x: p.x });
   }
 }
@@ -1193,7 +1273,9 @@ export function makeRobot(style = "tactical") {
     if (yellowCam) {
       const baitX = yellowCam.x + Math.cos(yellowCam.base) * Math.min(180, yellowCam.range * 0.5);
       const baitY = yellowCam.y + Math.sin(yellowCam.base) * Math.min(180, yellowCam.range * 0.5);
-      const goal = state.step % 150 < 75 ? [target.x, target.y] : [baitX, baitY];
+      // Any nearer and the two can meet in the dark, where only the guard can shoot.
+      const isFar = dist(p.x, p.y, target.x, target.y) > 210;
+      const goal = isFar && state.step % 150 < 75 ? [target.x, target.y] : [baitX, baitY];
       const [wx, wy] = findNextWaypoint(state.nav, p.x, p.y, goal[0], goal[1], state.walls);
       const ang = Math.atan2(wy - p.y, wx - p.x);
       ctrl.mx = Math.cos(ang);

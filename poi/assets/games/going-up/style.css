@@ -1,25 +1,41 @@
-.up { position: absolute; inset: 0; pointer-events: none; color: #f3f1ea; font-family: var(--face, sans-serif); font-size: clamp(13px, 2.1cqw, 22px); container-type: inline-size; }
+.up { --jamb: 8%; position: absolute; inset: 0; pointer-events: none; color: #f6f0e2; font-family: var(--face, sans-serif); font-size: clamp(13px, 2cqw, 22px); container-type: size; }
 .stage > canvas { width: 100%; height: 100%; touch-action: none; cursor: none; }
-.sign { position: absolute; top: 0; left: 50%; transform: translateX(-50%); display: flex; gap: .8em; align-items: baseline; padding: .35em 1em .4em; background: #111; white-space: nowrap; }
-.sign b { font-size: 1.7em; font-variant-numeric: tabular-nums; }
-.left { position: absolute; left: 1em; bottom: .9em; display: flex; gap: .35em; }
-.left i { width: .8em; height: .8em; border-radius: 50%; background: #f3f1ea; box-shadow: 0 0 0 2px #111; }
-.left i.gone { background: #111; box-shadow: inset 0 0 0 2px #888; }
-.right { position: absolute; right: 1em; bottom: .9em; display: flex; gap: .3em; }
-.right i { width: .55em; height: 1em; background: #f3f1ea; box-shadow: 0 0 0 2px #111; }
-.right i.gone { background: #111; }
-.said { position: absolute; left: 50%; bottom: .7em; transform: translateX(-50%); max-width: 62%; text-align: center; background: #111; padding: .3em .8em; }
-.said:empty { display: none; }
-.cross { position: absolute; width: 26px; height: 26px; margin: -13px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1.5px #111, inset 0 0 0 1.5px #111; }
-.cross::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px #111; }
-.menu { position: absolute; inset: 0; display: flex; flex-direction: column; gap: .9em; align-items: center; justify-content: center; background: rgb(17 17 17 / .82); text-align: center; pointer-events: auto; }
+.left, .right { position: absolute; bottom: .9em; width: var(--jamb); display: flex; flex-direction: column-reverse; align-items: center; gap: .3em; }
+.left { left: 0; top: .5em; }
+.right { right: 0; }
+.left b { position: absolute; top: 0; font-size: clamp(20px, calc(var(--jamb) * .5), 60px); font-size: 4.6cqw; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.left i { width: 1em; height: 1em; border-radius: 50%; background: #f6f0e2; }
+.left i.gone { background: none; box-shadow: inset 0 0 0 2px #7d8290; }
+.right i { width: 1.5em; height: .55em; background: #f6f0e2; }
+.right i.gone { background: none; box-shadow: inset 0 0 0 2px #7d8290; }
+.name { position: absolute; top: 0; left: 50%; transform: translateX(-50%); padding: .35em 1em .45em; background: #17151b; font-weight: 700; white-space: nowrap; }
+.said { position: absolute; left: 50%; bottom: 1em; transform: translateX(-50%); width: max-content; max-width: 76%; text-align: center; text-wrap: balance; background: #17151b; padding: .35em .9em .45em; }
+.name:empty, .said:empty { display: none; }
+.cross { position: absolute; width: 26px; height: 26px; margin: -13px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1.5px #17151b, inset 0 0 0 1.5px #17151b; }
+.cross::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px #17151b; }
+.menu { position: absolute; inset: 0; display: flex; flex-direction: column; gap: .9em; align-items: center; justify-content: center; background: rgb(23 21 27 / .84); text-align: center; pointer-events: auto; }
 .menu[hidden] { display: none; }
-.menu h2 { margin: 0; font-size: 1.9em; }
-.menu p { margin: 0; max-width: 34em; }
+.menu h2 { margin: 0; font-size: 2em; }
+.menu p { margin: 0; max-width: 34em; text-wrap: balance; }
 .menu div { display: flex; gap: .6em; flex-wrap: wrap; justify-content: center; }
-.menu button, .hand button { font: inherit; color: #111; background: #f3f1ea; border: 0; padding: .55em 1em; min-width: 3em; cursor: pointer; }
+.menu button, .hand button { font: inherit; font-weight: 700; color: #17151b; background: #f6f0e2; border: 0; padding: .55em 1em; min-width: 3em; cursor: pointer; }
 .menu button:focus-visible { outline: 3px solid #eee93c; outline-offset: 2px; }
-.hand { position: absolute; inset: auto 0 3.2em; display: none; justify-content: space-between; padding: 0 .8em; }
+.hand { position: absolute; inset: auto var(--jamb) .5em; display: none; gap: .5em; padding: 0 .5em; }
 .touch .hand { display: flex; }
-.hand button { pointer-events: auto; padding: 1em 1.2em; opacity: .85; }
+.hand button { pointer-events: auto; padding: .8em 1em; min-height: 40px; opacity: .9; }
+.hand button:first-child { margin-right: auto; }
+.touch .said { bottom: calc(40px + 1.6em); }
 .touch .cross { opacity: .5; }
+/* A phone on its side: the buttons keep to the corners, where a thumb is, and what is said goes between them. */
+@container (max-height: 300px) and (orientation: landscape) {
+  .touch .hand { inset: auto 4px 4px; display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 4px; padding: 0; }
+  .touch .hand button { grid-column: 2; min-width: 50px; min-height: 36px; padding: 0 .5em; font-size: 12px; }
+  .touch .hand button:first-child { grid-area: 2 / 1; min-width: 58px; min-height: 44px; }
+  .touch .said { bottom: 4px; max-width: calc(100% - 136px); padding: .2em .6em .3em; font-size: 12px; line-height: 1.25; }
+  .touch .left { bottom: 54px; }
+  .touch .right { bottom: 92px; }
+  .name { padding: .1em .7em .2em; font-size: 12px; }
+  .menu { gap: .5em; padding: 0 .5em; font-size: 12px; }
+  .menu h2 { font-size: 1.4em; }
+  .menu button { min-height: 36px; padding: 0 .7em; }
+}

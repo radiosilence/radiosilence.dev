@@ -30,6 +30,9 @@ export const LEVELS = [
       [710, 155, 26, 145],
       [635, 395, 130, 26],
     ],
+    pieces: ["hedge", "plinth", "wall", "hedge", "desk"],
+    back: [["window", 110], ["window", 200], ["plant", 285], ["window", 370], ["picture", 440], ["plant", 520], ["lift", 590], ["lift", 650], ["clock", 710], ["window", 780], ["plant", 850], ["door", 900]],
+    carpets: [["runner", 128, 120, 210, 190], ["round", 480, 270, 118, "#3b3a42", "#d9ae5d"], ["runner", 560, 440, 300, 54, "#5b2a30"], ["papers", 700, 372, 5]],
     cameras: [
       { id: "c1", x: 52, y: 52, side: "yellow", base: 36 * D, sweep: 14 * D, speed: 0.45, fov: 56 * D, range: 395, phase: 0 },
       { id: "c2", x: 520, y: 44, side: "red", base: 82 * D, sweep: 38 * D, speed: 0.65, fov: 46 * D, range: 430, phase: 0.4, junction: "j1" },
@@ -56,8 +59,9 @@ export const LEVELS = [
     id: 2,
     name: "Courtyard",
     theme: 1,
-    par: 26,
+    par: 18,
     brief: "Shoot a red lens to blind it for 3.5s, then dash to the central box.",
+    isLensShown: true,
     spawn: [96, 270],
     walls: [
       ...OUTER,
@@ -69,6 +73,9 @@ export const LEVELS = [
       [765, 92, 28, 96],
       [765, 352, 28, 96],
     ],
+    pieces: ["wall", "wall", "planter", "planter", "fountain", "hedge", "hedge"],
+    back: [["window", 70], ["window", 150], ["lamp", 268], ["window", 375], ["plant", 440], ["door", 505], ["lamp", 560], ["window", 620], ["window", 700], ["plant", 778], ["window", 850], ["lamp", 912]],
+    carpets: [["round", 540, 270, 74, "#39434b", "#8fa3b0"], ["leaves", 310, 262, 26], ["leaves", 560, 440, 22], ["leaves", 860, 74, 16], ["leaves", 120, 160, 12]],
     cameras: [
       { id: "c1", x: 54, y: 484, side: "yellow", base: -38 * D, sweep: 16 * D, speed: 0.5, fov: 50 * D, range: 315, phase: 0 },
       { id: "c2", x: 315, y: 44, side: "red", base: 90 * D, sweep: 34 * D, speed: 0.65, fov: 48 * D, range: 440, phase: 0.3, junction: "j1" },
@@ -98,7 +105,7 @@ export const LEVELS = [
     id: 3,
     name: "Loading Dock",
     theme: 2,
-    par: 28,
+    par: 15,
     brief: "Two breakers and heavy shotguns. Pull enforcers into lit lanes.",
     spawn: [95, 270],
     walls: [
@@ -110,6 +117,9 @@ export const LEVELS = [
       [690, 85, 32, 130],
       [690, 325, 32, 130],
     ],
+    pieces: ["crates", "crates", "lorry", "container", "racking", "racking"],
+    back: [["shutter", 96], ["window", 186], ["trolley", 262], ["shutter", 356], ["window", 434], ["door", 512], ["shutter", 600], ["window", 690], ["cabinet", 766], ["shutter", 866]],
+    carpets: [["bay", 50, 336, 120, 140, "A"], ["bay", 280, 396, 110, 100, "B"], ["bay", 768, 76, 140, 110, "C"], ["arrows", 110, 268, 5, 1], ["arrows", 700, 268, 6, -1], ["papers", 590, 440, 5]],
     cameras: [
       { id: "c1", x: 50, y: 60, side: "yellow", base: 42 * D, sweep: 20 * D, speed: 0.55, fov: 50 * D, range: 365, phase: 0 },
       { id: "c2", x: 470, y: 42, side: "red", base: 90 * D, sweep: 44 * D, speed: 0.7, fov: 46 * D, range: 430, phase: 0.8, junction: "j1" },
@@ -139,7 +149,7 @@ export const LEVELS = [
     id: 4,
     name: "Server Floor",
     theme: 3,
-    par: 32,
+    par: 22,
     brief: "Relay techs reset hijacked breakers. Flip a lane and ambush the tech.",
     spawn: [90, 465],
     walls: [
@@ -149,6 +159,9 @@ export const LEVELS = [
       [580, 110, 36, 270],
       [765, 160, 36, 270],
     ],
+    pieces: ["server", "server", "server", "server"],
+    back: [["door", 60], ["board", 134], ["window", 272], ["cabinet", 372], ["window", 460], ["clock", 524], ["window", 640], ["vending", 742], ["window", 830], ["door", 900]],
+    carpets: [["cables", 246, 440, 150], ["cables", 431, 122, 150], ["cables", 616, 442, 150], ["arrows", 70, 420, 4, 1], ["papers", 880, 300, 4]],
     cameras: [
       { id: "c1", x: 56, y: 260, side: "yellow", base: 14 * D, sweep: 28 * D, speed: 0.5, fov: 50 * D, range: 350, phase: 0 },
       { id: "c2", x: 315, y: 42, side: "red", base: 90 * D, sweep: 30 * D, speed: 0.72, fov: 44 * D, range: 460, phase: 0.2, junction: "j1" },
@@ -180,7 +193,7 @@ export const LEVELS = [
     id: 5,
     name: "Exchange Hall",
     theme: 0,
-    par: 34,
+    par: 12,
     brief: "Two phones, crossing beams. Pull guards from one side into the other.",
     spawn: [86, 270],
     walls: [
@@ -191,6 +204,9 @@ export const LEVELS = [
       [632, 142, 60, 60],
       [632, 338, 60, 60],
     ],
+    pieces: ["column", "column", "ticker", "column", "column"],
+    back: [["window", 90], ["window", 176], ["board", 262], ["window", 352], ["clock", 420], ["door", 540], ["window", 620], ["board", 704], ["window", 792], ["plant", 858], ["door", 902]],
+    carpets: [["runner", 344, 190, 272, 164, "#5b2a30"], ["papers", 420, 350, 12], ["papers", 575, 200, 9], ["runner", 740, 226, 180, 88, "#24484a"], ["papers", 140, 330, 5]],
     cameras: [
       { id: "c1", x: 52, y: 52, side: "yellow", base: 36 * D, sweep: 18 * D, speed: 0.54, fov: 50 * D, range: 310, phase: 0 },
       { id: "c2", x: 480, y: 42, side: "red", base: 90 * D, sweep: 42 * D, speed: 0.74, fov: 48 * D, range: 440, phase: 0.4, junction: "j1" },
@@ -223,8 +239,9 @@ export const LEVELS = [
     id: 6,
     name: "Concourse",
     theme: 1,
-    par: 36,
+    par: 15,
     brief: "No friendly cameras at start. Blind a sweeper or dash to West Kiosk.",
+    isLensShown: true,
     spawn: [95, 270],
     walls: [
       ...OUTER,
@@ -234,6 +251,9 @@ export const LEVELS = [
       [660, 130, 74, 44],
       [660, 366, 74, 44],
     ],
+    pieces: ["bench", "bench", "kiosk", "bench", "bench"],
+    back: [["board", 110], ["window", 204], ["vending", 352], ["window", 424], ["lamp", 480], ["board", 548], ["window", 632], ["window", 768], ["plant", 832], ["door", 884]],
+    carpets: [["round", 487, 272, 112, "#39434b", "#d9b25a"], ["arrows", 70, 446, 7, 1], ["arrows", 850, 446, 5, -1], ["papers", 600, 418, 8], ["leaves", 180, 90, 9]],
     cameras: [
       { id: "c1", x: 295, y: 42, side: "red", base: 86 * D, sweep: 42 * D, speed: 0.78, fov: 46 * D, range: 430, phase: 0.0, junction: "j1" },
       { id: "c2", x: 295, y: 498, side: "red", base: -86 * D, sweep: 42 * D, speed: 0.72, fov: 46 * D, range: 430, phase: 2.2, junction: "j1" },
@@ -264,7 +284,7 @@ export const LEVELS = [
     id: 7,
     name: "Archive Vault",
     theme: 4,
-    par: 38,
+    par: 24,
     brief: "Tight shelves slice every cone. Ring phones to pull guards into view.",
     spawn: [88, 92],
     walls: [
@@ -277,6 +297,9 @@ export const LEVELS = [
       [575, 324, 185, 28],
       [832, 138, 28, 264],
     ],
+    pieces: ["shelf", "shelf", "shelf", "shelf", "shelf", "shelf", "shelf"],
+    back: [["window", 92], ["picture", 152], ["window", 222], ["cabinet", 300], ["picture", 366], ["lamp", 482], ["window", 560], ["picture", 626], ["window", 696], ["clock", 748], ["door", 800], ["window", 866]],
+    carpets: [["runner", 152, 208, 290, 122, "#4a1f2a"], ["runner", 588, 232, 220, 78, "#23344a"], ["papers", 420, 420, 11], ["papers", 640, 90, 7], ["runner", 60, 60, 340, 56, "#2a2440"]],
     cameras: [
       { id: "c1", x: 54, y: 484, side: "yellow", base: -34 * D, sweep: 22 * D, speed: 0.52, fov: 50 * D, range: 410, phase: 0 },
       { id: "c2", x: 420, y: 44, side: "red", base: 100 * D, sweep: 44 * D, speed: 0.74, fov: 48 * D, range: 445, phase: 0.4, junction: "j1" },
@@ -297,7 +320,7 @@ export const LEVELS = [
     ],
     enemies: [
       { kind: "guard", x: 280, y: 270, route: [[280, 270], [420, 270], [420, 445], [220, 445]] },
-      { kind: "guard", x: 330, y: 88, route: [[330, 88], [430, 120], [330, 88], [160, 88], [160, 270]] },
+      { kind: "guard", x: 420, y: 110, route: [[420, 110], [200, 88]] },
       { kind: "enforcer", x: 540, y: 270, route: [[540, 270], [720, 270]] },
       { kind: "tech", x: 545, y: 118, route: [[545, 118], [765, 118], [765, 250]] },
       { kind: "guard", x: 660, y: 425, route: [[660, 425], [785, 425], [785, 290]] },
@@ -310,7 +333,7 @@ export const LEVELS = [
     id: 8,
     name: "Dispatch Annex",
     theme: 3,
-    par: 42,
+    par: 24,
     brief: "Three breakers, three techs. Flip a lane and cut them down on the run.",
     spawn: [86, 270],
     walls: [
@@ -322,6 +345,9 @@ export const LEVELS = [
       [720, 115, 32, 115],
       [720, 310, 32, 115],
     ],
+    pieces: ["server", "desk", "desk", "console", "server", "server"],
+    back: [["board", 112], ["window", 200], ["clock", 262], ["window", 320], ["board", 470], ["cabinet", 560], ["window", 640], ["vending", 736], ["window", 800], ["door", 862]],
+    carpets: [["round", 549, 272, 106, "#2b3846", "#9fb8cc"], ["cables", 211, 344, 300], ["cables", 583, 252, 138], ["papers", 380, 200, 9], ["papers", 400, 460, 7], ["arrows", 60, 180, 4, 1]],
     cameras: [
       { id: "c1", x: 52, y: 52, side: "yellow", base: 38 * D, sweep: 18 * D, speed: 0.56, fov: 48 * D, range: 270, phase: 0 },
       { id: "c2", x: 375, y: 42, side: "red", base: 90 * D, sweep: 44 * D, speed: 0.78, fov: 48 * D, range: 440, phase: 0.5, junction: "j1" },
@@ -356,7 +382,7 @@ export const LEVELS = [
     id: 9,
     name: "Blackout Suite",
     theme: 4,
-    par: 45,
+    par: 26,
     brief: "Cameras dim then drop every nine seconds. Watch the fade and strike.",
     spawn: [95, 455],
     walls: [
@@ -368,6 +394,9 @@ export const LEVELS = [
       [660, 115, 26, 155],
       [660, 340, 125, 26],
     ],
+    pieces: ["sofa", "shelf", "piano", "planter", "shelf", "bar"],
+    back: [["window", 112], ["picture", 186], ["window", 300], ["lamp", 356], ["window", 412], ["picture", 548], ["window", 606], ["lamp", 664], ["window", 724], ["picture", 790], ["window", 850]],
+    carpets: [["runner", 176, 332, 230, 122, "#2a2440"], ["round", 590, 278, 84, "#4a1f2a", "#d9ae5d"], ["runner", 676, 380, 224, 96, "#4a1f2a"], ["papers", 330, 250, 5]],
     cameras: [
       { id: "c1", x: 52, y: 60, side: "yellow", base: 42 * D, sweep: 24 * D, speed: 0.62, fov: 50 * D, range: 395, phase: 0 },
       { id: "c2", x: 485, y: 42, side: "red", base: 90 * D, sweep: 48 * D, speed: 0.82, fov: 48 * D, range: 455, phase: 0.5, junction: "j1" },
@@ -393,7 +422,7 @@ export const LEVELS = [
       { kind: "enforcer", x: 810, y: 285, route: [[810, 285], [585, 285]] },
       { kind: "tech", x: 865, y: 390, route: [[865, 390], [600, 455]] },
       { kind: "guard", x: 730, y: 445, route: [[730, 445], [545, 445]] },
-      { kind: "tech", x: 595, y: 270, route: [[595, 270], [375, 270], [775, 235]] },
+      { kind: "tech", x: 720, y: 455, route: [[720, 455], [870, 455]] },
     ],
     brownout: { period: 540, offFor: 180, warnFor: 90 },
   },
