@@ -1,0 +1,14 @@
+draft: yes
+title: Outside Line
+teaser: Somebody's walking through a building that she shouldn't be in, and you're the reason that the doors open.
+about: Pia Lomax is a retired locksmith. She does the walking. You open doors, ring phones and put out lights, down a telephone line that goes through other people's machines so that nobody finds yours. The more machines, the longer it takes to trace you, and the later your orders arrive.
+needs: Keyboard and mouse, or touch
+control: D and a number | Open that door
+control: P and a number | Ring that phone, and somebody will go and answer it
+control: L and a number | Put out those lights
+control: Space | Tell Pia to stop, or to go on. She hears it at once
+control: Backspace | Pull back the last order, if it hasn't arrived
+control: F | Freeze, to look at everything for as long as you like
+control: A press on a door, a phone or a light | The same as its letter and number
+calm: Nothing shakes or pulses, and everything still says what it's doing.
+ceiling: 120 KB
