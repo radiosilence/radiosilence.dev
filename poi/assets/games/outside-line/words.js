@@ -7,7 +7,8 @@ export const SAYS = {
   held: ["Stopping.", "I'm stopped.", "All right, I've stopped."],
   hidden: ["I'm in a cupboard.", "There's a mop in here.", "Cupboard. Smells of soup."],
   went: ["Off I go.", "Moving.", "About time."],
-  refused: ["No. I stopped for the last three doors.", "I'll stop when I like, now."],
+  refused: ["I only just stopped.", "No. I've been stood about all night."],
+  enough: ["I'm not a hat stand.", "Right, that's long enough.", "I'm off. My hip's going."],
   excuse: [
     "“I'm looking for the chiropodist.”", "“Is this not the swimming baths?”", "“I've come about the smell.”",
     "“My grandson works here. Tall. No?”", "“You're standing where the raffle was.”",

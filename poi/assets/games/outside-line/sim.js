@@ -11,6 +11,8 @@ export const RULES = {
   open: seconds(3), dark: seconds(5), ring: seconds(8), talk: seconds(4.5), calls: 2,
   sight: 13, close: 1.4, notice: seconds(0.55), excuse: seconds(2.6), fooled: seconds(5),
   wait: seconds(0.9), pick: seconds(5), heard: 16, gain: seconds(2), nook: 1.1,
+  // How long she'll stand still in the open, what each lock that she picks takes off that, and how slowly it comes back.
+  patience: seconds(2.5), sour: seconds(0.5), rest: 4,
 };
 
 /** The end of the wire that's always there: from the last machine to the building. */
@@ -39,7 +41,7 @@ export const begin = (job, hops, seed, { head = 0 } = {}) => {
       floor: on, from, to, x: at, way, does: "walk", left: 0, phone: -1, sees: 0, fooled: 0,
     })),
     path: job.path.map(([on, at, what]) => ({ floor: on, x: at, what })),
-    pia: { floor, x, way: 1, leg: 1, does: "walk", left: 0, held: false, excuses: 1, cross: 0, got: false },
+    pia: { floor, x, way: 1, leg: 1, does: "walk", left: 0, held: false, excuses: 1, cross: 0, got: false, patience: RULES.patience },
   };
 };
 
@@ -82,7 +84,7 @@ export const pull = (state, id = state.orders.at(-1)?.id) => {
 };
 export const hold = (state, is = !state.pia.held) => {
   if (state.over) return;
-  if (is && state.pia.cross >= 3) { state.events.push(["refused"]); return; }
+  if (is && !state.pia.held && state.pia.patience < seconds(0.4)) { state.events.push(["refused"]); return; }
   if (is !== state.pia.held) state.events.push([is ? "held" : "went"]);
   state.pia.held = is;
 };
@@ -105,9 +107,10 @@ const shut = (state, floor, a, b) => state.doors.some((door) => (
 export const isDark = (state, floor, x) => state.lights.some((light) => (
   light.dark > 0 && light.floor === floor && x >= light.from && x <= light.to
 ));
-export const isHidden = (state) => state.pia.held && state.pia.does === "walk" && state.nooks.some((nook) => (
-  nook.floor === state.pia.floor && Math.abs(nook.x - state.pia.x) <= RULES.nook
+const isBy = ({ pia, nooks }) => pia.does === "walk" && nooks.some((nook) => (
+  nook.floor === pia.floor && Math.abs(nook.x - pia.x) <= RULES.nook
 ));
+export const isHidden = (state) => state.pia.held && isBy(state);
 
 /** How far a guard can see from where he's looking. */
 export const reach = (state, guard) => {
@@ -180,6 +183,13 @@ const guardStep = (state, guard, index) => {
 
 const piaStep = (state) => {
   const { pia } = state;
+  if (!pia.held) {
+    const most = Math.max(seconds(0.8), RULES.patience - pia.cross * RULES.sour);
+    if (state.tick % RULES.rest === 0) pia.patience = Math.min(most, pia.patience + 1);
+  } else if (!isBy(state)) {
+    pia.patience -= 1;
+    if (pia.patience <= 0) { pia.held = false; state.events.push(["enough"]); }
+  }
   if (pia.does === "talk") {
     pia.left -= 1;
     if (pia.left <= 0) pia.does = "walk";
