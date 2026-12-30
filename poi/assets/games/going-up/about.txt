@@ -1,11 +1,11 @@
-draft: yes
 title: Going Up
-teaser: The lift doors open. You have about three seconds to understand somebody else's very bad evening.
-about: You have a beanbag gun, and a lift that stops at every floor. When the doors open, find whoever has a real gun and knock it out of their hand. A knee stops them for a moment. Anybody else you hit costs you the floor.
-about: Three hits, on you or on somebody you were meant to look after, and you're back in the lobby. Hold the doors for people if you like. They might be grateful.
+teaser: Forty floors, a beanbag gun, and about three seconds at each one to tell a hairdryer from a real gun.
+about: The lift stops at every floor. When the doors open, find whoever has a real gun and knock it out of their hand before they fire. A knee stops them for a moment. Hit anybody else and you do the floor again. The doors are a mirror when they're shut, which is how you see who is behind you, and beanbags bounce off them.
+about: Three hits, on you or on somebody you were meant to look after, and you're back in the lobby. People you hold the doors for can mend one. Somebody in the building has a number and three habits, and is waiting for you on the roof.
 needs: Mouse, touch or keyboard
 control: Mouse, or arrows and Space | Aim and fire a beanbag
 control: Right button, Shift or S | Get behind the door for as long as you hold it
-control: E | Hold the doors
+control: E or F | Hold the doors
+control: C or Q | Press the button that closes the doors, which works one time in three
 calm: The view stays still when somebody fires or is hit.
 ceiling: 100 KB
