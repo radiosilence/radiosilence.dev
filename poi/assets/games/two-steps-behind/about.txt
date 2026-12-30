@@ -4,9 +4,11 @@ teaser: The porter follows in your footsteps. Run them backwards to get him out.
 about: A number came up at the Bellow Street fish auction. It belongs to a porter carrying a birthday cake. Clear the way to the freight lift.
 about: You wear white. The porter follows your steps a second and a half later. Cross a red ring to lure a guard. When the ring turns white, press Space to sweep back along the line. The porter must never reach a guard or the ice.
 needs: Keyboard required
+about: Work through 24 rooms on six floors. Linked guards need a single pull. Pull a trolley when the porter is on its pad, lead his boots over bells and collect all numbered slips in one return, starting with 1. A lift needs both of you inside before the doors close.
 control: Arrows or WASD | Walk
 control: Space | Run back along the line
 control: R | Replay this room, even after a win
+control: M | Choose an unlocked room with the arrow keys, then press Enter
 control: [ and ] | Previous or next unlocked room
 control: Enter | Continue after a room
 calm: The return shows the swept line without the fast movement. Guards land without spinning and the cake stays level.

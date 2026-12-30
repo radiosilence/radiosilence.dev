@@ -54,9 +54,9 @@ export const rooms = [
   },
 
   {
-    name: "Gents only", start: point(61, 224), bell: point(190, 224),
+    name: "Heavy boots", start: point(61, 224), bell: point(190, 224),
     pins: [pin(443, 125, 292)], walls: [box(340, 166, 48, 142)],
-    route: "R78 U33 R85 S15", quip: "The porter weighs exactly one porter more than you.",
+    route: "R78 U33 R85 S15", quip: "Only his steel toe caps ring the bell. He sleeps in them.",
   },
   {
     name: "Night shift", start: point(571, 109), bell: point(458, 109),
@@ -148,7 +148,7 @@ export const rooms = [
     name: "Many happy returns", start: point(58, 229), bell: point(160, 120),
     ...ice(213, 229), tray: tray(331, 120, box(107, 78, 124, 84)), linked: true,
     pins: [pin(463, 134, 65), pin(464, 231, 295, 9)], walls: [box(250, 166, 217, 31)],
-    shutter: 265, exit: 242,
+    shutter: 306, exit: 242,
     route: "R84 S15 R34 U36 R92 S15 R104 D34 L28 S15 R96 D41 R125",
     quip: "It’s his birthday. Nobody’s ever walked him home before.",
   },

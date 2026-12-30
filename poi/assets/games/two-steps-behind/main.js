@@ -29,7 +29,7 @@ function hint(s) {
   return onLine(s, enemy(g)) ? "Space    Sweep back through the guard." : "Keep going. Watch for the white ring.";
 }
 
-function draw(c, s, background, calm) {
+function draw(c, s, background, calm, menu, best, unlocked) {
   const rect = (x, y, w, h, colour) => {
     c.fillStyle = colour;
     c.fillRect(x, y, w, h);
@@ -57,6 +57,21 @@ function draw(c, s, background, calm) {
   };
   const clock = s.time + s.after;
   c.drawImage(background, 0, 0);
+  if (menu !== null) {
+    rect(0, 0, 640, 360, "#091725ec");
+    label("Choose a room", 26, 27, 19, white);
+    label("Best pulls", 610, 27, 13, dim, "right");
+    for (let i = 0; i < rooms.length; i++) {
+      const x = 26 + (i % 4) * 149, y = 67 + 41 * Math.floor(i / 4);
+      if (i === menu) rect(x - 6, y - 16, 144, 34, gold);
+      const colour = i === menu ? ink : i <= unlocked ? white : "#80909c";
+      label(pad(i + 1), x, y, 11, i === menu ? ink : dim);
+      label(i <= unlocked ? rooms[i].name : "Locked", x + 20, y, 11, colour, "left", 98);
+      if (best[i]) label(best[i], x + 134, y, 12, i === menu ? ink : gold, "right");
+    }
+    label("Arrows    Choose       Enter    Play       M    Back", 320, 335, 14, white, "center");
+    return;
+  }
   rect(13, 10, 28, 22, gold);
   label(pad(s.index + 1), 27, 21, 14, ink, "center");
   label(s.room.name, 50, 21, 16, white, "left", 212);
@@ -69,7 +84,7 @@ function draw(c, s, background, calm) {
     label("R   Try again", 624, 21, 15, red, "right");
   } else {
     label(floors[Math.floor(s.index / 4)], 280, 21, 13, dim);
-    label("[  Rooms  ]", 475, 21, 12, dim, "center");
+    label("M   Rooms", 475, 21, 12, dim, "center");
     label((s.time / 60).toFixed(1) + " s", 624, 21, 13, white, "right");
   }
 
@@ -120,7 +135,7 @@ function draw(c, s, background, calm) {
     for (let j = 0; j < 2; j++) {
       for (let i = 0; i < b.w - 8; i += 9) rect(b.x + i + 3, b.y + 2 + j * (b.h - 8), 5, 6, active ? gold : blue);
     }
-    label("PAD", b.x + b.w / 2, b.y + 17, 12, white, "center");
+    label("PAD", b.x + b.w / 2, b.y + b.h - 16, 11, white, "center");
     if (s.tray) {
       circle(p, 24, ink, 6);
       circle(p, 24, onLine(s, p) ? white : blue, 3);
@@ -150,14 +165,14 @@ function draw(c, s, background, calm) {
     }
     rect(x - 7, y - 5, 4, 6, white);
   }
-  s.tickets?.forEach((p, i) => {
+  s.tickets?.forEach((p) => {
     const lit = onLine(s, p);
     circle(p, 24, ink, 5);
     circle(p, 24, lit ? gold : white);
     rect(p.x - 12, p.y - 16, 25, 34, ink);
     rect(p.x - 10, p.y - 15, 21, 30, lit ? gold : "#e5daba");
     rect(p.x - 10, p.y - 12, 21, 3, "#ae3f32");
-    label(i + 1, p.x, p.y + 3, 18, ink, "center");
+
   });
   if (s.room.linked && s.guards.every(g => !g.gone)) {
     c.setLineDash([4, 5]);
@@ -196,6 +211,10 @@ function draw(c, s, background, calm) {
     }
     person(c, "guard", {x:foe.x, y: Math.max(73, foe.y)});
   }
+  s.tickets?.forEach((p, i) => {
+    rect(p.x - 8, p.y - 8, 16, 20, onLine(s,p) ? gold : "#e5daba");
+    label(i + 1, p.x, p.y + 3, 18, ink, "center");
+  });
   let wobble = 0;
   for (const hit of s.hits) {
     const age = clock - hit.time;
@@ -229,7 +248,7 @@ function draw(c, s, background, calm) {
   const gap = Math.hypot(hero.x - s.porter.x, hero.y - s.porter.y);
   const apart = Math.max(0, 1 - gap / 36);
   const side = s.porter.x < 72 || (s.porter.x < 550 && hero.x < s.porter.x) ? 1 : -1;
-  const porter = { x: s.porter.x + apart * side * 36, y: s.porter.y };
+  const porter = { x: s.porter.x + apart * side * 36, y: Math.max(73, s.porter.y) };
   const stride = calm || s.won || s.lost ? 0 : Math.round(3 * Math.sin(s.time / 3));
   const ring = (p, colour) => {
     circle(p, 12, ink, 5);
@@ -239,7 +258,7 @@ function draw(c, s, background, calm) {
   ring(hero, white);
   ring(s.porter, gold);
   person(c, "porter", porter, { stride: s.tailMoving ? -stride : 0, wobble, drop: s.lost ? (calm ? 16 : Math.min(22, s.after)) : 0 });
-  person(c, "runner", hero, { stride: s.moving ? stride : 0 });
+  person(c, "runner", {x: hero.x, y: Math.max(73, hero.y)}, { stride: s.moving ? stride : 0 });
   if (!s.time && !s.index) {
     label("You", hero.x, hero.y + 28, 12, white, "center");
     label("Porter", porter.x + 12, porter.y + 25, 12, gold, "center");
@@ -248,6 +267,7 @@ function draw(c, s, background, calm) {
     c.save();
     c.translate(320, 179);
     c.scale(2, 2);
+    rect(-167, -69, 334, 138, "#091725e8");
     rect(-119, -47, 238, 96, ink);
     rect(-117, -45, 234, 92, "#633948");
     rect(-115, -43, 230, 88, "#3d3042");
@@ -255,7 +275,7 @@ function draw(c, s, background, calm) {
     person(c, "runner", {x:-61, y:3});
     person(c, "porter", {x:-13, y:3}, {party: side});
     person(c, "guard", {x:68, y:3});
-    label(side ? "He turns the cake sideways to get it in." : "The lift is a little narrow.", 0, 29, 9, gold, "center", 218);
+    label(side ? "There. It fits." : "The lift is a little narrow.", 0, 29, 9, gold, "center", 218);
     c.restore();
   }
   c.restore();
@@ -298,13 +318,16 @@ export const mount = ({ stage, asked, input, sound, settings, save, say }) => {
   input.bind({
     left: ["ArrowLeft", "KeyA"], right: ["ArrowRight", "KeyD"],
     up: ["ArrowUp", "KeyW"], down: ["ArrowDown", "KeyS"],
-    pull: ["Space"], retry: ["KeyR"], next: ["Enter"], back: ["BracketLeft"], ahead: ["BracketRight"],
+    menu: ["KeyM"], pull: ["Space"], retry: ["KeyR"], next: ["Enter"], back: ["BracketLeft"], ahead: ["BracketRight"],
   });
   const robot = asked.get("robot") === "1";
-  const level = Number(asked.get("level") ?? (robot ? 1 : save.read(1)?.level)) - 1;
-  let s, moves, last, background, hold;
-  let unlocked = Math.max(rooms[level] ? level : 0, Math.min(rooms.length - 1, save.read(1)?.unlocked ?? 0));
+  const record = robot || asked.has("level") ? {} : save.read(1) ?? {};
+  const level = Number(asked.get("level") ?? record.level) - 1;
+  const best = Array.isArray(record.best) ? record.best : [];
+  let s, moves, last, background, hold, menu = null;
+  let unlocked = Math.max(rooms[level] ? level : 0, rooms[record.unlocked] ? record.unlocked : 0);
   function start(index) {
+    menu = null;
     s = begin(index);
     s.after = 0;
     hold = 0;
@@ -315,7 +338,15 @@ export const mount = ({ stage, asked, input, sound, settings, save, say }) => {
   start(rooms[level] ? level : 0);
   return {
     step() {
-      if (input.pressed("back") && s.index) start(s.index - 1);
+      if (input.pressed("menu")) {
+        menu = menu === null ? s.index : null;
+        last = "";
+      } else if (menu !== null) {
+        const across = input.pressed("right") - input.pressed("left");
+        const down = input.pressed("down") - input.pressed("up");
+        menu = Math.min(unlocked, Math.max(0, menu + across + 4 * down));
+        if (input.pressed("next")) start(menu);
+      } else if (input.pressed("back") && s.index) start(s.index - 1);
       else if (input.pressed("ahead") && s.index < unlocked) start(s.index + 1);
       else if (input.pressed("retry")) start(s.index);
       else if (s.won && input.pressed("next")) start((s.index + 1) % rooms.length);
@@ -336,15 +367,16 @@ export const mount = ({ stage, asked, input, sound, settings, save, say }) => {
         }
         if (s.won) {
           unlocked = Math.max(unlocked, Math.min(rooms.length - 1, s.index + 1));
-          if (!robot && !asked.has("level")) save.write(1, { level: unlocked + 1, unlocked });
+          best[s.index] = Math.min(best[s.index] || Infinity, s.returns);
+          if (!robot && !asked.has("level")) save.write(1, { level: unlocked + 1, unlocked, best });
         }
       }
-      const advice = hint(s);
+      const advice = menu === null ? hint(s) : "Room " + (menu + 1) + ". " + rooms[menu].name + ". Enter to play.";
       if (last !== advice) {
         say(advice);
         last = advice;
       }
     },
-    draw() { draw(c, s, background, settings.calm); },
+    draw() { draw(c, s, background, settings.calm, menu, best, unlocked); },
   };
 };
