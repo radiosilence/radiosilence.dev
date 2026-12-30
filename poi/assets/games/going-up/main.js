@@ -29,6 +29,13 @@ const CAR = [
 ];
 const CLOTHES = { inks: { ...LIFT, red: [0.79, 0.2, 0.16], skin1: [0.86, 0.62, 0.44], hair0: INK, sky: [0.56, 0.82, 0.88], main: [0.79, 0.2, 0.16] }, wear: { top: "red", legs: "ink", hat: "pillbox", hue: "red", skin: "skin1", hair: "hair0", cut: "short", gloves: "paper", shoes: "ink" } };
 
+/** What happened on the roof, by what you did: first if the number was in danger, then if they were the danger. */
+const ENDS = {
+  right: [["The right one.", "NUMBER never noticed who was watching them. They'd like the ground floor, please."], ["The right one.", "NUMBER had come up here to do something, and now it's down the side of the building. The other one would like the ground floor, please."]],
+  wrong: [["The wrong one.", "That was NUMBER, who was the one being watched. The other one said thank you."], ["The wrong one.", "They were frightened. NUMBER wasn't, and said thank you."]],
+  late: [["Too late.", "You had one bag. You've still got it."], ["Too late.", "You had one bag. You've still got it."]],
+};
+
 export const mount = ({ stage, dice, input, sound, save, settings, asked, say }) => {
   const canvas = make("canvas", "", stage);
   const paint = painter(canvas);
@@ -82,25 +89,29 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       if (w.phase === "won") record.wins += 1;
       save.write(2, record);
     }
-    const { guns, early, sorry, rides } = w.did;
+    const { guns, early, sorry, rides } = w.did, end = w.phase === "won" && w.ending && ENDS[w.ending][w.number.isDanger ? 1 : 0];
     const line = [
       `${guns || "No"} ${guns === 1 ? "gun" : "guns"} out of hands${early ? `, ${early} of them early` : ""}.`,
       sorry ? `${sorry} ${sorry === 1 ? "person is" : "people are"} owed an apology.` : "Nobody is owed an apology.",
       rides ? `${rides} delivered to their floor.` : "",
     ];
-    ask(`Floor ${w.floor}.`, line.join(" "));
-    say(`Floor ${w.floor}. ${line.join(" ")}`);
+    const title = end ? end[0] : `Floor ${w.floor}.`, text = `${end ? `${end[1].replaceAll("NUMBER", `Number ${w.number.id}`)} ` : ""}${line.join(" ").trim()}`;
+    ask(title, text);
+    say(`${title} ${text}`);
     shut = 36;
   };
 
   // Said once to somebody new, when it is of use and not before.
+  const hinted = {};
   const hint = () => {
     if (record.best > 10 || play) return "";
     const isTouch = words.classList.contains("touch");
+    if (hinted.hit && !hinted.duck && w.phase === "ride") return `${isTouch ? "Hide" : "Shift, or the other button,"} gets you behind the door, until they've fired.`;
+    if (w.said) return "";
     if (w.runners.some((is) => is.isOut && is.starts === undefined) && !hinted.hold) return isTouch ? "Hold the doors?" : "E holds the doors.";
+    if (w.floor > 4 && !w.hadGuns && w.phase === "open" && !hinted.close) return `${isTouch ? "Close" : "C"} is the button that shuts the doors. It works about one time in three.`;
     return "";
   };
-  const hinted = {};
   const pan = (x) => Math.max(-1, Math.min(1, x / 3));
   const heard = {
     ding: () => music.ding(w.floor),
@@ -108,19 +119,25 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     tell: ({ x }) => sound.tone({ from: 1900, to: 2400, shape: "triangle", length: 0.12, loud: 0.08, pan: pan(x) }),
     bang: ({ x }) => sound.noise({ filter: "lowpass", from: 5000, to: 200, length: 0.35, loud: 0.5, pan: pan(x) }),
     clean: () => { sound.tone({ from: 700, to: 1400, shape: "square", length: 0.08, loud: 0.06 }); sound.tone({ from: 2100, length: 0.25, loud: 0.05, at: 0.05 }); },
-    ow: () => sound.tone({ from: 330, to: 190, shape: "sawtooth", length: 0.25, loud: 0.1 }),
-    wrong: () => sound.tone({ from: 260, to: 120, shape: "sawtooth", length: 0.4, loud: 0.12 }),
+    ow: music.ow, wrong: music.sorry, mend: music.mend, hit: music.slip,
     clang: () => sound.tone({ from: 520, to: 480, shape: "square", length: 0.15, loud: 0.06 }),
     miss: () => sound.tone({ from: 480, to: 440, shape: "square", length: 0.2, loud: 0.05 }),
     thud: () => sound.tone({ from: 110, to: 70, length: 0.1, loud: 0.2 }),
     empty: () => sound.tone({ from: 900, length: 0.03, loud: 0.05 }), dud: () => sound.tone({ from: 700, length: 0.04, loud: 0.06 }),
+    pop: () => { sound.noise({ filter: "highpass", from: 1800, length: 0.05, loud: 0.4 }); sound.tone({ from: 300, to: 1200, length: 0.09, loud: 0.12 }); },
+    coo: () => [0, 0.16, 0.42].forEach((late, nth) => sound.tone({ from: 430 - nth * 30, to: 330, shape: "triangle", length: 0.2, loud: 0.12, attack: 0.05, at: late })),
+    // It hits the sides on the way down, and it's forty floors.
+    shaft: () => [0, 0.3, 0.75, 1.35].forEach((late, nth) => sound.tone({ from: 900 - nth * 170, to: 700 - nth * 150, shape: "square", length: 0.12, loud: 0.05 - nth * 0.011, at: late })),
+    gift: () => sound.tone({ from: 990, to: 1320, length: 0.2, loud: 0.07, at: 0.12 }),
+    won: () => { if (w.ending === "right") music.win(); },
+    shut: () => sound.noise({ filter: "lowpass", from: 300, to: 500, length: 0.4, loud: 0.08, attack: 0.2 }),
     wait: () => sound.tone({ from: 520, to: 700, shape: "triangle", length: 0.2, loud: 0.1 }),
     held: () => { hinted.hold = true; },
-    mend: () => sound.tone({ from: 660, to: 990, length: 0.3, loud: 0.1 }),
   };
 
-  ask("Going up", "");
-  if (record.best < 11 || isRobot || at || scene) begin(at ?? 1);
+  // There is always a lift to look at, with the choice of floors over it for somebody who has one.
+  begin(at ?? 1);
+  if (record.best > 10 && isKept) ask("Going up", record.wins ? `${record.wins} ${record.wins === 1 ? "night" : "nights"} seen through to the roof.` : "");
 
   const people = (from) => from.flatMap((who) => w.shape(who));
   const lights = (from) => from.flatMap((who) => {
@@ -167,6 +184,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
   return {
     step() {
       if (shut) shut -= 1;
+      music.at(w, !menu.hidden);
       if (!menu.hidden) { if (!shut && input.pressed("fire")) begin(start); return; }
       const go = (less, more) => input.held(more) - input.held(less);
       const { pointer } = input, spot = [pointer.x, pointer.y];
@@ -178,11 +196,12 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       if (pushed) byKeys = true;
       aim = [aim[0] + across * pace, aim[1] + along * pace * 1.5].map((is) => Math.max(-1, Math.min(1, is)));
       const ctl = play ? play(w) : { duck: input.held("duck"), hold: input.held("hold"), close: input.pressed("close"), shot: input.pressed("fire") && { ...ray(w.cam, lens, ...aim), wider: byKeys || pointer.kind === "touch" ? 0.05 : 0 } };
+      if (ctl.duck) hinted.duck = true;
+      if (ctl.close) hinted.close = true;
       if (play && ctl.shot) { const { way } = ctl.shot; aim = [way[0] / way[2] / lens.wide, (way[1] / way[2] + lens.shift) / lens.high]; }
       game.step(ctl);
-      music.at(w);
       shake *= 0.86;
-      for (const event of w.events) { heard[event.what]?.(event); if (event.what === "hit") shake = 1; if (event.what === "bang") shake = Math.max(shake, 0.4); if (event.what === "over") ending = 50; if (event.what === "won") ending = 1; }
+      for (const event of w.events) { heard[event.what]?.(event); if (event.what === "hit") { shake = 1; hinted.hit = true; } if (event.what === "bang") shake = Math.max(shake, 0.4); if (event.what === "over") ending = 50; if (event.what === "won") ending = 1; }
       w.events.length = 0;
       // Long enough to see who it was.
       if (ending && !(ending -= 1)) over();
@@ -214,7 +233,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       name.textContent = w.name;
       hits.forEach((is, index) => { is.classList.toggle("gone", index >= HITS - w.hits); is.hidden = index >= HITS; });
       bags.forEach((is, index) => { is.classList.toggle("gone", index >= w.bags); is.hidden = index >= Math.max(BAGS, w.bags); });
-      const text = w.said || hint();
+      const text = hint() || w.said;
       if (said.textContent !== text) said.textContent = text;
       if (w.said !== told) { told = w.said; say(told); }
       cross.style.left = `${(aim[0] + 1) * 50}%`;

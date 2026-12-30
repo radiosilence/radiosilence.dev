@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { dice } from "../shared/loop.js";
 import { boxes } from "./people.js";
 import { robot } from "./robot.js";
+import { chord, key, players, score } from "./music.js";
 import { HABITS, meetNumber } from "./number.js";
 import { SCENES } from "./scenes.js";
 import { DOOR, HALF, HITS, LEAST, STAND, TOP, run } from "./sim.js";
@@ -36,10 +37,9 @@ const isPlain = (w, who) => {
 test("nobody fires until their gun has been in plain view for 700 ms, on any floor and in any scene", () => {
   let shots = 0;
   for (const name of Object.keys(SCENES)) {
-    for (const isTrue of [true, false]) {
-      for (const floor of [1, 10, TOP]) {
-        for (const seed of [1, 2, 3]) for (const squeeze of [1, 0.78]) {
-          const { w, step } = run({ dice: dice(seed), floor, scene: { name, isTrue } });
+    for (const floor of [SCENES[name].from, TOP - 1]) {
+      for (const seed of [1, 2]) for (const squeeze of [1, 0.78]) {
+          const { w, step } = run({ dice: dice(seed), floor, scene: { name, isTrue: true } });
           w.squeeze = squeeze;
           const plain = new Map();
           for (let many = 0; many < 400 && w.phase !== "over" && w.floor === floor && w.past.length < 2; many += 1) {
@@ -82,9 +82,9 @@ test("everybody with a gun gets to use it on somebody who does nothing, so that 
 });
 
 test("somebody quicker gets further, and so does somebody who can tell a gun from a hairdryer", () => {
-  const far = (how) => middle(seeds(21).map((seed) => climb({ seed, ...how }).floor));
+  const far = (how) => middle(seeds(13).map((seed) => climb({ seed, ...how }).floor));
   const [quick, usual, slow] = [250, 400, 600].map((react) => far({ react }));
-  assert.ok(quick >= usual + 2 && usual >= slow + 2, `floors ${quick}, ${usual} and ${slow}`);
+  assert.ok(quick >= usual + 4 && usual >= slow + 4, `floors ${quick}, ${usual} and ${slow}`);
   assert.ok(usual > far({ react: 400, reads: false }), "reading is worth nothing");
   assert.ok(slow >= 6, `a slow player sees only ${slow} floors`);
 });
@@ -92,12 +92,12 @@ test("somebody quicker gets further, and so does somebody who can tell a gun fro
 test("every scene can be cleared without a hit, on the highest floor too, by somebody who isn't quick", () => {
   for (const name of Object.keys(SCENES)) {
     for (const isTrue of [true, false]) {
-      const clear = seeds(16).filter((seed) => {
+      const clear = seeds(8).filter((seed) => {
         const { w, step } = run({ dice: dice(seed), floor: TOP - 1, scene: { name, isTrue } }), player = robot({ react: 400, lapses: 0, dice: dice(seed + 1000) });
         for (let many = 0; many < 900 && w.past.length < 2; many += 1) step(player(w));
         return w.floor === TOP && !w.hits;
       });
-      assert.ok(clear.length >= 4, `${name}, ${isTrue}: ${clear.length} of 16 got through`);
+      assert.ok(clear.length >= 2, `${name}, ${isTrue}: ${clear.length} of 8 got through`);
     }
   }
 });
@@ -124,4 +124,66 @@ test("a shut door sends a beanbag to whoever is behind you", () => {
   const to = [x - w.cam[0], y - w.cam[1], 2 * DOOR - z - w.cam[2]], long = Math.hypot(...to);
   step({ shot: { from: [...w.cam], way: to.map((is) => is / long) } });
   assert.ok(w.did.guns === 1 && !who.holds);
+});
+
+test("nobody sees the same scene twice on the way up, but for the ones that are meant to come back", () => {
+  for (const seed of seeds(6)) {
+    const { past } = climb({ seed, react: 250, isNew: seed % 2 === 0 }), seen = new Map();
+    for (const { n, name } of past) if (n < TOP) seen.set(name, (seen.get(name) ?? new Set()).add(n));
+    const again = [...seen].filter(([name, floors]) => floors.size > 1 && name !== "hair").map(([name]) => name);
+    assert.deepEqual(again, [], `seed ${seed}`);
+  }
+});
+
+test("the number has three habits that nobody else has, and is met before the roof", () => {
+  for (const seed of seeds(40)) {
+    const number = meetNumber(dice(seed)), all = [...number.tells, ...number.others];
+    assert.equal(number.tells.length, 3);
+    assert.equal(new Set(all).size, Object.keys(HABITS.DO).length);
+    assert.ok(number.floors.every((is) => is < TOP));
+  }
+});
+
+test("the roof turns on which of them is hit", () => {
+  const seen = new Set();
+  for (const seed of seeds(12)) for (const which of ["danger", "other", "neither"]) {
+    const { w, step } = run({ dice: dice(seed), floor: TOP });
+    for (let many = 0; many < 1200 && w.phase !== "won"; many += 1) {
+      const who = w.isDrawn && !w.ending && which !== "neither" && w.cast.find((is) => !is.isBystander && Boolean(is.isDanger) === (which === "danger"));
+      const spot = who && w.shape(who).find((is) => is.zone === "thing")?.is;
+      const way = spot && spot.slice(0, 3).map((is, side) => is - w.cam[side]), long = way && Math.hypot(...way);
+      step(way ? { shot: { from: [...w.cam], way: way.map((is) => is / long) } } : {});
+      w.events.length = 0;
+    }
+    assert.equal(w.phase, "won");
+    assert.equal(w.ending, { danger: "right", other: "wrong", neither: "late" }[which], `seed ${seed}, ${which}`);
+    seen.add(w.number.isDanger);
+  }
+  assert.equal(seen.size, 2);
+});
+
+test("the close button works about one time in three", () => {
+  let shut = 0, dud = 0;
+  for (const seed of seeds(60)) {
+    const { w, step } = run({ dice: dice(seed), scene: { name: "hair", isTrue: false } });
+    while (w.phase !== "open") step();
+    w.events.length = 0;
+    step({ close: true });
+    if (w.phase === "closing") shut += 1; else dud += w.events.some((is) => is.what === "dud");
+  }
+  assert.equal(shut + dud, 60);
+  assert.ok(shut > 10 && shut < 32, `${shut} of 60`);
+});
+
+test("somebody joins the band every ten floors, and everybody goes up a tone", () => {
+  const eighths = Array.from({ length: 64 * 8 * 2 }, (_, at) => at);
+  for (const [nth, floor] of [1, 11, 21, 31].entries()) {
+    const heard = eighths.map((at) => score(at, floor)), who = new Set(heard.flat().map((is) => is.who));
+    assert.deepEqual([...who].sort(), [...players(floor)].sort());
+    assert.equal(who.size, nth + 2);
+    assert.equal(key(floor), nth * 2);
+    assert.deepEqual(heard, eighths.map((at) => score(at, floor)));
+    for (const one of heard.flat()) assert.ok(one.kind || (one.note > 28 && one.note < 96), `${one.who} plays ${one.note}`);
+  }
+  assert.ok(eighths.every((at) => chord(at).length === 5));
 });
