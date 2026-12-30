@@ -4,6 +4,8 @@ const delay = 90;
 const speed = 3;
 const turn = 15;
 const contact = 24 + 10;
+// A guard and the porter meet when they are nearer than this.
+const clash = 21;
 // A guard counts his lamps down, one every `beat` steps, and then charges for `charge` more.
 const beat = 8, charge = 15;
 // Nearly all the way round. The last few degrees can't be judged by eye.
@@ -33,7 +35,16 @@ export const enemy = (g) => ({
 });
 /** How many of a guard's lamps are still lit. */
 export const lit = (g) => Math.max(0, g.lamps - Math.floor(Math.max(0, g.age) / beat));
+/** How far a guard is through his countdown, from 0 to 1. */
+export const ready = (g) => Math.min(1, Math.max(0, g.age) / (g.lamps * beat));
 export const onLine = (s, p) => s.path.some((point) => distance(point, p) <= contact);
+
+/** Whether the porter will come to harm at each point of `s.path`, if nothing is pulled before he gets there. */
+export const doomed = (s) => {
+  const wait = delay + 1 - s.path.length;
+  return s.path.map((p, i) => Boolean(s.ice && near(p, s.ice, 10)) ||
+    s.guards.some((g) => !g.gone && g.age >= 0 && distance(p, enemy({ ...g, age: g.age + wait + i })) < clash));
+};
 
 /** How far a line goes round the winch, from 0 to 1, and where on it the turn begins. */
 export const wound = (line, winch) => {
@@ -181,7 +192,7 @@ export const step = (s, { dx = 0, dy = 0, pull = false }) => {
       if (g.age < 0) continue;
       const foe = enemy(g);
       if (distance(s.player, foe) < 19) s.lost = "You were in the charge. Cross the ring and keep going.";
-      else if (distance(s.porter, foe) < 21) s.lost = "The porter hit the guard. Pull back before they meet.";
+      else if (distance(s.porter, foe) < clash) s.lost = "The porter hit the guard. Pull before he gets to the red part of the line.";
     }
     if (s.ice && near(s.porter, s.ice, 10)) s.lost = "The porter slipped. Pull the blue ring before he gets there.";
     if (s.closes && atDoor(s, s.player) && atDoor(s, s.porter)) s.won = true;

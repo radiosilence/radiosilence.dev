@@ -1,4 +1,4 @@
-import { begin, enemy, lit, near, onLine, step, wound } from "./room.js";
+import { begin, doomed, enemy, lit, near, onLine, ready, step, wound } from "./room.js";
 import { floors, rooms } from "./market.js";
 import { replay, runs, targets } from "./runner.js";
 import { join, kept, recall } from "./progress.js";
@@ -9,6 +9,10 @@ import { chain, lap, shutter, winch } from "./winch.js";
 
 const gold = "#ffda5f", white = "#f2faf6", red = "#ff7958", blue = "#9cecff", green = "#8cf7c5";
 const ink = "#091725", dim = "#a4bac6";
+// How far the shutter is up before the winch is turned, when the loop is whole.
+const GIVE = 16;
+/** How near a loop round the winch is to being whole, from 0 when it is half done. */
+const taut = (turn) => Math.max(0, turn * 2 - 1);
 const pad = n => String(n).padStart(2, "0");
 
 function draw(c, s, background, calm, view) {
@@ -49,9 +53,14 @@ function draw(c, s, background, calm, view) {
     label(does, 624, 21, s.won || s.lost ? 14 : 13, colour, "right");
     if (s.won) label("R   Replay", 520, 21, 13, dim, "right");
     else if (view.canSkip) label("]   Skip this room", 494, 21, 13, s.lost ? white : dim, "right");
-    else label("M   Rooms", 475, 21, 12, dim, "center");
+    else label("M   Rooms", 505, 21, 12, dim, "center");
   }
-  if (!s.won && !view.touch && !view.canSkip) label(floors[Math.floor(s.index / 4)], 280, 21, 13, dim);
+  if (!s.won) {
+    const tally = `${s.returns} / ${targets[s.index]} ${targets[s.index] === 1 ? "pull" : "pulls"}`, colour = s.returns > targets[s.index] ? dim : gold;
+    if (view.touch) label(tally, 624, 21, view.isTall ? 20 : 15, colour, "right");
+    else label(tally, 270, 21, 13, colour);
+    if (!view.touch && !view.canSkip) label(floors[Math.floor(s.index / 4)], 355, 21, 13, dim);
+  }
 
   c.save();
   c.beginPath();
@@ -119,10 +128,11 @@ function draw(c, s, background, calm, view) {
   if (s.room.winch) {
     const at = s.room.winch, turned = s.hits.find((hit) => hit.kind === "winch");
     const since = turned ? (calm ? 60 : clock - turned.time) : 0, line = !turned && wound([s.porter, ...s.path], at);
-    chain(c, at, s.room.gate, turned);
-    shutter(c, s.room.gate, Math.min(1, since / 24));
+    const pulled = line ? taut(line.turn) : 1, shake = line && !calm && pulled > 0.4 ? s.time % 4 < 2 : 0;
+    chain(c, at, s.room.gate, turned, pulled);
+    shutter(c, s.room.gate, line ? (pulled * GIVE + shake) / s.room.gate.h : Math.max(GIVE / s.room.gate.h, Math.min(1, since / 24)));
     if (line) lap(c, at, line);
-    winch(c, at, line ? line.turn : 1, 0.4 + Math.PI * (1 - (1 - Math.min(1, since / 40)) ** 2), turned);
+    winch(c, at, line ? line.turn : 1, 0.4 + pulled * 0.5 + Math.PI * (1 - (1 - Math.min(1, since / 40)) ** 2), turned);
   }
   if (s.bell) {
     const { x, y } = s.bell;
@@ -161,6 +171,14 @@ function draw(c, s, background, calm, view) {
     c.setLineDash([]);
     circle(g, 24, "#742837", 6);
     circle(g, 24, red, 3);
+    // It fills while his lamps go out, and all of it is lit while he charges.
+    if (g.age >= 0) {
+      c.beginPath();
+      c.arc(g.x, g.y, 24, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ready(g));
+      c.strokeStyle = gold;
+      c.lineWidth = ready(g) === 1 ? 6 : 5;
+      c.stroke();
+    }
     const way = g.y > g.from ? 1 : -1;
     for (const shift of [-6, 1]) {
       line([{ x:g.x - 7, y:g.y + shift * way }, {x:g.x, y:g.y + (shift + 5) * way}, {x:g.x + 7, y:g.y + shift * way}], red, 3);
@@ -196,6 +214,15 @@ function draw(c, s, background, calm, view) {
         if (isLit) rect(foe.x + 22, y + 1, size / 3, size / 3, white);
       }
     }
+  }
+  // Where he will come to harm, with a cross where that begins.
+  const harm = s.sweep || s.won || s.lost ? [] : doomed(s), first = harm.indexOf(true);
+  for (const [colour, width] of [[ink, 8], [red, 4]]) {
+    harm.forEach((is, i) => { if (is) line([s.path[Math.max(0, i - 1)], s.path[i]], colour, width); });
+  }
+  if (first >= 0) {
+    const { x, y } = s.path[first];
+    for (const [colour, width] of [[ink, 8], [white, 3]]) for (const side of [-6, 6]) line([{ x: x - 6, y: y - side }, { x: x + 6, y: y + side }], colour, width);
   }
   s.tickets?.forEach((p, i) => {
     rect(p.x - 8, p.y - 8, 16, 20, onLine(s,p) ? gold : "#e5daba");
@@ -268,6 +295,13 @@ function draw(c, s, background, calm, view) {
   if (view.isTall && view.touch) return;
   if (view.line) label(view.line, 320, 339, 15, s.lost ? red : s.won ? gold : white, "center");
   else if (!view.touch) label("H    Hint", 320, 339, 14, dim, "center");
+}
+
+/** The chain takes the strain, a step higher each time, and rings when the loop is whole. */
+function clank(sound, { x }, turn) {
+  const pan = x / 340 - 0.9;
+  sound.noise({ filter: "bandpass", from: 900 + turn * 220, to: 500, length: 0.05, loud: 0.26, pan });
+  if (turn === 5) sound.tone({ from: 880, length: 0.16, loud: 0.07, pan });
 }
 
 function foley(sound, s) {
@@ -344,11 +378,13 @@ export const mount = ({ stage, asked, input, sound, settings, save, say }) => {
       // These act when the finger lifts, since what they bring up would otherwise be under it. Until then it may turn out
       // to be a finger that walks.
       input.button(key, "grip");
-      key.addEventListener("pointerdown", (event) => { isWalking = false; isFirst = event.isPrimary; });
+      key.addEventListener("pointerdown", (event) => { if (event.isPrimary) [walker, isWalking] = [event.pointerId, false]; });
+      key.addEventListener("pointercancel", (event) => { if (event.pointerId === walker) walker = null; });
       // A second finger gets no click while the first is down.
       key.addEventListener("pointerup", (event) => {
-        const box = key.getBoundingClientRect(), { clientX: x, clientY: y } = event;
-        if (!isWalking && x >= box.left - PRESS && x <= box.right + PRESS && y >= box.top - PRESS && y <= box.bottom + PRESS) tapped.add(action);
+        const box = key.getBoundingClientRect(), { clientX: x, clientY: y } = event, isWalker = event.pointerId === walker;
+        if (isWalker) walker = null;
+        if (!(isWalker && isWalking) && x >= box.left - PRESS && x <= box.right + PRESS && y >= box.top - PRESS && y <= box.bottom + PRESS) tapped.add(action);
       });
       key.addEventListener("click", (event) => { if (!event.detail) tapped.add(action); });
     }
@@ -377,7 +413,9 @@ export const mount = ({ stage, asked, input, sound, settings, save, say }) => {
   const wanted = Number(asked.get("level")) - 1, first = rooms[wanted] ? wanted : level;
   let unlocked = Math.max(first, reached);
   let touch = matchMedia("(pointer: coarse)").matches;
-  let s, moves, last, background, hold, menu = null, isTold, idle, tries = 0, caught, isTall = false, isWalking = false, isFirst = false;
+  let s, moves, last, background, hold, menu = null, isTold, idle, tries = 0, caught, isTall = false;
+  // The finger that went down on a button before any other, and whether it has gone on to walk.
+  let walker = null, isWalking = false;
   let wide = 640, high = 360;
   const thumb = { x: 0, y: 0 };
   const write = () => {
@@ -436,11 +474,14 @@ export const mount = ({ stage, asked, input, sound, settings, save, say }) => {
 
   function walk() {
     let dx = input.held("right") - input.held("left"), dy = input.held("down") - input.held("up");
-    if (!dx && !dy && (input.held("drag") || (input.held("grip") && isWalking))) ({ dx, dy } = steer(thumb, input.pointer));
+    if (!dx && !dy && (input.held("drag") || (input.held("grip") && walker !== null && isWalking))) ({ dx, dy } = steer(thumb, input.pointer));
     const action = robot ? moves.next().value ?? {} : { dx, dy, pull: input.pressed("pull") };
     if (!s.time && !action.dx && !action.dy && !action.pull) return;
     const { player, porter, returns } = s;
     step(s, action);
+    const turn = s.winch && !s.sweep ? Math.floor(taut(wound([s.porter, ...s.path], s.winch).turn) * 5) : 0;
+    if (turn > (s.turn ?? 0)) clank(sound, s.winch, turn);
+    s.turn = turn;
     s.moving = player.x !== s.player.x || player.y !== s.player.y;
     s.tailMoving = porter.x !== s.porter.x || porter.y !== s.porter.y;
     if (s.returns !== returns) s.lastPull = s.time;
@@ -480,9 +521,10 @@ export const mount = ({ stage, asked, input, sound, settings, save, say }) => {
         touch = true;
         lay();
       }
+      if (!input.held("grip")) walker = null;
       // Only the first finger down is followed, so a second one on a button leaves it to walk.
-      if (input.pressed("drag") || (input.pressed("grip") && isFirst)) Object.assign(thumb, { x: input.pointer.x, y: input.pointer.y });
-      if (input.held("grip") && isFirst && Math.hypot(input.pointer.x - thumb.x, input.pointer.y - thumb.y) >= PRESS) isWalking = true;
+      if (input.pressed("drag") || (input.pressed("grip") && walker !== null)) Object.assign(thumb, { x: input.pointer.x, y: input.pointer.y });
+      if (walker !== null && Math.hypot(input.pointer.x - thumb.x, input.pointer.y - thumb.y) >= PRESS) isWalking = true;
       if (pressed("menu")) {
         menu = menu === null ? s.index : null;
         touched = undefined;
@@ -490,7 +532,7 @@ export const mount = ({ stage, asked, input, sound, settings, save, say }) => {
       } else if (menu !== null) {
         const across = input.pressed("right") - input.pressed("left");
         const down = input.pressed("down") - input.pressed("up");
-        menu = Math.min(unlocked, Math.max(0, menu + across + 4 * down));
+        menu = Math.min(unlocked, Math.max(0, menu + across + (isTall ? 2 : 4) * down));
         if (pressed("next")) start(menu);
       } else if (input.pressed("back") && s.index) start(s.index - 1);
       else if (pressed("ahead") && (s.index < unlocked || canSkip())) {

@@ -478,21 +478,17 @@ function addRing(state, x, y, maxR, tone, life = 34, step = {}) {
   state.rings.push({ x, y, r: 4, maxR, tone, life, maxLife: life, ...step });
 }
 
+/** Whoever is near enough goes to look, and says how many they are. A payphone only fetches the two nearest. */
 function alertNearby(state, x, y, radius, reason = "noise") {
-  let attracted = 0;
-  for (let i = 0; i < state.enemies.length; i += 1) {
-    const e = state.enemies[i];
-    if (!e.alive || e.alert > 0) continue;
-    const d = dist(e.x, e.y, x, y);
-    if (d <= radius) {
-      e.investigate = [x, y];
-      e.investigateTimer = reason === "phone" ? 300 : 210;
-      e.investigateReason = reason;
-      attracted += 1;
-      if (reason === "phone" && attracted >= 2) break;
-    }
+  const far = (e) => dist(e.x, e.y, x, y);
+  const heard = state.enemies.filter((e) => e.alive && !(e.alert > 0) && far(e) <= radius);
+  if (reason === "phone") heard.sort((a, b) => far(a) - far(b)).splice(2);
+  for (const e of heard) {
+    e.investigate = [x, y];
+    e.investigateTimer = reason === "phone" ? 300 : 210;
+    e.investigateReason = reason;
   }
-  return attracted;
+  return heard.length;
 }
 
 function pointToRayDist(px, py, ox, oy, dx, dy, maxDist) {

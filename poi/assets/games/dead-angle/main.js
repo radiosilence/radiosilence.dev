@@ -169,7 +169,9 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
   promptEl.className = "da-prompt";
   const hintsEl = document.createElement("div");
   hintsEl.className = "da-hints";
-  hintsEl.textContent = "Shift dash · Q look · R again";
+  const wideEl = document.createElement("span");
+  wideEl.textContent = "V wide";
+  hintsEl.append("Shift dash · Q look · ", wideEl, " · R again");
   botbar.append(promptEl, hintsEl);
 
   const modal = document.createElement("div");
@@ -192,6 +194,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     restart: ["KeyR"],
     next: ["Enter"],
     whole: ["KeyQ"],
+    wide: ["KeyV"],
   });
 
   function readProgress(raw) {
@@ -203,7 +206,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
         }
       }
     }
-    return { best };
+    return { best, isWide: raw?.isWide === true };
   }
 
   const better = (a, b) => (a && b ? { time: Math.min(a.time, b.time), score: Math.max(a.score, b.score) } : a ?? b);
@@ -211,7 +214,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
   save.joins((was, now) => {
     const kept = readProgress(was).best;
     for (const [id, best] of Object.entries(now.best)) kept[id] = better(kept[id], best);
-    return { best: kept };
+    return { best: kept, isWide: now.isWide };
   });
   const triageBag = createTriageDeck(dice);
 
@@ -242,7 +245,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
   const moveView = () => {
     const { now } = view;
     const p = state.player;
-    const isWhole = state.entry === ENTRY_STEPS || (!robot && input.held("whole"));
+    const isWhole = state.entry === ENTRY_STEPS || (!robot && (progress.isWide || input.held("whole")));
     const ahead = Math.min(1, Math.hypot(state.aimWorld[0] - p.x, state.aimWorld[1] - p.y) / 240) * 62;
     const x = p.x + Math.cos(p.aim) * ahead;
     const y = p.y - 16 + Math.sin(p.aim) * ahead;
@@ -372,7 +375,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
         ["Floors cleared", `${cleared.length} of ${LEVELS.length}`],
         ["Under par", `${underPar} of ${LEVELS.length}`, underPar === LEVELS.length],
         ["Best times together", `${cleared.reduce((sum, rec) => sum + rec.time, 0).toFixed(1)} s`],
-        ["Knees", `${LEVELS.reduce((sum, lvl) => sum + lvl.enemies.length, 0)}`],
+        ["Knees", `${LEVELS.reduce((sum, lvl, i) => sum + (all[i] ? lvl.enemies.length : 0), 0)}`],
       ]));
       const missing = LEVELS.findIndex((lvl, i) => !all[i]);
       const slow = LEVELS.findIndex((lvl, i) => all[i] && all[i].time > lvl.par);
@@ -431,28 +434,43 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       promptEl.textContent = state.level.brief;
     }
 
-    tagsEl.replaceChildren();
-    if (state.activeTag) {
-      const t = state.activeTag;
-      let [tx, ty] = renderer.worldToScreen(t.x, t.y - 44);
-      // It goes over what it is about, or clear above or below if there is somebody there.
-      const people = [state.player, ...state.enemies.filter((e) => e.alive && (e.seenYellow || e.seenRed || e.windup > 0))];
-      const isClear = (y) => people.every((who) => {
-        const [wx, wy] = renderer.worldToScreen(who.x, who.y - 26);
-        return Math.abs(wx - tx) > 116 || Math.abs(wy - y) > 62;
-      });
-      ty = [ty, ty - 58, ty + 96, ty - 104, ty + 140].find(isClear) ?? ty - 58;
-      const padX = Math.min(170, fieldW * 0.3);
-      const sx = Math.max(padX, Math.min(fieldW - padX, tx));
-      const sy = Math.max(18, Math.min(fieldH - 18, ty));
-      const el = document.createElement("div");
-      el.className = `da-tag ${t.tone}`;
-      el.textContent = t.text;
-      el.style.left = `${Math.round(sx)}px`;
-      el.style.top = `${Math.round(sy)}px`;
-      el.style.opacity = `${Math.min(1, t.life / 24).toFixed(2)}`;
-      tagsEl.append(el);
+    wideEl.classList.toggle("on", progress.isWide);
+    putCaption();
+  }
+
+  const caption = make("div", "da-tag");
+  // What it's about, and which of the places round that it was put in.
+  let told, place;
+  function putCaption() {
+    const t = state.activeTag;
+    if (!t) {
+      caption.remove();
+      told = null;
+      return;
     }
+    if (t !== told) {
+      [told, place] = [t, 0];
+      caption.className = `da-tag ${t.tone}`;
+      caption.textContent = t.text;
+      tagsEl.append(caption);
+    }
+    const [w, h] = [caption.offsetWidth / 2, caption.offsetHeight / 2];
+    const inside = ([x, y]) => [Math.max(w + 4, Math.min(fieldW - w - 4, x)), Math.max(h + 4, Math.min(fieldH - h - 4, y))];
+    const [x, y] = renderer.worldToScreen(t.x, t.y - 44);
+    const near = [[0, 0], [0, -44], [0, 104], [-w - 44, 34], [w + 44, 34], [0, -92], [0, 150], [-w - 44, -44], [w + 44, -44], [-w - 44, 104], [w + 44, 104]];
+    const places = [...near.map(([dx, dy]) => inside([x + dx, y + dy])), ...[[0, 0], [fieldW, 0], [0, fieldH], [fieldW, fieldH]].map(inside)];
+    // Nobody who is about may be under it, nor the sight.
+    const kept = [state.player, ...state.enemies.filter((e) => e.alive)].map((who) => {
+      const [left, top] = renderer.worldToScreen(who.x - 20, who.y - 58), [right, foot] = renderer.worldToScreen(who.x + 20, who.y + 10);
+      return { left, top, right, foot };
+    });
+    if (!robot) kept.push({ left: input.pointer.x - playfield.offsetLeft - 24, top: input.pointer.y - playfield.offsetTop - 24, right: input.pointer.x - playfield.offsetLeft + 24, foot: input.pointer.y - playfield.offsetTop + 24 });
+    const isClear = ([cx, cy]) => kept.every((box) => cx + w < box.left || cx - w > box.right || cy + h < box.top || cy - h > box.foot);
+    // It stays where it is for as long as it can, so that it can be read.
+    if (!isClear(places[place])) place = Math.max(0, places.findIndex(isClear));
+    const [left, top] = places[place];
+    caption.style.transform = `translate(${Math.round(left - w)}px, ${Math.round(top - h)}px)`;
+    caption.style.opacity = Math.min(1, t.life / 24).toFixed(2);
   }
 
   updateLevelButtons();
@@ -465,6 +483,11 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       syncPlayfieldSize();
     },
     step() {
+      if (input.pressed("wide")) {
+        progress.isWide = !progress.isWide;
+        save.write(SAVE_VERSION, progress);
+        say(progress.isWide ? "The view stays wide." : "The view follows you closely.");
+      }
       if (input.pressed("restart")) {
         loadLevel(levelIndex);
         return;

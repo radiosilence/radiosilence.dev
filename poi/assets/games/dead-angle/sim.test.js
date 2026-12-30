@@ -220,3 +220,16 @@ test("nobody walks at a wall that stands between two cells of the grid", () => {
     }
   }
 });
+
+test("a payphone fetches the two nearest guards, in whatever order they are listed", () => {
+  const state = createState(0, dice(7));
+  state.entry = 0;
+  const [phone] = state.phones;
+  state.phones.length = 1;
+  phone.range = 1000;
+  Object.assign(state.player, { x: phone.x, y: phone.y + 30 });
+  state.enemies.forEach((e, i) => Object.assign(e, { x: phone.x + 300 - i * 30, y: phone.y + 60, investigate: null, alert: 0 }));
+  stepState(state, { ...still(state), use: true });
+  const near = [...state.enemies].sort((a, b) => Math.hypot(a.x - phone.x, a.y - phone.y) - Math.hypot(b.x - phone.x, b.y - phone.y));
+  assert.deepEqual(near.map((e) => e.investigateReason === "phone"), near.map((_, i) => i < 2));
+});
