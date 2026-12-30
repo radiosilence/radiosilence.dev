@@ -187,11 +187,13 @@ function draw(c, s, background, calm, view) {
     // His lamps go out one at a time, from the top. He charges when the last one does.
     const left = lit(g);
     if (left || g.age < 0) {
-      rect(foe.x + 19, stands - 24, 10, g.lamps * 8 + 2, ink);
+      // Upright, a phone shows the room at little over half its size.
+      const size = view.isTall ? 11 : 6, top = stands - 21 - size / 2;
+      rect(foe.x + 19, top - 2, size + 4, g.lamps * (size + 2) + 2, ink);
       for (let i = 0; i < g.lamps; i++) {
-        const isLit = i >= g.lamps - left;
-        rect(foe.x + 21, stands - 22 + i * 8, 6, 6, isLit ? (g.age < 0 ? red : gold) : "#4a2a33");
-        if (isLit) rect(foe.x + 22, stands - 21 + i * 8, 2, 2, white);
+        const isLit = i >= g.lamps - left, y = top + i * (size + 2);
+        rect(foe.x + 21, y, size, size, isLit ? (g.age < 0 ? red : gold) : "#4a2a33");
+        if (isLit) rect(foe.x + 22, y + 1, size / 3, size / 3, white);
       }
     }
   }
@@ -300,6 +302,8 @@ function foley(sound, s) {
 
 // A finger steers from where it went down, in the eight directions that the arrow keys give.
 const STILL = 8, FAR = 28;
+// On a button it has to go this far before it's walking and not a press.
+const PRESS = 12;
 const steer = (from, at) => {
   const x = at.x - from.x, y = at.y - from.y, length = Math.hypot(x, y);
   if (length < STILL) return { dx: 0, dy: 0 };
@@ -331,10 +335,18 @@ export const mount = ({ stage, asked, input, sound, settings, save, say }) => {
     menu: ["KeyM"], pull: ["Space"], retry: ["KeyR"], next: ["Enter"], help: ["KeyH"], back: ["BracketLeft"], ahead: ["BracketRight"],
   });
 
-  const words = make("p", "words", game), hand = make("div", "hand", game), keys = {};
+  const words = make("p", "words", game), hand = make("div", "hand", game), keys = {}, tapped = new Set();
+  const pressed = (action) => input.pressed(action) || tapped.has(action);
   for (const [action, text] of [["help", "Hint"], ["ahead", "Skip"], ["menu", "Rooms"], ["retry", "Again"], ["next", "Next"], ["pull", "Pull"]]) {
-    keys[action] = make("button", action, hand, text);
-    input.button(keys[action], action);
+    const key = keys[action] = make("button", action, hand, text);
+    if (action === "pull") input.button(key, action);
+    else {
+      // These act when the finger lifts, since what they bring up would otherwise be under it. Until then it may turn out
+      // to be a finger that walks.
+      input.button(key, "grip");
+      key.addEventListener("pointerdown", () => { isWalking = false; });
+      key.addEventListener("click", (event) => { if (!event.detail || !isWalking) tapped.add(action); });
+    }
   }
   const list = make("div", "rooms", game);
   make("h2", "", list, "Choose a room");
@@ -356,7 +368,8 @@ export const mount = ({ stage, asked, input, sound, settings, save, say }) => {
   const wanted = Number(asked.get("level")) - 1, first = rooms[wanted] ? wanted : level;
   let unlocked = Math.max(first, reached);
   let touch = matchMedia("(pointer: coarse)").matches;
-  let s, moves, last, background, hold, menu = null, isTold, idle, tries = 0, caught, isTall = false;
+  let s, moves, last, background, hold, menu = null, isTold, idle, tries = 0, caught, isTall = false, isWalking = false;
+  let wide = 640, high = 360;
   const thumb = { x: 0, y: 0 };
   const write = () => { if (isKept) save.write(1, kept({ unlocked, best })); };
   const canSkip = () => tries >= STUCK && s.index === unlocked && unlocked < rooms.length - 1 && !s.won;
@@ -409,8 +422,7 @@ export const mount = ({ stage, asked, input, sound, settings, save, say }) => {
 
   function walk() {
     let dx = input.held("right") - input.held("left"), dy = input.held("down") - input.held("up");
-    if (input.pressed("drag")) Object.assign(thumb, { x: input.pointer.x, y: input.pointer.y });
-    if (!dx && !dy && input.held("drag")) ({ dx, dy } = steer(thumb, input.pointer));
+    if (!dx && !dy && (input.held("drag") || (input.held("grip") && isWalking))) ({ dx, dy } = steer(thumb, input.pointer));
     const action = robot ? moves.next().value ?? {} : { dx, dy, pull: input.pressed("pull") };
     if (!s.time && !action.dx && !action.dy && !action.pull) return;
     const { player, porter, returns } = s;
@@ -430,45 +442,61 @@ export const mount = ({ stage, asked, input, sound, settings, save, say }) => {
     }
   }
 
+  function lay() {
+    // On a phone held upright there is room for the hand under the picture. On its side the hand has a column of its own.
+    isTall = high - 360 * wide / 640 > 150;
+    const side = touch && !isTall ? Math.max(92, wide * 0.13) : 0;
+    const scale = Math.min((wide - side) / 640, high / 360), left = side ? 0 : (wide - 640 * scale) / 2;
+    game.classList.toggle("tall", isTall);
+    Object.assign(canvas.style, { width: 640 * scale + "px", height: 360 * scale + "px", left: left + "px", top: (isTall ? 0 : (high - 360 * scale) / 2) + "px" });
+    game.style.setProperty("--picture", 360 * scale + "px");
+    game.style.setProperty("--side", (side && wide - 640 * scale) + "px");
+    game.style.setProperty("--unit", scale + "px");
+    arrange(view());
+  }
+
   return {
     resize(width, height) {
-      const scale = Math.min(width / 640, height / 360), high = 360 * scale;
-      // On a phone held upright there is room for the hand under the picture.
-      isTall = height - high > 150;
-      game.classList.toggle("tall", isTall);
-      Object.assign(canvas.style, { width: 640 * scale + "px", height: high + "px", left: (width - 640 * scale) / 2 + "px", top: (isTall ? 0 : (height - high) / 2) + "px" });
-      game.style.setProperty("--picture", high + "px");
-      game.style.setProperty("--unit", scale + "px");
-      arrange(view());
+      [wide, high] = [width, height];
+      lay();
     },
     step() {
-      if (input.pressed("drag") && input.pointer.kind === "touch") touch = true;
-      if (input.pressed("menu")) {
+      const was = menu;
+      if (!touch && input.pressed("drag") && input.pointer.kind === "touch") {
+        touch = true;
+        lay();
+      }
+      // A second finger on a button doesn't move the middle of the first.
+      if (input.pressed("drag") || (input.pressed("grip") && !input.held("drag"))) Object.assign(thumb, { x: input.pointer.x, y: input.pointer.y });
+      if (input.held("grip") && Math.hypot(input.pointer.x - thumb.x, input.pointer.y - thumb.y) >= PRESS) isWalking = true;
+      if (pressed("menu")) {
         menu = menu === null ? s.index : null;
         last = "";
       } else if (menu !== null) {
         const across = input.pressed("right") - input.pressed("left");
         const down = input.pressed("down") - input.pressed("up");
         menu = Math.min(unlocked, Math.max(0, menu + across + 4 * down));
-        if (input.pressed("next")) start(menu);
+        if (pressed("next")) start(menu);
       } else if (input.pressed("back") && s.index) start(s.index - 1);
-      else if (input.pressed("ahead") && (s.index < unlocked || canSkip())) {
+      else if (pressed("ahead") && (s.index < unlocked || canSkip())) {
         unlocked = Math.max(unlocked, s.index + 1);
         write();
         start(s.index + 1);
-      } else if (input.pressed("retry")) {
+      } else if (pressed("retry")) {
         // Giving up on a try that had got somewhere is a failure too, but one that was lost has been counted.
         if (!s.won && !s.lost && s.time > 60) tries++;
         start(s.index);
-      } else if (s.won && input.pressed("next")) start((s.index + 1) % rooms.length);
+      } else if (s.won && pressed("next")) start((s.index + 1) % rooms.length);
       else {
-        if (input.pressed("help") || ++idle > LOST) isTold = true;
+        if (pressed("help") || ++idle > LOST) isTold = true;
         if (hold) hold--;
         else if (s.lost || s.won) s.after = Math.min(90, s.after + 1);
         else walk();
       }
+      tapped.clear();
       const now = view();
       arrange(now);
+      if (menu !== null && menu !== was) list.scrollTop = doors[menu].offsetTop - (list.clientHeight - doors[menu].offsetHeight) / 2;
       const advice = menu !== null ? `Room ${menu + 1}. ${rooms[menu].name}. Enter to play.`
         : now.isAsking ? `Room ${s.index + 1}. ${s.room.name}. ${touch ? "There is a hint" : "H for a hint"}.` : now.line;
       if (last !== advice) {

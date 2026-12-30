@@ -100,7 +100,7 @@ test("only the porter can sound the bell", () => {
 test("a partial collection leaves all the numbered slips in place", () => {
   const partial = play(5, "R110 S15 D30 R95 S15");
   assert.equal(partial.tickets.length, 2);
-  assert.match(partial.notice, /lowest number/);
+  assert.match(partial.notice, /highest to 1/);
   const done = play(5, runs[5]);
   assert.equal(done.tickets, null);
   assert.deepEqual(done.hits.map((hit) => hit.kind), ["guard", "slip", "slip"]);
@@ -177,6 +177,38 @@ test("the shutter is in the way until the winch is turned", () => {
   assert.equal(turned.winch, null);
   assert.ok(turned.player.x > turned.room.gate.x);
   assert.ok(!near(turned.player, { ...turned.room.winch, w: 0, h: 0 }, 19));
+});
+
+test("a loop that is too wide for the line says so, and so does one that stops short", () => {
+  const wide = play(13, "R28 D16 R32 U32 L32 D16 S15");
+  assert.ok(wide.winch);
+  assert.match(wide.notice, /closer/);
+  // It isn't said of a walk that began again after a pull.
+  const short = play(13, "R28 D16 R32 U32 L32 D16 S15 R30 D9 R28 U18 L10 S15");
+  assert.ok(short.winch);
+  assert.match(short.notice, /Not quite/);
+});
+
+test("the lift takes whoever is drawn on its edge, and says who was missing when it goes", () => {
+  const lift = (you, porter) => {
+    const s = begin(4);
+    Object.assign(s, { ice: null, guards: [], closes: 10, player: you, porter, path: Array(90).fill(porter) });
+    for (let i = 0; i < 10; i++) step(s, {});
+    return s;
+  };
+  const { exit } = rooms[4], edge = { x: 580, y: exit + 42 }, away = { x: 480, y: exit + 120 };
+  assert.ok(lift(edge, edge).won);
+  assert.match(lift(edge, away).lost, /Give the porter time/);
+  assert.match(lift(away, away).lost, /Both of you/);
+});
+
+test("a finished room doesn't ask for anything while the line comes in", () => {
+  const s = begin(17);
+  for (const action of replay(runs[17])) {
+    step(s, action);
+    if (open(s) && !s.won) assert.equal(hint(s), s.room.quip);
+  }
+  assert.ok(s.won);
 });
 
 test("slips round a winch can only be collected one way", () => {

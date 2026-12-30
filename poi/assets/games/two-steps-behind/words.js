@@ -1,5 +1,5 @@
 // What the line under the room says, and what is said of a finished one.
-import { atDoor, enemy, lit, onLine, wound } from "./room.js";
+import { atDoor, enemy, lit, onLine, open, wound } from "./room.js";
 
 /** From this room on, somebody finds out what to do before they are told. */
 export const ALONE = 6;
@@ -11,6 +11,8 @@ export function hint(s, { help = true, press = "Space" } = {}) {
   if (s.time < s.until) return s.notice;
   if (s.closes) return atDoor(s, s.player) ? "Hold the lift for the porter." : "Get both of you inside before the lift shuts.";
   if (s.index < 2 && s.sweep) return "Hold on to the cake.";
+  // Nothing is left to do, though the line is still coming in.
+  if (open(s)) return s.room.shutter ? "Get both of you inside before the lift shuts." : s.room.quip;
   if (!help) return "";
   if (s.ice) {
     if (s.index === 1 && onLine(s, s.room.grip)) return `${press} pulls the ice. Can you take the guard too?`;
@@ -18,7 +20,7 @@ export function hint(s, { help = true, press = "Space" } = {}) {
   }
   if (s.winch) {
     return wound([s.porter, ...s.path], s.winch).turn === 1
-      ? `Press ${press} to turn the winch.` : "Walk all the way round the winch to lift the shutter.";
+      ? `Press ${press} to turn the winch.` : "Walk all the way round, close to the winch, to lift the shutter.";
   }
   if (s.tray) return "Pull the trolley to the porter while he’s on the pad.";
   const left = s.guards.filter((g) => !g.gone);

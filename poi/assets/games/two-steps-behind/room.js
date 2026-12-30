@@ -21,12 +21,13 @@ export const begin = (index) => {
     guards: room.pins.map((at) => ({ ...at, age: -1, gone: false })),
     ice: room.ice, tray: room.tray && { ...room.tray }, winch: room.winch, gate: room.gate,
     solid: [...room.walls, ...(room.winch ? [drum(room.winch), room.gate] : [])], sweep: 0, pulled: 0, hits: [],
-    lost: "", won: false, returns: 0, notice: "", until: 0,
+    lost: "", won: false, returns: 0, notice: "", until: 0, trod: [room.start],
   };
 };
 
 export const open = (s) => !s.bell && !s.tickets && !s.ice && !s.tray && !s.winch && s.guards.every((g) => g.gone);
-export const atDoor = (s, p) => p.x >= 562 && Math.abs(p.y - s.room.exit) <= 35;
+/** Whether somebody is in the lift. Its floor ends 35 from the middle, and a body on the edge is drawn over it. */
+export const atDoor = (s, p) => p.x >= 562 && Math.abs(p.y - s.room.exit) <= 45;
 export const enemy = (g) => ({
   x: g.x, y: g.from + (g.y - g.from) * Math.min(1, Math.max(0, (g.age - g.lamps * beat) / charge)),
 });
@@ -61,6 +62,7 @@ const walk = (s, dx, dy) => {
   if (free(x, y + dy * scale)) y += dy * scale;
   s.player = { x, y };
   s.path.push(s.player);
+  if (s.winch) s.trod.push(s.player);
   if (s.path.length > delay) s.porter = s.path.shift();
 };
 
@@ -91,7 +93,7 @@ const pullLine = (s) => {
     const found = s.contacts.slice(before);
     if (found.length && (found.length !== s.tickets.length || found.some((hit, i) => i && hit.at >= found[i - 1].at))) {
       s.contacts.length = before;
-      tell(s, "One pull, lowest number first. Walk them backwards.");
+      tell(s, "All the slips in one pull. Walk from the highest to 1.");
     }
   }
   if (s.ice) snag(s, s.room.grip, "ice");
@@ -99,6 +101,9 @@ const pullLine = (s) => {
   if (s.winch) {
     const { turn, at } = wound(s.trace, s.winch);
     if (turn === 1) s.contacts.push({ at, kind: "winch", ...s.winch });
+    else if (turn > 0.4 && wound(s.trod, s.winch).turn === 1) {
+      tell(s, "Go round closer. The porter had already walked off the start of your line.");
+    } else if (turn > 0.65) tell(s, "Not quite. The line has to go all the way round the winch.");
   }
   s.sweep = turn;
   s.pulled = 0;
@@ -147,13 +152,17 @@ const sweep = (s) => {
     else s.closes ??= s.time + s.room.shutter;
   }
   for (const g of s.guards) if (!g.gone) g.age = -1;
+  s.trod = [s.player];
 };
 
 export const step = (s, { dx = 0, dy = 0, pull = false }) => {
   if (s.won || s.lost) return;
   s.time += 1;
   if (pull && !s.sweep) pullLine(s);
-  if (s.closes && s.time >= s.closes) s.lost = "The lift left. Give the porter time to catch up.";
+  if (s.closes && s.time >= s.closes) {
+    s.lost = atDoor(s, s.player) ? "The lift left. Give the porter time to catch up."
+      : atDoor(s, s.porter) ? "The lift left. You have to be inside as well." : "The lift left. Both of you have to be inside.";
+  }
   else if (s.sweep) sweep(s);
   else {
     walk(s, dx, dy);
