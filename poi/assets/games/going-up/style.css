@@ -11,6 +11,16 @@
 .name { position: absolute; top: 0; left: 50%; transform: translateX(-50%); padding: .35em 1em .45em; background: #17151b; font-weight: 700; white-space: nowrap; }
 .said { position: absolute; left: 50%; bottom: 1em; transform: translateX(-50%); width: max-content; max-width: 76%; text-align: center; text-wrap: balance; background: #17151b; padding: .35em .9em .45em; }
 .name:empty, .said:empty { display: none; }
+.label { position: absolute; padding: .2em .7em .3em; background: #f6f0e2; color: #17151b; font-weight: 700; white-space: nowrap; transform: translate(calc(-100% - 2.6em), -50%); }
+.label::after { content: ""; position: absolute; top: 50%; left: 100%; width: 1.3em; height: 3px; margin-top: -1.5px; background: #f6f0e2; }
+.label.over { transform: translate(2.6em, -50%); }
+.label.over::after { left: auto; right: 100%; }
+.label[hidden] { display: none; }
+/* A phone held upright has no room beside the balloon. */
+@container (orientation: portrait) {
+  .label, .label.over { transform: translate(-50%, calc(-100% - 2.8em)); }
+  .label::after, .label.over::after { top: 100%; left: 50%; right: auto; width: 3px; height: 1.2em; margin: 0 0 0 -1.5px; }
+}
 .cross { position: absolute; width: 26px; height: 26px; margin: -13px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1.5px #17151b, inset 0 0 0 1.5px #17151b; }
 .cross::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px #17151b; }
 .menu { position: absolute; inset: 0; display: flex; flex-direction: column; gap: .9em; align-items: center; justify-content: center; background: rgb(23 21 27 / .84); text-align: center; pointer-events: auto; }
@@ -23,6 +33,7 @@
 .hand { position: absolute; inset: auto var(--jamb) .5em; display: none; gap: .5em; padding: 0 .5em; }
 .touch .hand { display: flex; }
 .hand button { pointer-events: auto; padding: .8em 1em; min-height: 40px; opacity: .9; }
+.hand button.now { background: #17151b; color: #f6f0e2; box-shadow: inset 0 0 0 3px #f6f0e2; }
 .hand button:first-child { margin-right: auto; }
 .touch .said { bottom: calc(40px + 1.6em); }
 .touch .cross { opacity: .5; }

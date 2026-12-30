@@ -62,6 +62,7 @@ export const POSES = {
   yawn: { l: [-0.42, 1.86, -0.06], r: [0.02, 1.6, 0.17], ...feet, chest: [0, -0.08], nod: 0.35, spread: true },
   lie: { l: [-0.3, 0.5, 0.1], r: [0.3, 0.5, 0.1], fl: [-0.1, 0.45, 0.9], fr: [0.1, 0.45, 0.9], drop: 0.45, chest: [0, -0.52], nod: 0.6, flat: 0.5 },
   float: { l: [-0.5, 1.5, 0.2], r: [0.5, 1.3, 0.2], fl: [-0.2, 0.3, -0.3], fr: [0.2, 0.45, -0.2], drop: -0.1, chest: [0, 0.12], nod: 0.2 },
+  conga: { l: [-0.2, 1.36, 0.44], r: [0.2, 1.36, 0.44], ...feet, chest: [0, 0.05], nod: 0.1 },
   hug: { l: [-0.12, 1.3, 0.42], r: [0.12, 1.2, 0.42], ...feet, chest: [0, 0.08], spread: true },
 };
 const REST = { drop: 0, hips: [0, 0], chest: [0, 0], nod: 0, spread: 0, sole: 0, flat: 0 };
@@ -74,6 +75,8 @@ const DOES = {
   sway: (t) => ({ hips: [Math.sin(t * 0.08) * 0.05, 0], chest: [Math.sin(t * 0.08 + 0.6) * -0.05, 0] }),
   hop: (t) => ({ y: Math.abs(Math.sin(t * 0.13)) * 0.14 }), bob: (t) => ({ drop: 0.03 + Math.sin(t * 0.21) * 0.03 }),
   jig: (t) => ({ drop: 0.04 + Math.sin(t * 0.21) * 0.04, hips: [Math.sin(t * 0.105) * 0.08, 0], l: [0, Math.sin(t * 0.21) * 0.1, 0], r: [0, Math.sin(t * 0.21 + 2) * 0.1, 0] }),
+  // Three steps and a kick, to each side in turn.
+  conga: (t) => { const beat = (t * 0.067) % 8, kick = (from) => Math.max(0, Math.sin((beat - from) * Math.PI)) * (beat > from && beat < from + 1 ? 1 : 0); return { drop: 0.03 + Math.sin(t * 0.42) * 0.03, hips: [Math.sin(t * 0.21) * 0.07, 0], fl: [kick(7) * -0.3, kick(7) * 0.24, 0.05], fr: [kick(3) * 0.3, kick(3) * 0.24, 0.05] }; },
   tap: (t) => ({ fr: [0, Math.max(0, Math.sin(t * 0.2)) * 0.07, 0.02] }), nod: (t) => ({ nod: Math.sin(t * 0.14) * 0.16 }),
   type: (t) => ({ l: [0, Math.abs(Math.sin(t * 0.33)) * 0.05, 0], r: [0, Math.abs(Math.cos(t * 0.33)) * 0.05, 0] }),
   press: (t) => ({ r: [Math.max(0, Math.sin(t * 0.22)) * 0.08, 0, 0] }), tremble: (t) => ({ l: [Math.sin(t * 0.9) * 0.012, 0, 0], r: [Math.sin(t * 0.8) * 0.012, 0, 0] }),
@@ -94,7 +97,7 @@ const limbs = (who, aim, reach = 1) => {
   }
   const clock = (who.age ?? 0) + (who.x ?? 0) * 17;
   put_(now, DOES.breathe(clock));
-  if (who.does && !who.pace) put_(now, DOES[who.does](clock));
+  if (who.does && (!who.pace || who.does === "conga")) put_(now, DOES[who.does](clock));
   return now;
 };
 export const doing = (who) => (who.does && DOES[who.does]((who.age ?? 0) + who.x * 17)) || {};

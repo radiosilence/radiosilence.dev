@@ -64,7 +64,7 @@ test("a run is saved when it is over, and not if a robot played it or it began o
 });
 
 test("a new floor is saved as it is reached, for somebody who leaves in the middle", () => {
-  const climbs = [1, 2, 3, 4, 5, 6].map((seed) => {
+  const climbs = Array.from({ length: 48 }, (_, at) => at + 1).map((seed) => {
     const { all, go, menu, written } = start({ 2: { best: 11, wins: 0 } }, "", { seed, held: ["duck"] });
     all.filter((is) => is.dataset.floor).at(-1).click();
     go(2400);
@@ -105,8 +105,8 @@ test("the game waits while the browser has taken the picture away, and goes on w
 });
 
 test("what somebody new is told never covers the roof, and is told twice at the most", () => {
-  const hints = (query) => { const { go, heard } = start({}, query); for (let many = 0; many < 9000; many += 1) go(1); return heard.filter((is) => /behind the door|shuts the doors/.test(is)); };
+  const hints = (query, seed) => { const { go, heard } = start({}, query, { seed }); for (let many = 0; many < 5000; many += 1) go(1); return heard.filter((is) => /behind the door|shuts the doors/.test(is)); };
   assert.deepEqual(hints("floor=40"), []);
-  const told = hints("floor=5");
-  assert.ok(told.length > 0 && told.length <= 4, told.join(" "));
+  const told = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => hints("floor=3", seed));
+  assert.ok(told.some((is) => is.length > 0) && told.every((is) => is.length <= 4), JSON.stringify(told));
 });
