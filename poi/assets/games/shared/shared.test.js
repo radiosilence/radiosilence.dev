@@ -36,6 +36,8 @@ const stage = () => {
   const is = new EventTarget();
   is.style = {};
   is.getBoundingClientRect = () => ({ left: 10, top: 20 });
+  is.captured = [];
+  is.setPointerCapture = (id) => is.captured.push(id);
   const keys = input(is);
   keys.game.bind({ left: ["ArrowLeft", "KeyA"], fire: ["Space", "Pointer"], duck: ["Pointer2"] });
   keys.live(true);
@@ -44,7 +46,7 @@ const stage = () => {
     is.dispatchEvent(event);
     return event.defaultPrevented;
   };
-  return { keys, send, on: keys.game };
+  return { is, keys, send, on: keys.game };
 };
 
 test("an action is held for as long as any of its keys is", () => {
@@ -76,6 +78,28 @@ test("one button of a mouse can be held while the other is pressed", () => {
   assert.deepEqual([on.pointer.x, on.pointer.y], [6, 10]);
   send("pointerup", { button: 0, buttons: 0, clientX: 16, clientY: 30 });
   assert.ok(!on.held("duck") && !on.held("fire"));
+});
+
+test("a button let go of outside the stage isn't still held", () => {
+  const { is, send, on } = stage();
+  on.bind({ aim: ["Pointer2"] });
+  send("pointerdown", { button: 0, buttons: 1, pointerId: 4 });
+  assert.deepEqual(is.captured, [], "a press that the game has no use for is left alone");
+  send("pointermove", { button: 2, buttons: 3, pointerId: 4 });
+  assert.ok(on.held("aim"));
+  assert.deepEqual(is.captured, [4]);
+  send("lostpointercapture", { pointerId: 4 });
+  assert.ok(!on.held("aim"));
+});
+
+test("the pointer is seen only by the game that's running", () => {
+  const { keys, send, on } = stage();
+  send("pointermove", { button: -1, buttons: 0, clientX: 15, clientY: 30, pointerType: "pen" });
+  keys.live(false);
+  send("pointermove", { button: -1, buttons: 0, clientX: 90, clientY: 90, pointerType: "touch" });
+  assert.deepEqual(on.pointer, { x: 5, y: 10, kind: "pen" });
+  keys.unbind();
+  assert.deepEqual(on.pointer, { x: 0, y: 0, kind: "mouse" });
 });
 
 test("nothing is held once the game has stopped, or the system has taken a shortcut", () => {

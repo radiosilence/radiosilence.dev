@@ -14,6 +14,8 @@ const [plate, word, play] = [part("plate"), part("word"), button("play")];
 const asked = new URLSearchParams(location.search);
 // One moment, drawn and left alone, for whoever wants to look at it: /stub?seed=7&at=600.
 const isStill = asked.has("at");
+// Ten minutes. The steps are all taken at once, and the tab can do nothing else meanwhile.
+const FURTHEST = 36_000;
 const number = (name) => Math.max(0, Number.parseInt(asked.get(name), 10) || 0);
 const calmly = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -42,7 +44,7 @@ stage.className = "stage";
 
 const keys = input(host);
 const heard = sound();
-let state = "ready", game, module, turn = 0, tick, last, next, isLeaving = false;
+let state = "ready", game, module, turn = 0, tick, last, next, isLeaving = false, isInterrupted = false;
 
 const set = (now, says, does) => {
   state = now;
@@ -53,7 +55,9 @@ const set = (now, says, does) => {
   if (does) play.textContent = does;
   play.disabled = now === "loading";
   button("pause").disabled = now !== "playing";
-  button("again").disabled = !game;
+  // One exact moment stays the one that was asked for.
+  play.hidden = button("forget").disabled = isStill;
+  button("again").disabled = !game || isStill;
   keys.live(now === "playing");
   heard.hold(now !== "playing");
 };
@@ -95,6 +99,7 @@ const go = () => {
   next = requestAnimationFrame(frame);
 };
 const pause = () => {
+  if (state === "loading") isInterrupted = true;
   if (state !== "playing") return;
   cancelAnimationFrame(next);
   const isHere = document.activeElement === host;
@@ -146,10 +151,12 @@ const mount = async () => {
   return safely(size);
 };
 const start = async () => {
+  isInterrupted = false;
   if (!await mount()) return;
-  go();
-  // Somebody may have gone elsewhere while it loaded.
-  if (document.hidden || !document.hasFocus()) pause();
+  // Somebody may have gone elsewhere while it loaded, and come back.
+  if (isInterrupted || document.hidden || !document.hasFocus()) {
+    if (safely(() => game.draw(0))) set("paused", "Paused", "Go on");
+  } else go();
 };
 
 const shown = () => {
@@ -160,7 +167,7 @@ const choose = (name) => {
   settings[name] = choices[name] = !settings[name];
   chosen.game.write(1, choices);
   shown();
-  if (state === "paused") safely(() => game.draw(0));
+  if (state === "paused" || state === "still") safely(() => game.draw(0));
 };
 
 let hasSound = false, sure;
@@ -220,12 +227,14 @@ host.addEventListener("focusout", (event) => {
 });
 
 const still = async () => {
+  const at = number("at");
+  if (at > FURTHEST) { set("broken", `The furthest moment is at=${FURTHEST}.`); return; }
   if (!await mount()) return;
   const go = (steps) => safely(() => {
     for (let step = 0; step < steps; step += 1) { game.step(); keys.stepped(); }
     game.draw(0);
   });
-  if (!go(number("at"))) return;
+  if (!go(at)) return;
   // poi/checks/look.mjs goes on from here a step at a time.
   host.addEventListener("advance", (event) => go(event.detail ?? 1));
   set("still");

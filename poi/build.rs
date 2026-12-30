@@ -122,6 +122,17 @@ impl About {
         all[0]
     }
 
+    fn is_draft(&self) -> bool {
+        if !self.lines.iter().any(|(name, _)| name == "draft") {
+            return false;
+        }
+        match self.one("draft") {
+            "yes" => true,
+            "no" => false,
+            said => panic!("{GAMES}/{}: draft is yes or no: {said}", self.slug),
+        }
+    }
+
     /// `100 KB`, in bytes.
     fn ceiling(&self) -> usize {
         let said = self.one("ceiling");
@@ -155,7 +166,7 @@ impl About {
         writeln!(
             into,
             "Game {{ slug: {slug:?}, is_draft: {}, title: {:?}, teaser: {:?}, about: &{:?}, needs: {:?}, controls: &{:?}, calm: {:?}, has_style: {}, size: {}, ceiling: {} }},",
-            self.lines.iter().any(|(name, _)| name == "draft"),
+            self.is_draft(),
             self.one("title"),
             self.one("teaser"),
             self.all("about"),
