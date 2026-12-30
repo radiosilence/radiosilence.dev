@@ -51,16 +51,16 @@ export const mend = (record) => {
   const night = [1, 2, 3].includes(record.night) ? record.night : 1;
   const taken = Array.isArray(record.taken) ? [...new Set(record.taken.filter((id) => Number.isInteger(id) && PHONES[id]))] : [];
   // How far through the last night it is: at the last phone, or home and reading what Bridie wrote down.
-  const at = night === 3 && taken.length >= 6 && ["last", "over"].includes(record.at) ? record.at : "";
+  const end = night === 3 && taken.length >= 6 && ["last", "over"].includes(record.end) ? record.end : "";
   return {
-    night, at, taken: taken.slice(0, at === "over" ? 7 : night * 2), flags: names(record.flags), known: names(record.known).filter((id) => PEOPLE[id]),
+    night, end, taken: taken.slice(0, end === "over" ? 7 : night * 2), flags: names(record.flags), known: names(record.known).filter((id) => PEOPLE[id]),
     street: STREETS[record.street] ? record.street : "cutler", played: names(record.played).filter((id) => LINES[id]),
     drives: Number.isInteger(record.drives) ? Math.max(0, record.drives) : 0, asked: [1, 2, 3].includes(record.asked) ? record.asked : 0,
   };
 };
 
 export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
-  const fresh = () => ({ night: 1, at: "", taken: [], flags: [], known: [], street: "cutler", played: [], drives: 0, asked: 0 });
+  const fresh = () => ({ night: 1, end: "", taken: [], flags: [], known: [], street: "cutler", played: [], drives: 0, asked: 0 });
   const s = {
     ...fresh(), ...was,
     x: 64, faces: 1, mode: "card",
@@ -73,7 +73,7 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
   const flags = new Set(s.flags);
   const store = () => {
     s.flags = [...flags];
-    keep({ night: s.night, at: s.at, taken: s.taken, flags: s.flags, known: s.known, street: s.street, played: s.played, drives: s.drives, asked: s.asked });
+    keep({ night: s.night, end: s.end, taken: s.taken, flags: s.flags, known: s.known, street: s.street, played: s.played, drives: s.drives, asked: s.asked });
   };
 
   const has = (name) => {
@@ -139,7 +139,7 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
   /* The van, the nights and the streets. */
 
   const evening = () => {
-    s.x = 64; s.street = "cutler"; s.tonight = []; s.played = []; s.drives = 0; s.isLast = false; s.isSent = false; s.at = "";
+    s.x = 64; s.street = "cutler"; s.tonight = []; s.played = []; s.drives = 0; s.isLast = false; s.isSent = false; s.end = "";
     flags.delete("spotEmpty");
     if (s.night === 3) { if (!flags.has("robbed")) flags.add("sunnyDays"); if (!flags.has("veraUp")) flags.add("veraDark"); }
   };
@@ -184,7 +184,7 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
     }
     const last = Number(Object.keys(PHONES).find((id) => has(`box${id}`)));
     s.isLast = true;
-    s.at = "last";
+    s.end = "last";
     s.last = last;
     s.lastly = first(LAST[last]);
     s.lastDone = false;
@@ -201,7 +201,7 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
       s.then = again;
     };
     // Kept until they start again, so that the note can be read another day.
-    s.at = "over";
+    s.end = "over";
     store();
   };
   const again = () => { Object.assign(s, fresh(), { isOver: false, putBack: 0 }); flags.clear(); flags.add("again"); evening(); sheet(); };
@@ -402,7 +402,7 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
     }
   };
 
-  if (s.at === "over") finish(); else if (s.at === "last") home(); else { if (!was) evening(); sheet(); }
+  if (s.end === "over") finish(); else if (s.end === "last") home(); else { if (!was) evening(); sheet(); }
   return {
     s, has, near, looks, spots, calls, pick, go, numbers, pencil,
     streetOf: (id) => LINES[id].street,

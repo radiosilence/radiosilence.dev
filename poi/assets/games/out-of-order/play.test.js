@@ -153,13 +153,13 @@ test("the same call to the same person hurts, does nothing or helps, by what she
 });
 
 test("a damaged save costs only the part of it that is damaged", () => {
-  const clean = { night: 1, at: "", taken: [], flags: [], known: [], street: "cutler", played: [], drives: 0, asked: 0 };
+  const clean = { night: 1, end: "", taken: [], flags: [], known: [], street: "cutler", played: [], drives: 0, asked: 0 };
   assert.equal(mend(null), null);
   assert.deepEqual(mend({ night: 2, taken: null, flags: ["robbed"], known: ["1", "elvis"] }), { ...clean, night: 2, flags: ["robbed"], known: ["1"] });
   assert.deepEqual(mend({ night: 9, taken: [1, 1, "2", 8], flags: {}, known: 3, street: "elm", played: ["len1", "elvis", 4], drives: -2, asked: "3" }), { ...clean, taken: [1], played: ["len1"] });
   // Never so many gone that there would be no last one, or more than two in a night.
-  assert.deepEqual(mend({ night: 1, taken: [1, 2, 3], at: "over" }), { ...clean, taken: [1, 2] });
-  assert.deepEqual(mend({ night: 3, taken: [1, 2, 3, 4, 5, 6, 7], at: "last" }).taken, [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(mend({ night: 1, taken: [1, 2, 3], end: "over" }), { ...clean, taken: [1, 2] });
+  assert.deepEqual(mend({ night: 3, taken: [1, 2, 3, 4, 5, 6, 7], end: "last" }).taken, [1, 2, 3, 4, 5, 6]);
   for (const record of [{}, [], "no", { night: 3, taken: "all" }]) play({ was: mend(record) }).step({ pressed: { use: true } });
 });
 
@@ -188,10 +188,17 @@ test("a night is kept as it goes, from each phone to the next", () => {
   drive(game, "home");
   game = back();
   for (const id of [3, 4]) take(game, id);
+  game.jump.flags.add("veraUp");
   drive(game, "home");
   until(game, (s) => s.mode === "street");
   game = back();
   assert.ok(game.s.isLast && game.s.last === 7);
+  go(game, "phone", 7);
+  until(game, (s) => s.ringing, (now) => ({ use: !now.s.held }));
+  until(game, (s) => s.mode === "say", (now) => ({ use: !now.s.held }));
+  until(game, (s) => s.mode === "street");
+  game = back();
+  assert.ok(game.s.isLast && game.s.last === 7, "after its last call as well");
   go(game, "van");
   until(game, (s) => s.isOver, (now) => ({ use: !now.s.held }));
   // The note is still there to be read tomorrow, and after it comes Thursday.
@@ -223,7 +230,7 @@ test("the caller knows what has already happened", () => {
 });
 
 test("a cable is never cut by holding on after the last bolt", () => {
-  const game = play({ was: { night: 3, taken: [1, 2, 4, 5, 6, 7], at: "last", flags: ["lockDone", "nellTold"], known: [] } });
+  const game = play({ was: { night: 3, taken: [1, 2, 4, 5, 6, 7], end: "last", flags: ["lockDone", "nellTold"], known: [] } });
   go(game, "phone", 3);
   game.step({});
   for (let step = 0; step < 2000; step += 1) game.step({ use: true });
