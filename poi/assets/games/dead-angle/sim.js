@@ -161,6 +161,11 @@ export function visionAt(state, x, y) {
   return { yellow, red };
 }
 
+const WAYS = [
+  [1, 0], [-1, 0], [0, 1], [0, -1],
+  [1, 1], [-1, 1], [1, -1], [-1, -1],
+];
+
 function buildNavGrid(walls) {
   const rows = Math.ceil(WORLD_H / CELL);
   const grid = new Uint8Array(GRID_W * rows);
@@ -179,12 +184,17 @@ function buildNavGrid(walls) {
       grid[gy * GRID_W + gx] = blocked ? 1 : 0;
     }
   }
-  return { grid, rows };
+  // Which of the eight ways out of each cell are clear. A wall can be thin enough to stand between two free cells.
+  const ways = grid.map((_, at) => {
+    const [x, y] = [(at % GRID_W + 0.5) * CELL, (Math.floor(at / GRID_W) + 0.5) * CELL];
+    return WAYS.reduce((all, [dx, dy], d) => (segmentHitsWalls(x, y, x + dx * CELL, y + dy * CELL, walls) ? all : all | (1 << d)), 0);
+  });
+  return { grid, rows, ways };
 }
 
 function findNextWaypoint(nav, sx, sy, tx, ty, walls) {
   if (!segmentHitsWalls(sx, sy, tx, ty, walls)) return [tx, ty];
-  const { grid, rows } = nav;
+  const { grid, rows, ways } = nav;
   const sgx = clamp(Math.floor(sx / CELL), 0, GRID_W - 1);
   const sgy = clamp(Math.floor(sy / CELL), 0, rows - 1);
   const tgx = clamp(Math.floor(tx / CELL), 0, GRID_W - 1);
@@ -196,10 +206,6 @@ function findNextWaypoint(nav, sx, sy, tx, ty, walls) {
   const parent = new Int16Array(GRID_W * rows).fill(-1);
   const queue = [start];
   parent[start] = start;
-  const dirs = [
-    [1, 0], [-1, 0], [0, 1], [0, -1],
-    [1, 1], [-1, 1], [1, -1], [-1, -1],
-  ];
   let found = false;
   for (let head = 0; head < queue.length; head += 1) {
     const cur = queue[head];
@@ -209,14 +215,15 @@ function findNextWaypoint(nav, sx, sy, tx, ty, walls) {
     }
     const cx = cur % GRID_W;
     const cy = Math.floor(cur / GRID_W);
-    for (let d = 0; d < dirs.length; d += 1) {
-      const nx = cx + dirs[d][0];
-      const ny = cy + dirs[d][1];
+    for (let d = 0; d < WAYS.length; d += 1) {
+      const nx = cx + WAYS[d][0];
+      const ny = cy + WAYS[d][1];
       if (nx < 0 || nx >= GRID_W || ny < 0 || ny >= rows) continue;
       const idx = ny * GRID_W + nx;
       if (parent[idx] !== -1) continue;
       if (grid[idx] === 1 && idx !== goal) continue;
-      if (dirs[d][0] !== 0 && dirs[d][1] !== 0) {
+      if (!(ways[cur] & (1 << d)) && (idx !== goal || segmentHitsWalls((cx + 0.5) * CELL, (cy + 0.5) * CELL, tx, ty, walls))) continue;
+      if (WAYS[d][0] !== 0 && WAYS[d][1] !== 0) {
         if (grid[cy * GRID_W + nx] === 1 || grid[ny * GRID_W + cx] === 1) continue;
       }
       parent[idx] = cur;
@@ -362,6 +369,10 @@ export function createState(levelIndex, dice, triageBag = null) {
     step: 0,
     // How long it has been over for, and how long people have been about in all.
     after: 0,
+    // The steps before the player first acts, which their time leaves out.
+    waited: 0,
+    // How they were seen by whoever shot them last: "lit", "near" or "alarm".
+    shotWhen: "",
     clock: 0,
     kept: { fire: false, dash: false, use: false },
     status: "playing",
@@ -614,6 +625,9 @@ function holdStill(state) {
   }
 }
 
+/** How long the player has taken over this floor. */
+export const seconds = (state) => (state.step - state.waited) / 60;
+
 export function stepState(state, ctrl) {
   state.events.length = 0;
   if (state.status !== "playing") {
@@ -644,7 +658,7 @@ export function stepState(state, ctrl) {
   state.step += 1;
   if (state.entry < ENTRY_STEPS || ctrl.mx || ctrl.my || ctrl.fire || ctrl.dash || ctrl.use) {
     state.entry = Math.max(0, state.entry - 1);
-  }
+  } else state.waited += 1;
   if (state.shake > 0) state.shake = Math.max(0, state.shake - 0.55);
   if (state.alarmTimer > 0) state.alarmTimer -= 1;
   if (state.comboTimer > 0) {
@@ -1071,6 +1085,7 @@ export function stepState(state, ctrl) {
     if (p.dash <= 0 && p.invuln <= 0 && dist(b.x, b.y, p.x, p.y) <= PLAYER_R + 4) {
       state.bullets.splice(i, 1);
       p.hp -= 1;
+      state.shotWhen = state.alarmTimer > 0 ? "alarm" : pVis.yellow || pVis.red ? "lit" : "near";
       p.invuln = 42;
       state.shake = 5.2;
       state.events.push({ kind: "player-hit", hp: p.hp, x: p.x });
@@ -1088,8 +1103,7 @@ export function stepState(state, ctrl) {
   if (aliveCount === 0 && state.status === "playing") {
     state.status = "cleared";
     // Par time bonus
-    const secs = state.step / 60;
-    if (secs <= state.level.par) state.score += 500;
+    if (seconds(state) <= state.level.par) state.score += 500;
     state.events.push({ kind: "cleared", x: p.x });
   }
 }

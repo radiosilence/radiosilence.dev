@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { dice } from "../shared/loop.js";
 import { LEVELS } from "./levels.js";
 import { SIZES } from "./paint.js";
-import { createState, createTriageDeck, makeRobot, stepState } from "./sim.js";
+import { createState, createTriageDeck, makeRobot, seconds, stepState } from "./sim.js";
 import { ENDING, TOLD } from "./story.js";
 
 const still = (state) => ({ mx: 0, my: 0, aimX: state.player.x + 80, aimY: state.player.y, fire: false, dash: false, use: false });
@@ -184,4 +184,27 @@ test("every floor has its furniture, its windows and its words", () => {
   const count = (name) => LEVELS.reduce((sum, level) => sum + level[name].length, 0);
   assert.equal(count("cameras"), 38);
   assert.match(ENDING[0], /thirty-eight cameras on nine floors/);
+});
+
+test("the clock starts when the player does", () => {
+  const state = createState(0, dice(7));
+  for (let i = 0; i < 120; i += 1) stepState(state, still(state));
+  assert.equal(seconds(state), 0);
+  for (let i = 0; i < 60; i += 1) stepState(state, { ...still(state), mx: 1 });
+  assert.equal(seconds(state), 1);
+});
+
+test("nobody walks at a wall that stands between two cells of the grid", () => {
+  for (let level = 0; level < LEVELS.length; level += 1) {
+    const state = createState(level, dice(7));
+    const pushing = new Map();
+    for (let i = 0; i < 1500; i += 1) {
+      stepState(state, still(state));
+      for (const e of state.enemies) {
+        const isPushing = (e.vx || e.vy) && Math.hypot(e.x - e.prevX, e.y - e.prevY) < 0.3;
+        pushing.set(e, isPushing ? (pushing.get(e) ?? 0) + 1 : 0);
+        assert.ok(pushing.get(e) < 60, `${LEVELS[level].name}: ${e.x | 0}, ${e.y | 0}`);
+      }
+    }
+  }
 });

@@ -19,7 +19,7 @@ export const LEVELS = [
     id: 1,
     name: "Atrium",
     theme: 0,
-    par: 20,
+    par: 24,
     brief: "Your gun locks in yellow light. Flip the east breaker. The dark hides you.",
     spawn: [110, 445],
     walls: [
@@ -61,6 +61,7 @@ export const LEVELS = [
     theme: 1,
     par: 18,
     brief: "Shoot a red lens to blind it for 3.5s, then dash to the central box.",
+    isLensShown: true,
     spawn: [96, 270],
     walls: [
       ...OUTER,
@@ -104,7 +105,7 @@ export const LEVELS = [
     id: 3,
     name: "Loading Dock",
     theme: 2,
-    par: 18,
+    par: 15,
     brief: "Two breakers and heavy shotguns. Pull enforcers into lit lanes.",
     spawn: [95, 270],
     walls: [
@@ -192,7 +193,7 @@ export const LEVELS = [
     id: 5,
     name: "Exchange Hall",
     theme: 0,
-    par: 16,
+    par: 12,
     brief: "Two phones, crossing beams. Pull guards from one side into the other.",
     spawn: [86, 270],
     walls: [
@@ -238,8 +239,9 @@ export const LEVELS = [
     id: 6,
     name: "Concourse",
     theme: 1,
-    par: 18,
+    par: 15,
     brief: "No friendly cameras at start. Blind a sweeper or dash to West Kiosk.",
+    isLensShown: true,
     spawn: [95, 270],
     walls: [
       ...OUTER,
@@ -282,7 +284,7 @@ export const LEVELS = [
     id: 7,
     name: "Archive Vault",
     theme: 4,
-    par: 26,
+    par: 24,
     brief: "Tight shelves slice every cone. Ring phones to pull guards into view.",
     spawn: [88, 92],
     walls: [
@@ -318,7 +320,7 @@ export const LEVELS = [
     ],
     enemies: [
       { kind: "guard", x: 280, y: 270, route: [[280, 270], [420, 270], [420, 445], [220, 445]] },
-      { kind: "guard", x: 330, y: 88, route: [[330, 88], [430, 120], [330, 88], [160, 88], [160, 270]] },
+      { kind: "guard", x: 420, y: 110, route: [[420, 110], [200, 88]] },
       { kind: "enforcer", x: 540, y: 270, route: [[540, 270], [720, 270]] },
       { kind: "tech", x: 545, y: 118, route: [[545, 118], [765, 118], [765, 250]] },
       { kind: "guard", x: 660, y: 425, route: [[660, 425], [785, 425], [785, 290]] },
@@ -331,7 +333,7 @@ export const LEVELS = [
     id: 8,
     name: "Dispatch Annex",
     theme: 3,
-    par: 22,
+    par: 24,
     brief: "Three breakers, three techs. Flip a lane and cut them down on the run.",
     spawn: [86, 270],
     walls: [
@@ -380,7 +382,7 @@ export const LEVELS = [
     id: 9,
     name: "Blackout Suite",
     theme: 4,
-    par: 28,
+    par: 26,
     brief: "Cameras dim then drop every nine seconds. Watch the fade and strike.",
     spawn: [95, 455],
     walls: [
@@ -420,7 +422,7 @@ export const LEVELS = [
       { kind: "enforcer", x: 810, y: 285, route: [[810, 285], [585, 285]] },
       { kind: "tech", x: 865, y: 390, route: [[865, 390], [600, 455]] },
       { kind: "guard", x: 730, y: 445, route: [[730, 445], [545, 445]] },
-      { kind: "tech", x: 595, y: 270, route: [[595, 270], [375, 270], [775, 235]] },
+      { kind: "tech", x: 720, y: 455, route: [[720, 455], [870, 455]] },
     ],
     brownout: { period: 540, offFor: 180, warnFor: 90 },
   },

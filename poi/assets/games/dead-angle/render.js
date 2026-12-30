@@ -522,12 +522,19 @@ export function createRenderer(canvas) {
   let own = build(gl);
   let painted;
   const onLost = (event) => { event.preventDefault(); canvas.style.visibility = "hidden"; };
-  const onRestored = () => { own = build(gl); painted = undefined; canvas.style.visibility = ""; };
+  let drawn;
+  const onRestored = () => {
+    own = build(gl);
+    painted = undefined;
+    canvas.style.visibility = "";
+    // Nothing else asks for a picture while the game is paused.
+    if (drawn) renderer.draw(...drawn);
+  };
   canvas.addEventListener("webglcontextlost", onLost);
   canvas.addEventListener("webglcontextrestored", onRestored);
 
   const sheet = document.createElement("canvas");
-  const pen = sheet.getContext("2d", { willReadFrequently: true });
+  const pen = sheet.getContext("2d");
   let sharp = 0;
 
   let cssW = WORLD_W;
@@ -650,7 +657,8 @@ export function createRenderer(canvas) {
     return best;
   };
 
-  return {
+  const renderer = {
+    isLost: () => gl.isContextLost(),
     resize(width, height, dpr) {
       cssW = Math.max(1, width);
       cssH = Math.max(1, height);
@@ -661,7 +669,7 @@ export function createRenderer(canvas) {
     /** Looks at the whole room for a `near` of 0, and at some of it, round x and y, for 1. */
     look(x, y, near) {
       const whole = Math.min(cssW / (WORLD_W + 8), cssH / (ROOM_H + 2));
-      const close = Math.max(whole, Math.min(cssH / 325, cssW / 540));
+      const close = Math.max(whole, Math.min(cssH / 400, cssW / 665));
       scale = whole * (close / whole) ** near;
       const hold = (at, size, from, to) => {
         const half = size / scale / 2;
@@ -679,6 +687,7 @@ export function createRenderer(canvas) {
     screenToWorld: (sx, sy) => [(sx - offX) / scale, (sy - offY) / scale],
     worldToScreen: (wx, wy) => [wx * scale + offX, wy * scale + offY],
     draw(state, between, calm) {
+      drawn = [state, between, calm];
       if (gl.isContextLost()) return;
       if (painted !== state.level) paintRoom(state.level);
       const shaken = !calm && state.shake > 0.1;
@@ -767,6 +776,7 @@ export function createRenderer(canvas) {
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     },
   };
+  return renderer;
 
   // On the floor, under everybody's feet.
   function drawGround(state, px, py, slide) {
@@ -904,6 +914,10 @@ export function createRenderer(canvas) {
       tri(size * unit, tone);
     };
     for (const j of state.junctions) if (state.cameras.some((c) => c.junction === j.id && c.side === "red")) point(j.x, j.y - 16, [1, 0.62, 0.3], 9);
+    if (state.level.isLensShown && !state.camsBlinded) {
+      const lenses = state.cameras.filter((cam) => cam.side === "red").sort((a, b) => Math.hypot(a.x - px, a.y - py) - Math.hypot(b.x - px, b.y - py));
+      if (lenses.length) point(lenses[0].x, lenses[0].y - CHEST, BLUE, 12);
+    }
 
     for (const e of state.enemies) {
       if (!e.alive) continue;

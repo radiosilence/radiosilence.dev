@@ -1,4 +1,5 @@
 .da-wrap {
+  isolation: isolate;
   container-type: size;
   position: relative;
   width: 100%;

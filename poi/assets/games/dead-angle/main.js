@@ -1,20 +1,30 @@
 import { LEVELS, WORLD_H, WORLD_W } from "./levels.js";
 import { CHEST } from "./people.js";
 import { createRenderer } from "./render.js";
-import { ENTRY_STEPS, createState, createTriageDeck, makeRobot, stepState } from "./sim.js";
+import { ENTRY_STEPS, createState, createTriageDeck, makeRobot, seconds, stepState } from "./sim.js";
 import { ENDING, TOLD, paintEnding } from "./story.js";
 
 const SAVE_VERSION = 2;
 /** How long the last shot is left to be seen before a card comes up over it. */
 const CARD_AFTER = 50;
-const TIPS = [
-  "Guards don’t see far in the dark. Step out of the light and they lose you.",
-  "A dash goes through bullets, and through a beam before it can fix on you.",
-  "Hold Q to see the whole floor and where every beam goes.",
-  "A red lens that has been shot is blind for three and a half seconds.",
-  "A payphone fetches the two nearest guards. Ring it, and wait beside a yellow beam.",
-  "Every box you flip turns its cameras yellow. A technician will come and turn them back.",
-];
+/** What would have helped, by how they were seen. */
+const TIPS = {
+  lit: [
+    "You were in the light. Guards don’t see far in the dark, so step out of a beam and they lose you.",
+    "A dash goes through bullets. The red line shows where the next one will go.",
+    "A payphone fetches the two nearest guards. Ring it, and wait in the dark beside a yellow beam.",
+  ],
+  near: [
+    "In the dark a guard sees you at a few steps. Keep away from their footsteps until they are in yellow light.",
+    "A dash goes through bullets, and takes you out of their reach.",
+    "Hold Q to see the whole floor and where every beam goes.",
+  ],
+  alarm: [
+    "A red camera had found you, and then every guard knows where you are. Dash through red light.",
+    "A red lens that has been shot is blind for three and a half seconds.",
+    "Every box you flip turns its cameras yellow. A technician will come and turn them back.",
+  ],
+};
 const IDLE = { mx: 0, my: 0, fire: false, dash: false, use: false };
 
 function panFor(x) {
@@ -211,7 +221,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
   // What is up over the room: nothing, or a card that Enter takes further.
   let onEnter = null;
   let isClicked = false;
-  let deaths = 0;
+  const deaths = { lit: 0, near: 0, alarm: 0 };
   let ending = null;
   let fieldW = 960;
   let fieldH = 476;
@@ -322,11 +332,12 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     const { level } = state;
     const again = () => loadLevel(levelIndex);
     if (state.status === "downed") {
-      put(make("div", "da-card fail", make("h2", "", "They got you"), ...paragraphs([TIPS[deaths % TIPS.length]]), make("div", "da-actions", button("Go again (R)", again))));
-      deaths += 1;
+      const when = state.shotWhen, tips = TIPS[when];
+      put(make("div", "da-card fail", make("h2", "", "They got you"), ...paragraphs([tips[deaths[when] % tips.length]]), make("div", "da-actions", button("Go again (R)", again))));
+      deaths[when] += 1;
       return;
     }
-    const secs = state.step / 60;
+    const secs = seconds(state);
     const rec = progress.best[level.id];
     const isLast = levelIndex === LEVELS.length - 1;
     onEnter = isLast ? () => showEnding(0) : () => loadLevel(levelIndex + 1);
@@ -396,7 +407,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
 
     comboEl.className = state.combo > 1 ? "da-sector" : "da-dim";
     comboEl.textContent = state.combo > 1 ? `${state.combo}x chain` : `Score ${state.score}`;
-    timeEl.textContent = `${(state.step / 60).toFixed(1)}s / ${state.level.par}s`;
+    timeEl.textContent = `${seconds(state).toFixed(1)}s / ${state.level.par}s`;
 
     if (state.alarmTimer > 0) {
       promptEl.className = "da-prompt warn";
@@ -466,6 +477,8 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
         ending.t += 1;
         return;
       }
+      // Nobody can see the room until the browser gives the picture back.
+      if (renderer.isLost()) return;
       if (state.status !== "playing") {
         stepState(state, IDLE);
         moveView();
@@ -506,7 +519,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       if (state.status !== modalStatus) {
         modalStatus = state.status;
         if (state.status === "cleared") {
-          const secs = Number((state.step / 60).toFixed(2));
+          const secs = Number(seconds(state).toFixed(2));
           if (!robot) {
             const prev = progress.best[state.level.id];
             progress.best[state.level.id] = {
