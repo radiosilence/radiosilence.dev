@@ -480,7 +480,7 @@ B: has arrived. #rest
   mags3: call(`
 line Apex Cars, office
 a Mags, at Apex
-b Sunny, at home
+b Sunny
 A: It's only me. Are you asleep?
 {!robbed} B: No. It's dark out. I don't know what I'm supposed to do with it.
 {!robbed} A: Most people lie down.
@@ -513,7 +513,7 @@ A: It's only me. Are you asleep?
   depot3: call(`
 line Night Buses, depot
 a The depot
-b The driver of the 14
+b The 14
 B: It's the 14. I'm at the Infirmary, and I'm two minutes up.
 A: You can't be up. Nobody's ever up.
 B: Nobody got on.
@@ -538,7 +538,7 @@ A: No. But they like to see it waiting.
 `),
   ward3: call(`
 line Infirmary, porters' desk
-a Gil, a porter
+a Gil
 b Ward 9
 A: Porters.
 B: It's Ward Nine. Have you got a telephone?
