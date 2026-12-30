@@ -1,7 +1,7 @@
 title: Outside Line
 teaser: Somebody's walking through a building that she shouldn't be in, and you're the reason that the doors open.
 about: Pia Lomax is a retired locksmith. She does the walking. You open doors, ring phones and put out lights, down a telephone line that goes through other people's machines so that nobody finds yours. The more machines, the longer it takes to trace you, and the later your orders arrive.
-about: There are ten cards in the rack, and you can say no to any of them. Somebody will remember that you did, and somebody will remember that you didn't.
+about: You can say no to any card in the rack. Somebody will remember that you did, and somebody will remember that you didn't.
 needs: Keyboard and mouse, or touch
 control: D and a number | Open that door
 control: P and a number | Ring that phone, and somebody will go and answer it
