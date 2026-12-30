@@ -37,20 +37,12 @@
   white-space: nowrap;
 }
 
+.da-count {
+  white-space: nowrap;
+}
+
 .da-dim {
   color: #8c9aa7;
-  white-space: nowrap;
-}
-
-.da-warn {
-  color: #ff5a4f;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.da-ok {
-  color: #93d6ac;
-  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -206,15 +198,19 @@
 }
 
 .da-card {
-  width: min(470px, 100%);
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  box-sizing: border-box;
   background: #0e1319;
   border: 1px solid #303d4b;
-  padding: 18px 20px;
+  padding: 22px 24px;
 }
 
 .da-card h2 {
-  margin: 0 0 6px;
-  font-size: 20px;
+  margin: 0 0 10px;
+  font-size: 24px;
+  line-height: 1.2;
   color: #f0ea42;
   font-family: var(--face, system-ui, sans-serif);
 }
@@ -223,45 +219,67 @@
   color: #ff5a4f;
 }
 
-.da-card p {
+.da-card p,
+.da-told p {
   margin: 0 0 12px;
-  font-size: 13px;
-  line-height: 1.45;
-  color: #ccd6de;
+  font-size: 17px;
+  line-height: 1.5;
+  color: #e4eaef;
   font-family: var(--face, system-ui, sans-serif);
+}
+
+.da-modal.whole {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 0;
+  background: #0a0e14;
+}
+
+.da-picture {
+  display: block;
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+}
+
+.da-told {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: 16px 20px 18px;
 }
 
 .da-stats {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 6px 14px;
-  margin: 0 0 14px;
-  font-size: 12px;
+  gap: 6px 28px;
+  margin: 0 0 18px;
+  font-size: 15px;
   border-top: 1px solid #242f3b;
   border-bottom: 1px solid #242f3b;
   padding: 10px 0;
 }
 
-.da-stats b {
+.da-stats div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.da-stats dt {
+  color: #9aa8b5;
+}
+
+.da-stats dd {
+  margin: 0;
   color: #eef2f5;
+  font-weight: 700;
 }
 
 .da-stats .da-par-hit {
   color: #f0ea42;
-}
-
-.da-log {
-  margin: 0 0 14px;
-  padding: 0;
-  list-style: none;
-  font-size: 11px;
-  color: #a9b6c2;
-  max-height: 82px;
-  overflow: hidden;
-}
-
-.da-log li {
-  padding: 1px 0;
 }
 
 .da-actions {
@@ -275,8 +293,8 @@
   border: 2px solid #f0ea42;
   background: #f0ea42;
   color: #090b0e;
-  font: 700 13px/1 var(--mono, ui-monospace, monospace);
-  padding: 9px 14px;
+  font: 700 15px/1 var(--mono, ui-monospace, monospace);
+  padding: 11px 16px;
   cursor: pointer;
 }
 

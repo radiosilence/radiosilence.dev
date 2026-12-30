@@ -144,6 +144,24 @@ const PIECES = {
     line(c, 0.8, "#5d431b", mx - 11, y + h - 15.4, mx + 11, y + h - 15.4);
     line(c, 0.8, "#5d431b", mx - 8, y + h - 13, mx + 8, y + h - 13);
   },
+  fountain(c, at, dice, tone) {
+    // It is turned off at night, and the rain has filled it.
+    const [x, y, w, h] = at;
+    const [mx, my] = [x + w / 2, y + h / 2];
+    box(c, at, 12, tone.dark, tone.dark, tone.trim);
+    rect(c, x + 5, y - 7, w - 10, h - 10, tone.top);
+    disc(c, mx, my - 12, w * 0.43, INK, h * 0.4);
+    disc(c, mx, my - 11, w * 0.4, "#2f6b7d", h * 0.36);
+    disc(c, mx - 8, my - 18, w * 0.2, "#5fa3b3", h * 0.12);
+    for (let i = 0; i < 6; i += 1) { c.strokeStyle = "#a8dbe2"; c.lineWidth = 0.8; c.beginPath(); c.ellipse(mx - 20 + dice() * 40, my - 26 + dice() * 34, 3 + dice() * 3, 1.6, 0, 0, TAU); c.stroke(); }
+    rect(c, mx - 6, my - 34, 12, 26, INK);
+    rect(c, mx - 4.8, my - 33, 9.6, 24, tone.top);
+    disc(c, mx, my - 34, 16, INK, 6);
+    disc(c, mx, my - 35, 14.6, tone.top, 4.8);
+    disc(c, mx, my - 35.4, 11, "#2f6b7d", 3.2);
+    disc(c, mx, my - 43, 4.6, INK);
+    disc(c, mx, my - 43, 3.4, tone.trim);
+  },
   desk(c, at, dice, tone) {
     const [x, y, w, h] = at;
     const { f } = box(c, at, 18, tone.wood, tone.panel, tone.trim);
@@ -168,21 +186,25 @@ const PIECES = {
     }
   },
   column(c, at, dice, tone) {
+    // Fluted marble on a square foot, cut off by the ceiling that isn't drawn.
     const [x, y, w, h] = at;
-    box(c, at, 8, tone.dark, tone.dark, tone.trim);
-    const [mx, base] = [x + w / 2, y + h - 11];
-    const r = w * 0.4;
-    rect(c, mx - r - 1.2, base - 64, r * 2 + 2.4, 60, INK);
-    rect(c, mx - r, base - 64, r * 2, 60, tone.wall);
-    disc(c, mx, base - 4, r + 1.2, INK, r * 0.45);
-    disc(c, mx, base - 5, r, tone.wall, r * 0.42);
-    for (let i = 0; i < 7; i += 1) {
-      const a = (i / 6 - 0.5) * 1.9;
-      line(c, 1.5, i > 3 ? tone.dark : tone.top, mx + Math.sin(a) * r, base - 60, mx + Math.sin(a) * r, base - 5 + Math.cos(a) * r * 0.3);
-    }
-    disc(c, mx, base - 64, r + 5, INK, r * 0.62);
-    disc(c, mx, base - 65, r + 3.8, tone.trim, r * 0.56);
-    disc(c, mx, base - 66, r + 0.5, tone.top, r * 0.45);
+    box(c, at, 9, tone.top, tone.wall, tone.trim);
+    const [mx, base] = [x + w / 2, y + h - 15];
+    const r = w * 0.34;
+    disc(c, mx, base - 3, r + 6, INK, r * 0.46);
+    disc(c, mx, base - 5, r + 4.8, "#e2d8c2", r * 0.4);
+    disc(c, mx, base - 7, r + 1.4, INK, r * 0.38);
+    rect(c, mx - r - 1.2, base - 78, r * 2 + 2.4, 70, INK);
+    const marble = c.createLinearGradient(mx - r, 0, mx + r, 0);
+    marble.addColorStop(0, "#d9cfb9"); marble.addColorStop(0.3, "#f1e9d6"); marble.addColorStop(0.62, "#b7ab93"); marble.addColorStop(1, "#6f6656");
+    c.fillStyle = marble;
+    c.fillRect(mx - r, base - 78, r * 2, 70);
+    c.beginPath(); c.ellipse(mx, base - 8, r, r * 0.34, 0, 0, Math.PI); c.fill();
+    for (let i = -3; i <= 3; i += 1) line(c, 1.5, "rgba(74,66,54,.5)", mx + Math.sin(i * 0.42) * r, base - 74, mx + Math.sin(i * 0.42) * r, base - 8 + Math.cos(i * 0.42) * r * 0.3);
+    line(c, 1.2, "#8a7550", mx - r, base - 71, mx + r, base - 71);
+    box(c, [x + 5, y - 24, w - 10, 20], 8, "#d9cfb9", "#a89c84", tone.trim);
+    disc(c, x + 9, y - 5.4, 4, INK); disc(c, x + 9, y - 5.4, 2.6, tone.trim);
+    disc(c, x + w - 9, y - 5.4, 4, INK); disc(c, x + w - 9, y - 5.4, 2.6, tone.trim);
   },
   ticker(c, at, dice, tone) {
     // A dealing desk round a board of prices.
@@ -889,5 +911,9 @@ export function paintSet(level) {
   return made;
 }
 
-/** How far up its picture goes over the floor behind it. */
-export const TALL = { wall: 34, hedge: 32, planter: 46, plinth: 64, desk: 34, column: 72, ticker: 48, crates: 42, lorry: 24, container: 38, racking: 36, server: 40, shelf: 42, kiosk: 46, bench: 16, console: 42, sofa: 22, bar: 36, piano: 34 };
+/** How tall the front of each is, and how far up its picture goes over the floor behind it. */
+export const SIZES = {
+  wall: [34, 40], hedge: [12, 38], planter: [14, 52], plinth: [8, 70], fountain: [12, 40], desk: [18, 40], column: [60, 66], ticker: [18, 54],
+  crates: [30, 48], lorry: [56, 24], container: [36, 42], racking: [34, 42], server: [38, 46], shelf: [40, 48], kiosk: [44, 52], bench: [14, 22],
+  console: [24, 48], sofa: [10, 28], bar: [25, 42], piano: [14, 40],
+};

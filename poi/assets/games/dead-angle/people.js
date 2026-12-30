@@ -33,6 +33,9 @@ const LOOKS = {
   tech: {
     shoulder: 7.6, torso: "#9fd3df", shade: "#4f8ba0", legs: "#3b4a5c", boots: "#1c222c", sleeve: "#aedde7", hem: 10.5, flare: 1.6, gun: "#7f8898",
   },
+  pell: {
+    skin: ["#e0ab88", "#a97355"], hair: "#6b4a30", shoulder: 7.4, torso: "#c79a3c", shade: "#8a6420", legs: "#4b4553", boots: "#2a211c", sleeve: "#d3a848", hem: 13, flare: 0.4,
+  },
 };
 
 const hull = (points) => {
@@ -55,7 +58,7 @@ const hull = (points) => {
 
 /**
  * Paints somebody with their feet at the middle of the ground.
- * @param who { kind, face, facing, stride, moving, aim, recoil, dash, fell, swayX, swayY, hurt, still }
+ * @param who { kind, face, facing, stride, moving, aim, recoil, dash, fell, swayX, swayY, clock, still, isSitting, isCalling }
  */
 export function paint(ctx, who) {
   const look = LOOKS[who.kind];
@@ -65,10 +68,11 @@ export function paint(ctx, who) {
   const isBig = who.kind === "enforcer";
 
   // Somebody hit goes down in three parts: the knee goes, they drop, and they sit and hold it.
-  const fell = who.fell ?? -1;
+  const isSitting = Boolean(who.isSitting);
+  const fell = isSitting ? 40 : who.fell ?? -1;
   const buckle = fell < 0 ? 0 : ease(clamp(fell / 7, 0, 1));
   const drop = fell < 0 ? 0 : ease(clamp((fell - 6) / 15, 0, 1));
-  const rock = fell > 22 && !who.still ? Math.sin((fell - 22) * 0.075) : 0;
+  const rock = fell > 22 && !who.still && !isSitting ? Math.sin((fell - 22) * 0.075) : 0;
   let f = who.facing;
   if (drop > 0) {
     // They end up turned enough for their face to be seen.
@@ -269,6 +273,15 @@ export function paint(ctx, who) {
         dot(...front(-4.7, chestZ - 3.8, 4.4), 1.4, "#f2cf63");
         line([front(-7, hipZ + 1), front(0, hipZ + 0.4, 5.6), front(7, hipZ + 1)], 1.8, "#0d0f16");
         dot(...front(0, hipZ + 0.4, 5.8), 1.2, "#d9c27a");
+      } else if (who.kind === "pell") {
+        ctx.fillStyle = "#efe9dc";
+        ctx.beginPath();
+        ctx.moveTo(...front(-3.4, chestZ + 1.6, 4));
+        ctx.lineTo(...front(0, chestZ - 8));
+        ctx.lineTo(...front(3.4, chestZ + 1.6, 4));
+        ctx.fill();
+        line([front(0, chestZ + 0.4), front(0.6, chestZ - 6.4)], 1.7, "#5b2a30");
+        for (const z of [chestZ - 9.4, chestZ - 12.4]) dot(...front(0, z), 0.8, "#5f4417");
       } else {
         line([front(0, chestZ - 1), front(0, hemZ)], 0.9, "#3f7688");
         line([front(-3, chestZ + 1.4), front(0, chestZ - 4), front(3, chestZ + 1.4)], 1.5, "#f3f8f7");
@@ -323,6 +336,7 @@ export function paint(ctx, who) {
       hand = mix3(hand, [side > 0 ? 1.8 : 0.2, out + lean - recoil, chestZ - 1.2 + recoil * 0.4], aim);
     }
     if (buckle) hand = mix3(hand, [kneeAt[0] + side * 2.6, kneeAt[1] + 1.4, kneeAt[2] - 0.6], clamp(buckle * 0.5 + drop, 0, 1));
+    if (who.isCalling && side < 0) hand = [-6.6, hipD + lean * 1.2 + 3, headZ - 2];
     const shoulder = [side * (s - 0.8), hipD + lean, chestZ - 1.2];
     const elbow = [
       (shoulder[0] + hand[0]) / 2 + side * (aim ? 1.2 : 2),
@@ -340,7 +354,14 @@ export function paint(ctx, who) {
       dot(...at(...arm.hand), 1.95, look.glove ?? skin);
     });
   }
-  if (fell < 5) {
+  if (who.isCalling) {
+    part(30, () => {
+      const [x, y] = at(...hands[1].hand);
+      line([[x - 0.4, y - 4.4], [x + 0.6, y + 3.6]], 4.2, "#0b0d14");
+      line([[x - 0.4, y - 4.4], [x + 0.6, y + 3.6]], 2.6, "#2f7fbd");
+    });
+  }
+  if (fell < 5 && who.kind !== "pell") {
     const [right, left] = hands;
     const rise = Math.max(aim, dash);
     let muzzle;
@@ -427,7 +448,7 @@ export function paint(ctx, who) {
       }
     }
     if (!isAway) {
-      const isHurt = fell >= 0;
+      const isHurt = fell >= 0 && !isSitting;
       for (const side of [1, -1]) {
         const eye = on(side * 0.44, -0.02, 0.98);
         if (eye.seen < 0.22) continue;
@@ -451,7 +472,7 @@ export function paint(ctx, who) {
       if (mouth.seen > 0.1) {
         if (isHurt) dot(mouth.x, mouth.y, 1.5, "#4a1518", fell < 26 ? 1.8 : 0.9);
         else line([[mouth.x - 1.3 * Math.max(0.4, fy), mouth.y], [mouth.x + 1.3 * Math.max(0.4, fy), mouth.y]], 0.8, isIda ? "#a8433f" : "#5c2c24");
-        const hasHair = !isIda && who.kind !== "tech" && who.face % 3 !== 1;
+        const hasHair = !isIda && who.kind !== "tech" && who.kind !== "pell" && who.face % 3 !== 1;
         if (hasHair && !isHurt) {
           const lip = on(0, -0.44, 1.05);
           line([[lip.x - 2.4 * Math.max(0.5, fy), lip.y + 0.5], [lip.x, lip.y - 0.2], [lip.x + 2.4 * Math.max(0.5, fy), lip.y + 0.5]], 1.5, hair);
@@ -492,6 +513,22 @@ export function paint(ctx, who) {
         line([[l.x, l.y], [m.x, m.y - 0.4], [e.x, e.y]], 4, "#0b0d14");
         line([[l.x, l.y], [m.x, m.y - 0.4], [e.x, e.y]], 2.7, "#ffc24a");
         line([[l.x, l.y - 0.7], [m.x, m.y - 1.1]], 0.8, "#fff0bf");
+      }
+    } else if (who.kind === "pell") {
+      // Four days of hair, and round glasses.
+      ctx.fillStyle = hair;
+      ctx.beginPath();
+      ctx.ellipse(hx, hy - 4.2, r + 0.4, 3.7, 0, 0, TAU);
+      ctx.fill();
+      for (const [x, y] of [[-4.4, -7], [-1, -8.6], [2.4, -8.2], [5.2, -6]]) line([[hx + x * 0.7, hy - 5], [hx + x, hy + y]], 2, hair);
+      if (!isAway) for (const side of [1, -1]) {
+        const eye = on(side * 0.44, -0.02, 1.03);
+        if (eye.seen < 0.2) continue;
+        ctx.strokeStyle = "#2a211c";
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.ellipse(eye.x, eye.y, 2.2 * clamp(eye.seen * 1.2, 0.5, 1), 2.1, 0, 0, TAU);
+        ctx.stroke();
       }
     } else if (who.kind === "tech") {
       // Hair tied up, glasses and a headset.
@@ -539,7 +576,7 @@ export function paint(ctx, who) {
   parts.sort((a, b) => a.depth - b.depth);
   for (const one of parts) one.draw();
 
-  if (fell > 24 && !who.still) {
+  if (fell > 24 && !who.still && !isSitting) {
     // It hurts, a little at a time.
     const beat = (fell % 74) / 74;
     if (beat < 0.5) {

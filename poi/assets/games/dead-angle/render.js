@@ -1,5 +1,5 @@
 import { WORLD_H, WORLD_W } from "./levels.js";
-import { ABOVE, SHARP, SHEET_H, SHELF, TALL, THING, THINGS, THING_FOOT, paintFloor, paintSet } from "./paint.js";
+import { ABOVE, SHARP, SHEET_H, SHELF, SIZES, THING, THINGS, THING_FOOT, paintFloor, paintSet } from "./paint.js";
 import { CELL, CHEST, FOOT, paint } from "./people.js";
 import { FIRE_CD_MAX, castRay, isPointInCam } from "./sim.js";
 
@@ -249,7 +249,7 @@ void main() {
   bool isWall = vWorld.y < 20.0;
   vec2 ground = isWall ? vec2(vWorld.x, 28.0) : vWorld;
   vec4 seen = look(ground);
-  float up = isWall ? 1.0 - 0.5 * clamp((20.0 - vWorld.y) / 54.0, 0.0, 1.0) : 1.0;
+  float up = isWall ? 0.74 - 0.44 * clamp((20.0 - vWorld.y) / 54.0, 0.0, 1.0) : 1.0;
   float y = clamp(seen.r, 0.0, 1.0);
   float r = clamp(seen.g, 0.0, 1.0);
   float open = 1.0 - 0.86 * clamp(seen.a / max(seen.r + seen.g, 0.02), 0.0, 1.0);
@@ -269,13 +269,13 @@ void main() {
     glass = max(glass, step(abs(vWorld.x - pane.x), 26.5) * step(-31.0, vWorld.y) * step(vWorld.y, 0.0));
   }
   float edge = smoothstep(0.0, 90.0, min(min(vWorld.x - 20.0, 940.0 - vWorld.x), min(vWorld.y - 6.0, 520.0 - vWorld.y)));
-  vec3 col = inMoon(paint, 0.27 + 0.11 * edge) + vec3(0.004, 0.007, 0.016);
+  vec3 col = inMoon(paint * 0.9 + 0.045, 0.36 + 0.12 * edge);
   col += (paint * vec3(0.36, 0.54, 0.88) * 0.62 + vec3(0.08, 0.14, 0.24) * sheen * 0.55) * pool;
   if (glass > 0.0) col = paint * vec3(0.66, 0.8, 1.0);
 
   float glint = seen.b * sheen;
   vec3 yellowLit = inYellow(paint, (0.5 + 0.78 * y) * up * open) + vec3(0.4, 0.33, 0.13) * glint * open;
-  vec3 redLit = inRed(paint, (0.5 + 0.82 * r) * up * open) + vec3(0.34, 0.06, 0.05) * glint * open;
+  vec3 redLit = inRed(paint, (0.44 + 0.7 * r) * up * open) + vec3(0.34, 0.06, 0.05) * glint * open;
   // Rain keeps the wet floors moving a little.
   float ring = sheen > 0.5 ? sin(vWorld.x * 0.21 + sin(vWorld.y * 0.13 + uTime) * 2.0 + uTime * 0.9) * 0.035 * sheen : 0.0;
   yellowLit += ring * y;
@@ -336,7 +336,7 @@ out vec4 outColor;
 ${LIGHT}
 vec3 lit(vec3 paint, vec4 seen, float moon, float open) {
   vec3 col = inMoon(paint, moon);
-  col = mix(col, inRed(paint, (0.52 + 0.8 * seen.g) * open), smoothstep(0.015, 0.13, seen.g));
+  col = mix(col, inRed(paint, (0.46 + 0.7 * seen.g) * open), smoothstep(0.015, 0.13, seen.g));
   return mix(col, inYellow(paint, (0.52 + 0.76 * seen.r) * open), smoothstep(0.015, 0.13, seen.r));
 }
 void main() {
@@ -360,7 +360,10 @@ void main() {
       vec4 d = look(vec2(p.x, base + 4.0)) * exp(-(base - p.y) / 26.0);
       seen = max(max(a, b), max(c, d));
     }
-    vec3 col = lit(paint, seen, 0.42 + vKind.y, level * 0.94);
+    vec3 col = lit(paint, seen, 0.56 + vKind.y, level * 0.92);
+    // Lamps and signs on the fittings shine by themselves.
+    float vivid = max(paint.r, max(paint.g, paint.b)) - min(paint.r, min(paint.g, paint.b));
+    col = mix(col, paint, smoothstep(0.5, 0.62, vivid) * step(0.3, vKind.y) * 0.9);
     outColor = vec4(col * t.a, t.a);
     return;
   }
@@ -802,9 +805,7 @@ export function createRenderer(canvas) {
     for (let i = 4; i < walls.length; i += 1) {
       const [x, y, w, h] = walls[i];
       const kind = level.pieces?.[i - 4] ?? "wall";
-      const over = TALL[kind] + 6;
-      const tall = { hedge: 12, planter: 14, plinth: 8, desk: 18, ticker: 18, column: 60, lorry: 56, container: 36, racking: 34, server: 38, shelf: 40, kiosk: 44, bench: 14, console: 24, sofa: 10, bar: 25, piano: 14, crates: 28, wall: 34 }[kind];
-      const from = { column: 62, lorry: 22, container: 40, server: 42 }[kind] ?? over;
+      const [tall, from] = SIZES[kind];
       standing.push([y + h, () => {
         const [a, b, c, d] = [x - 9, y - from, x + w + 9, y + h + 3];
         sprite(a, b, c - a, d - b, [a / WORLD_W, (b + ABOVE) / SHEET_H, c / WORLD_W, (d + ABOVE) / SHEET_H], [x, y, w, h], [0, 0, 0, 0], [0, 0, tall, 1]);
