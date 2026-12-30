@@ -99,14 +99,15 @@ try {
   ({ sessionId } = await send("Target.attachToTarget", { targetId, flatten: true }));
   await send("Runtime.enable");
   await send("Page.enable");
-  await send("Page.navigate", { url: address });
+  const { errorText } = await send("Page.navigate", { url: address });
+  if (errorText) throw new Error(`${address}: ${errorText}`);
   const until = Date.now() + 60_000;
   let state;
   do {
     await new Promise((done) => { setTimeout(done, 50); });
-    state = await run(`document.querySelector("[data-game]")?.dataset.state`);
-  } while (!["still", "broken"].includes(state) && Date.now() < until);
-  if (state !== "still") throw new Error(`the game is ${state ?? "not there"}\n${said.join("\n")}`);
+    state = await run(`document.querySelector("[data-game]")?.dataset.state ?? (document.readyState === "complete" ? "not there" : "loading")`);
+  } while (!["still", "broken", "not there"].includes(state) && Date.now() < until);
+  if (state !== "still") throw new Error(`the game is ${state}\n${said.join("\n")}`);
 
   const box = await run(`(({ x, y, width, height }) => ({ x: x + scrollX, y: y + scrollY, width, height }))(document.querySelector("[data-stage]").getBoundingClientRect())`);
   const picture = async (scale) => {

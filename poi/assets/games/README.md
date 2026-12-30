@@ -6,7 +6,7 @@ A game is a directory here. Its name is its address: `going-up/` is at `/going-u
 |---|---|
 | `about.txt` | What the pages say of it, below. |
 | `main.js` | Exports `mount`. May import anything beside it, and `../shared/loop.js`. |
-| `picture.svg` | For the home page and the card. `viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice"`, and no text: words go over the lower half. |
+| `picture.svg` | For the home page and the card. `viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice"`, and no text: a card has words over the lower half, and the home page shows the middle, nearly square. |
 | `style.css` | Optional. Styles the stage and nothing outside it. |
 | `*.test.js` | Optional. `cargo test` runs them with Node. |
 
@@ -49,7 +49,7 @@ export const mount = ({ stage, seed, dice, input, sound, save, settings, asked, 
 
 ## One exact moment
 
-`/stub?seed=7&at=600` mounts that seed, takes 600 steps, draws once and stops, with no progress read or written. That holds only if the game moves by its steps: no `Math.random`, `Date`, `performance.now`, timers or CSS animations in anything that can be seen. Nobody presses anything on the way, so give a game a robot through `asked` to reach the interesting parts.
+`/stub?seed=7&at=600` mounts that seed, takes 600 steps, draws once and stops, with no progress read or written. That holds only if the game moves by its steps: no `Math.random`, `Date`, `performance.now`, timers or CSS animations in anything that can be seen. Nothing is pressed on the way and `input` stays silent, so to reach the interesting parts give the game a robot, turned on through `asked`, that acts from inside `step`.
 
 `mise run poi` serves the files as they are on disk: reload to see a change. A new file, or a change to `about.txt`, needs it started again. Then, for a picture and for the check that nothing flashes:
 
