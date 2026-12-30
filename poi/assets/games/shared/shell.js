@@ -195,6 +195,8 @@ const choose = (name) => {
 let hasSound = false, sure;
 const does = {
   play() {
+    // All of the stage, where the screen is too short to show it with what's above it.
+    root.querySelector(".screen").scrollIntoView({ block: "nearest" });
     if (state === "paused") go();
     // A browser doesn't ask again for a script that it failed to get.
     else if (state === "broken" && !module) location.reload();
