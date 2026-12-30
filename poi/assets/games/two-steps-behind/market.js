@@ -32,8 +32,8 @@ export const rooms = [
   },
   {
     name: "Hairpin", start: point(58, 144), linked: true,
-    pins: [pin(290, 144, 64), pin(290, 217, 296, 1)], walls: [box(14, 164, 283, 32)],
-    route: "R86 D24 L24 S15", quip: "Two men down. One cherry slightly off centre.",
+    pins: [pin(302, 132, 64), pin(290, 214, 296, 1)], walls: [box(14, 163, 271, 22)],
+    route: "R92 D23 L38 S15", quip: "Two men down. One cherry slightly off centre.",
   },
 
   {
@@ -86,9 +86,9 @@ export const rooms = [
 
   {
     name: "Left luggage", start: point(571, 222), tray: tray(410, 222, box(487, 182, 96, 80)),
-    pins: [pin(201, 211, 296), pin(201, 118, 65, 1)], linked: true,
-    walls: [box(180, 148, 115, 30)],
-    route: "L105 S15 L120 U35 R26 S15", quip: "A suitcase full of eels. Somebody will be back for it.",
+    pins: [pin(187, 201, 296), pin(205, 118, 65, 1)], linked: true,
+    walls: [box(192, 157, 103, 21)],
+    route: "L107 S15 L121 U33 R50 S15", quip: "A suitcase full of eels. Somebody will be back for it.",
   },
   {
     name: "The long way", teaches: true, start: point(58, 180), winch: point(190, 180), ...shutter(316, 148, 212),
@@ -116,9 +116,9 @@ export const rooms = [
   },
   {
     name: "Under seal", start: point(571, 228), bell: point(458, 228), linked: true,
-    pins: [pin(255, 215, 296), pin(255, 137, 65, 1)], walls: [box(247, 155, 379, 40)],
+    pins: [pin(229, 200, 296), pin(271, 139, 65, 1)], walls: [box(268, 170, 358, 22)],
     tickets: tickets([500, 115], [370, 115]),
-    route: "L120 U30 R29 S15 L95 U36 R156 S15", quip: "Nobody questions the man holding a knife and six paper plates.",
+    route: "L121 U31 R46 S15 L102 U36 R168 S15", quip: "Nobody questions the man holding a knife and six paper plates.",
   },
   {
     name: "Contraband", start: point(55, 103), ...ice(186, 103),
@@ -142,10 +142,10 @@ export const rooms = [
   },
   {
     name: "Surprise", start: point(52, 119), ...ice(245, 119), bell: point(210, 241),
-    pins: [pin(394, 236, 295), pin(395, 151, 64, 1)], linked: true,
-    walls: [box(271, 176, 135, 32), box(14, 164, 125, 45)],
-    fewest: "DR12 R22 DR68 R43 U41 L12 UL18 L22 S15",
-    route: "R91 S15 R52 D41 R71 U30 L28 S15", quip: "The guests were told to hide. Two picked the same cupboard.",
+    pins: [pin(424, 235, 295, 2), pin(425, 167, 64)], linked: true,
+    walls: [box(252, 171, 130, 26), box(14, 158, 125, 45)],
+    fewest: "DR4 R20 DR70 R42 U41 L17 UL11 L25 S15",
+    route: "R80 S15 R52 D42 R72 U29 L31 S15", quip: "The guests were told to hide. Two picked the same cupboard.",
   },
   {
     name: "No candles", start: point(571, 215), ...ice(395, 180), winch: point(440, 180), ...shutter(282, 140, 220),
@@ -155,10 +155,10 @@ export const rooms = [
   {
     name: "Many happy returns", start: point(58, 229), bell: point(160, 120),
     ...ice(213, 229), tray: tray(331, 120, box(107, 78, 124, 84)), linked: true,
-    pins: [pin(463, 134, 65), pin(464, 231, 295, 1)], walls: [box(250, 166, 217, 31)],
+    pins: [pin(481, 152, 65, 2), pin(483, 216, 295)], walls: [box(252, 169, 192, 20)],
     shutter: 306, exit: 242,
-    fewest: "UR41 R57 L29 D20 S15 DR19 D6 DR4 R80 UL53 S15 R218",
-    route: "R84 S15 R34 U36 R92 S15 R104 D34 L28 S15 R96 D41 R125",
+    fewest: "UR40 R56 L38 D22 S15 DR20 D3 DR9 R84 UL54 S15 R209",
+    route: "R84 S15 R32 U37 R94 S15 R105 D34 L41 S15 R103 D37 R139",
     quip: "It’s his birthday. Nobody’s ever walked him home before.",
   },
 ];

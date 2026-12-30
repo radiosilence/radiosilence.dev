@@ -131,7 +131,7 @@ export const LEVELS = [
       { id: "j2", x: 760, y: 445, label: "South breaker" },
     ],
     phones: [
-      { id: "p1", x: 180, y: 155, range: 370 },
+      { id: "p1", x: 180, y: 155, range: 330 },
     ],
     props: [
       { id: "coffee3", kind: "espresso", x: 865, y: 80, r: 15 },

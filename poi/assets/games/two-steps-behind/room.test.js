@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { atDoor, begin, enemy, lit, near, onLine, open, step, wound } from "./room.js";
+import { atDoor, begin, doomed, enemy, lit, near, onLine, open, ready, step, wound } from "./room.js";
 import { rooms } from "./market.js";
 import { join, kept, recall } from "./progress.js";
 import { pulls, replay, runs, targets } from "./runner.js";
@@ -27,7 +27,7 @@ test("the porter repeats turns exactly 90 steps behind", () => {
 });
 
 test("a return takes 15 steps along the actual corner and spends the line", () => {
-  const s = play(3, "R86 D24 L24");
+  const s = play(3, "R92 D23 L38");
   const trail = [s.porter, ...s.path];
   const before = s.time;
   for (let i = 1; i <= 15; i++) {
@@ -84,6 +84,24 @@ test("a short return can lift ice without a guard or a misleading warning", () =
   assert.equal(together.ice, null);
   assert.equal(together.pulled, 1);
   assert.equal(together.lost, "");
+});
+
+test("the line shows where the porter will come to harm, and when", () => {
+  for (const [index, room] of rooms.entries()) {
+    const s = begin(index), told = [];
+    for (const action of replay(runs[index].replaceAll("S15", "R0") + " R200")) {
+      step(s, action);
+      if (s.lost || s.won) break;
+      const first = doomed(s).indexOf(true);
+      if (first >= 0) told.push(s.time + 91 - s.path.length + first);
+    }
+    if (!/porter/.test(s.lost)) continue;
+    assert.ok(told.length > 40, `${room.name} gave ${told.length} steps of warning`);
+    assert.equal(told.at(-1), s.time, room.name);
+  }
+  assert.ok(!doomed(play(0, "R40")).includes(true));
+  assert.ok(doomed(play(0, "R80 D57")).includes(true));
+  assert.ok(!doomed(play(0, "R80 D57 S15 D20")).includes(true));
 });
 
 test("the outer edge of the leader can trip a guard ring", () => {
@@ -224,6 +242,7 @@ test("a guard's lamps go out before he moves, and nobody stands on another", () 
     guards.forEach((g, i) => {
       assert.ok(g.lamps >= 1 && g.lamps <= 3, room.name);
       assert.equal(lit(g), g.lamps);
+      assert.deepEqual([-1, 0, g.lamps * 4, g.lamps * 8, 90].map((age) => ready({ ...g, age })), [0, 0, 0.5, 1, 1]);
       for (let age = 0; age < 60; age++) assert.equal(lit({ ...g, age }) > 0, age < g.lamps * 8);
       assert.deepEqual(enemy({ ...g, age: g.lamps * 8 }), { x: g.x, y: g.from });
       for (const other of guards.slice(i + 1)) assert.ok(Math.hypot(g.x - other.x, g.from - other.from) > 40, room.name);

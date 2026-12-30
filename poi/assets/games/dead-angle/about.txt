@@ -9,6 +9,7 @@ control: Mouse and Left Click | Aim and fire, at a guard in yellow light or at a
 control: Shift, Space, or Right Click | Dash through beams and bullets
 control: E | Flip a breaker box, ring a payphone, or drink an espresso, which gives you your dash back
 control: Q | Hold to see the whole floor
+control: V | Keep the whole floor in view, or go back to the closer view
 control: R | Start the floor again
 control: Enter | Go on to the next floor
 calm: The view moves at once instead of gliding. Nothing shakes, freezes, flashes or shimmers, and power drops fade smoothly.
