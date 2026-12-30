@@ -1,6 +1,6 @@
 // The rules, with no page and no pictures: three nights, seven phones, and what comes of what Wren does.
 
-import { AFTER, ASKED, BOLTS, CALLS, HEARD, LAST, LOCK, LOOKS, MESSAGES, PEOPLE, PHONES, RADIO, STREETS, THINGS } from "./script.js";
+import { AFTER, ASKED, ASKED_AGAIN, BOLTS, CALLS, HEARD, LAST, LOCK, LOOKS, MESSAGES, PEOPLE, PHONES, RADIO, STREETS, THINGS } from "./script.js";
 import { listen, parse } from "./wire.js";
 
 export const WIDE = 480, VAN = 40;
@@ -22,11 +22,11 @@ const LINES = {
   ray1: { street: "approach", box: 6, when: "n1 box6" },
   sunny2: { street: "cutler", box: 2, when: "n2 box2 !robbed" },
   asha2: { street: "cutler", box: 2, when: "n2 box2 robbed" },
-  len2: { street: "cutler", box: 1, when: "n2 box1 !lenVera" },
+  len2: { street: "cutler", box: 1, when: "n2 box1 !lenVera !lenCaller" },
   ward2: { street: "basin", box: 3, when: "!n1 !nellTold" },
   bo2: { street: "basin", box: 4, when: "n2 box4 !mended !noBo" },
   kettle2: { street: "approach", box: "vera", when: "n2 !veraUp" },
-  len3: { street: "cutler", box: 1, when: "n3 box1 !lenVera" },
+  len3: { street: "cutler", box: 1, when: "n3 box1 !lenVera !lenCaller" },
   bo3: { street: "basin", box: 4, when: "n3 box4 !mended !noBo" },
   vera3: { street: "approach", box: 6, when: "n3 box6 veraUp" },
   self3: { street: "approach", box: null, when: "n3 box7" },
@@ -46,7 +46,7 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
     ...fresh(), ...was,
     street: "cutler", x: 64, faces: 1, mode: "card",
     tonight: [], played: [], bolts: 0, turning: 0, held: false, fight: 0, drives: 0, putBack: 0, looked: 0,
-    say: [], then: null, menu: [], wire: null, isLast: false, isOver: false, note: null, card: null, asked: 0, goal: null,
+    say: [], then: null, menu: [], wire: null, isLast: false, isOver: false, note: null, card: null, carries: null, ringing: null, show: null, asked: 0, goal: null,
   };
   const flags = new Set(s.flags);
 
@@ -55,6 +55,8 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
     if (/^n\d$/.test(name)) return s.night === Number(name[1]);
     if (/^box\d$/.test(name)) return !s.taken.includes(Number(name[3]));
     if (name === "fight") return s.fight > 0;
+    if (name === "company") return flags.has(name) || flags.has("lenCaller");
+    if (name === "isLast") return s.isLast;
     if (name === "oneLeft") return s.taken.length < 7;
     if (name === "helped") return !flags.has("robbed") || flags.has("veraUp");
     return flags.has(name);
@@ -76,17 +78,20 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
     s.mode = "say";
     hear(s.say[0]);
   };
-  const walk = () => { s.mode = "street"; s.goal = null; s.held = true; };
+  const walk = () => { s.mode = "street"; s.goal = null; s.held = true; s.show = null; };
+  /** It rings until she answers it or walks off. */
+  const ring = (block) => { s.ringing = block; s.held = true; hear({ who: "", kind: "told", text: "It's ringing." }); };
   const open = (mode, menu) => { s.mode = mode; s.menu = menu; };
 
   /** Who is near enough to a phone to pick it up. */
   const picks = (to) => {
     if (to === "spot") return !flags.has("spotEmpty");
     if (to === "apex") return true;
+    if (to === "x") return flags.has("again");
     if (to === "vera") return (s.night === 1 || flags.has("veraUp"));
     if (s.taken.includes(Number(to))) return false;
     return {
-      1: !flags.has("lenVera"),
+      1: !flags.has("lenVera") && !flags.has("lenCaller"),
       2: s.night < 3 && !flags.has("robbed") && !s.fight,
       3: !flags.has("nellTold"),
       4: !flags.has("mended"),
@@ -100,6 +105,7 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
     { id: "spot", key: "8", label: PEOPLE.spot.name, note: "launderette, Cutler Row" },
     { id: "apex", key: "9", label: PEOPLE.apex.name, note: "cabs, Cutler Row", isOff: but === "apex" },
     { id: "vera", key: "0", label: PEOPLE.vera.name, note: "a flat, Hospital Approach", isOff: but === "vera" },
+    { id: "x", key: "X", label: PEOPLE.x.name, note: flags.has("again") ? "It was always there" : "dead", isOff: !flags.has("again") },
     { id: "back", key: "Q", label: "Nobody", note: "" },
   ];
   const know = (id) => { if (!s.known.includes(id)) s.known.push(id); };
@@ -116,10 +122,10 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
     s.mode = "card";
   };
   const arrive = (street) => {
-    Object.assign(s, { street, x: VAN + 24, faces: 1, bolts: 0, turning: 0 });
+    Object.assign(s, { street, x: VAN + 24, faces: 1, bolts: 0, turning: 0, carries: null });
     walk();
     if (street !== "basin" || s.night !== 1 || flags.has("lockDone")) return;
-    if (flags.has("warned")) { flags.add("lockDone"); tell(LOCK.warned, walk); return; }
+    for (const how of ["warned", "recorded"]) if (flags.has(how)) { flags.add("lockDone"); tell(LOCK[how], walk); s.show = how; return; }
     s.fight = FIGHT;
     tell(LOCK.start, walk);
   };
@@ -128,11 +134,12 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
     flags.add("lockDone").add(how);
     if (how === "rung4") flags.add("kitLip");
     tell(LOCK[how], walk);
+    s.show = how;
   };
   const drive = (street) => {
     const talk = RADIO.drive[(s.night - 1) * 2 + s.drives];
     s.drives += 1;
-    if (talk && s.drives <= 2) tell(talk.join("\n"), () => arrive(street)); else arrive(street);
+    if (talk && s.drives <= 2) { tell(talk.join("\n"), () => arrive(street)); s.show = "drive"; } else arrive(street);
   };
   const home = () => {
     if (s.night === 1 && !flags.has("lockDone")) flags.add("lockDone").add("robbed");
@@ -149,7 +156,7 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
     s.last = last;
     s.lastly = first(LAST[last]);
     s.lastDone = false;
-    Object.assign(s, { street: PHONES[last].street, x: Math.max(24, PHONES[last].x - 90), faces: 1, bolts: 0, turning: 0 });
+    Object.assign(s, { street: PHONES[last].street, x: Math.max(28, PHONES[last].x - 90), faces: 1, bolts: 0, turning: 0, carries: null });
     walk();
   };
   const finish = () => {
@@ -161,9 +168,9 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
       s.mode = "card";
       s.then = again;
     };
-    keep(null);
+    keep({ ...fresh(), flags: ["again"] });
   };
-  const again = () => { Object.assign(s, fresh(), { isOver: false, putBack: 0 }); flags.clear(); sheet(); };
+  const again = () => { Object.assign(s, fresh(), { isOver: false, putBack: 0 }); flags.clear(); flags.add("again"); sheet(); };
 
   /* The cabinet and the wires. */
 
@@ -201,9 +208,9 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
       if (!isOdd && wire.now - wire.guest.from > 240) { wire.cut(); note(to === "vera" ? "Engaged." : "It rings and rings."); return; }
       if (!isOdd) return;
     }
-    const caught = wire.guestCaught(), all = caught.a + caught.b;
+    const caught = wire.guestCaught(), all = caught.a + caught.b + caught.c;
     if (!all && !wire.isOver) return;
-    const fits = HEARD.filter((rule) => rule.call === wire.id && rule.to === to && !(rule.unless && has(rule.unless)));
+    const fits = HEARD.filter((rule) => rule.call === wire.id && rule.to === to && !(rule.unless && has(rule.unless)) && (!rule.needs || has(rule.needs)));
     const rule = fits.find((one) => one.if(caught));
     if (rule) {
       know(to);
@@ -219,7 +226,7 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
     const { bored, who } = PEOPLE[to];
     know(to);
     wire.cut();
-    tell(`\n${who}: ${bored[s.night % bored.length]}`, () => { s.mode = "wire"; });
+    tell(who ? `\n${who}: ${bored[s.night % bored.length]}` : bored[s.night % bored.length], () => { s.mode = "wire"; });
   };
   const ringUp = (to) => {
     if (s.wire) { s.wire.ring(to); s.mode = "wire"; return; }
@@ -231,7 +238,7 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
     }
     if (!picks(to)) { note(to === "vera" ? "Engaged." : "It rings and rings."); cabinet(); return; }
     know(to);
-    tell(`${PEOPLE[to].who}: ${PEOPLE[to].idle[s.night - 1]}`, cabinet);
+    tell(PEOPLE[to].who ? `${PEOPLE[to].who}: ${PEOPLE[to].idle[s.night - 1]}` : PEOPLE[to].idle[s.night - 1], cabinet);
   };
 
   /* On the pavement. */
@@ -263,10 +270,12 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
     s.tonight.push(id);
     s.bolts = 0;
     if (s.isLast) { finish(); return; }
+    s.carries = id;
     if (s.fight && id === 3) { settle("grinder"); return; }
     note(`${LEFT[left()]} left.`);
   };
   const unscrew = (id, isHeld) => {
+    if (s.ringing) { if (isHeld && !s.held) { const block = s.ringing; s.ringing = null; tell(block, walk); } return; }
     if (s.tonight.length === 2 && !s.isLast) { if (isHeld && !s.held) note("Two's two. There's no room in the van."); return; }
     if (s.isLast && s.lastly.queue) {
       if (isHeld && !s.held && !s.lastDone) { s.lastDone = true; tell(s.lastly.queue, walk); }
@@ -282,11 +291,11 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
     if (s.isLast) {
       if (s.lastDone) return;
       s.lastDone = true;
-      if (s.lastly.rings) tell(s.lastly.rings, walk);
+      if (s.lastly.rings) ring(s.lastly.rings);
       else if (s.lastly.after) tell(s.lastly.after, walk);
     } else if (s.asked < s.night) {
       s.asked = s.night;
-      tell(ASKED[s.night], walk);
+      ring((flags.has("again") ? ASKED_AGAIN : ASKED)[s.night]);
     }
   };
   const vanMenu = () => {
@@ -310,8 +319,10 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
     if (to) { s.faces = to; s.x = Math.max(28, Math.min(WIDE - 20, s.x + to * PACE)); }
     s.isWalking = Boolean(to);
     const spot = near();
+    if (spot?.kind === "van") s.carries = null;
     if (s.bolts && (spot?.kind !== "phone" || spot.id !== s.at)) {
       s.bolts = 0; s.turning = 0; s.putBack += 1;
+      if (s.ringing) { s.ringing = null; if (s.isLast) s.lastDone = false; else s.asked = s.night - 1; }
       note("You put the bolts back.");
     }
     s.at = spot?.kind === "phone" ? spot.id : null;
@@ -364,9 +375,12 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
         const { wire } = s;
         // What was said stays on the paper until it has been read.
         if (wire.isOver) { react(); if (s.mode === "wire" && (pressed.use || pressed.cut || pressed.off)) hangUp(); return; }
-        if (pressed.up) wire.move("a");
-        if (pressed.down) wire.move("b");
+        const all = wire.call.hasThird ? ["a", "b", "c"] : ["a", "b"], on = all.indexOf(wire.want);
+        if (controls.wire !== undefined) wire.move(controls.wire);
+        else if (pressed.up) wire.move(all[Math.max(0, on - 1)]);
+        else if (pressed.down) wire.move(on < 0 ? "b" : all[Math.min(all.length - 1, on + 1)]);
         if (pressed.off) wire.move(null);
+        if (controls.plug && !wire.guest && numbers(LINES[wire.id].box).some(({ id, isOff }) => id === controls.plug && !isOff)) { ringUp(controls.plug); return; }
         if (pressed.ring && !wire.guest) { open("ring", numbers(LINES[wire.id].box)); return; }
         if (pressed.cut) { if (wire.guest) wire.cut(); else { hangUp(); return; } }
         wire.step();

@@ -88,7 +88,7 @@ test("whichever six she takes there is a way home, and something at the last one
 });
 
 test("everybody can be helped by somebody who has listened, whichever phones went first", () => {
-  const works = (call, flags, taken) => HEARD.some((rule) => rule.call === call && rule.set && !flags.includes(rule.unless)
+  const works = (call, flags, taken) => HEARD.some((rule) => rule.call === call && rule.set && rule.to !== "x" && !flags.includes(rule.unless)
     && (Number.isNaN(Number(rule.to)) || !taken.includes(Number(rule.to))));
   for (let a = 1; a <= 7; a += 1) for (let b = a + 1; b <= 7; b += 1) {
     // Only somebody who left the driver to it and then took both of the nearest phones has made it impossible, or nearly.
@@ -109,7 +109,7 @@ test("everything that can come of ringing somebody in can be brought about by so
         if (game.s.mode === "ring") { game.step({ pick: rule.to }); continue; }
         if (!game.s.wire.guest && step === after) { game.step({ pressed: { ring: true } }); continue; }
         const { wire } = game.s, want = ear(wire);
-        game.step({ pressed: want === undefined || want === wire.want ? {} : want === null ? { off: true } : want === "a" ? { up: true } : { down: true } });
+        game.step(want === undefined ? {} : { wire: want });
       }
       if (game.s.mode === "say" && game.s.say[0].text === first) return true;
     }
@@ -118,7 +118,7 @@ test("everything that can come of ringing somebody in can be brought about by so
   const missed = [];
   for (const rule of HEARD) {
     const night = Number(rule.call.at(-1)), hasTwin = HEARD.some((one) => one.unless && one !== rule && one.call === rule.call && one.to === rule.to);
-    const was = { night, taken: rule.call === "ward2" ? [3] : [], flags: hasTwin ? ["robbed"] : night === 1 ? [] : ["veraUp"].filter(() => rule.to === "vera"), known: [] };
+    const was = { night, taken: rule.call === "ward2" ? [3] : [], flags: [...(hasTwin ? ["robbed"] : []), ...(rule.to === "vera" && night > 1 ? ["veraUp"] : []), ...(rule.to === "x" || rule.needs ? ["again"] : [])], known: [] };
     if (!brings(rule, was)) missed.push(`${rule.call} to ${rule.to}: ${lines(typeof rule.says === "string" ? rule.says : rule.says.kit ?? rule.says[rule.call])[0].text}`);
     if (rule.says.empty && !brings(rule, { ...was, flags: ["mended"] }, true)) missed.push(`${rule.call} to ${rule.to}, with nobody there`);
   }
@@ -143,7 +143,7 @@ test("the same call to the same person hurts, does nothing or helps, by what she
     game.s.wire.ring("spot");
     for (let step = 0; step < 6000 && game.s.mode === "wire"; step += 1) {
       const want = ear(game.s.wire);
-      game.step({ pressed: want === undefined || want === game.s.wire.want ? {} : want === null ? { off: true } : { [want === "a" ? "up" : "down"]: true } });
+      game.step(want === undefined ? {} : { wire: want });
     }
     return ["mended", "noBo"].find(game.has);
   };

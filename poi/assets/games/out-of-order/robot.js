@@ -28,7 +28,7 @@ export const EARS = {
 };
 
 /** Presses for a wire until the clip has been told to go there. */
-const reach = (wire, want) => (want === undefined || want === wire.want ? {} : want === null ? { off: true } : want === "a" ? { up: true } : { down: true });
+const reach = (wire, want) => (want === undefined || want === wire.want ? {} : { wire: want });
 
 /** Goes about at random, taking whatever two phones it comes to, and tries every kind of thing. `dice` is its whim. */
 export const wanderer = ({ dice, ear = EARS.ahead(), rings = 0.5, takes = 0.4 }) => {
@@ -49,7 +49,7 @@ export const wanderer = ({ dice, ear = EARS.ahead(), rings = 0.5, takes = 0.4 })
       if (s.wire.isOver) { wait = 2; return { pressed: { use: true } }; }
       if (call !== s.wire) { call = s.wire; until = dice() < rings ? 60 + dice.below(900) : Infinity; }
       if (!s.wire.guest && s.wire.now > until) { until = s.wire.now + 500; return { pressed: { ring: true } }; }
-      return { pressed: reach(s.wire, ear(s.wire)) };
+      return reach(s.wire, ear(s.wire));
     }
     if (goal === null) {
       const all = game.spots().filter(({ kind }) => !["bolts", "thing"].includes(kind) || dice() < 0.2);

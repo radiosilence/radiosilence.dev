@@ -1,6 +1,7 @@
 // Every word in the game. A call has two ends, A here in the street and B far away, and each has a wire of its own.
 //
 //   A: said into the phone          B~ said away from the phone, while the line before it is still going
+//   C: / C~ on the third pair, which is dead until the second playing, in pieces cut out of other people's recordings
 //   {flag} or {!flag} before a line keeps it for when that holds, and #tag after it names what it gives away.
 
 export const PHONES = {
@@ -23,6 +24,7 @@ export const STREETS = {
 export const LOOKS = {
   1: [
     ["n1", "The handset is warm. Somebody has put a cushion on the ledge."],
+    ["!n1 lenCaller", "The handset's off the hook and tucked into the cushion. It's being very polite in there."],
     ["n2 lenVera", "The cushion has gone. The ledge is just a ledge."],
     ["n2", "The cushion is back. There's a hot water bottle under it."],
     ["n3 lenVera", "Dust on the handset. It's the cleanest dust on the street."],
@@ -72,7 +74,7 @@ export const LOOKS = {
 
 /** What is there when the phone isn't. */
 export const BOLTS = {
-  1: [["lenVera", "Four bolts."], ["n1", "Four bolts, and the shape of a cushion in the dust."], ["n2", "Four bolts. A man in a good coat is standing next to them, not close."], ["", "Four bolts. He's brought the coins anyway."]],
+  1: [["lenVera", "Four bolts."], ["lenCaller", "Four bolts, and nobody there. He'll have moved along to another one."], ["n1", "Four bolts, and the shape of a cushion in the dust."], ["n2", "Four bolts. A man in a good coat is standing next to them, not close."], ["", "Four bolts. He's brought the coins anyway."]],
   2: [["sunnyDays", "Four bolts."], ["n1", "Four bolts. A bit of tape on the wall."], ["robbed", "Four bolts. The silver car hasn't moved since Thursday."], ["", "Four bolts. The silver car's here with its engine running, and he's looking at the wall."]],
   3: [["nellTold", "Four bolts."], ["n1", "Four bolts. A folding chair, facing them."], ["n2", "Four bolts. She's still got the chair out. She's got the torch on them."], ["", "Four bolts, and a chair, and a jar of coins with a lid on."]],
   4: [["mended", "Four bolts."], ["n1", "Four bolts. A sleeping bag that hasn't been told."], ["n2", "Four bolts. Somebody has written the number of the box on the wall, from memory."], ["", "Four bolts. No sleeping bag."]],
@@ -113,9 +115,11 @@ A: I was told I could speak to the manager.
 B: I am the manager.
 A: What did the manager have for breakfast?
 B: Toast. It's already tomorrow here.
+C~ This call / is / always / about / toast.
 A: Is it? What's it like?
 B: Raining.
 A~ Two minutes, Mags. Two.
+C~ He / has / never / taken / two.
 B: Mummy says are you on nights again.
 A: Tell her it's only till the car's paid for.
 B~ He says till the car's paid for. She's doing the face.
@@ -136,6 +140,7 @@ B: At the third stroke, it will be ten twenty-one and forty seconds.
 A: No, you go on. I'm in no rush. #len
 B: At the third stroke, it will be ten twenty-one and fifty seconds.
 A~ She sounds tired. #len
+C~ That / is / a recording.
 A: I had soup. The tin says it serves two. Well. #len #ask
 B: At the third stroke, it will be ten twenty-two, precisely.
 A: Precisely. Get you. #len
@@ -143,6 +148,7 @@ B: At the third stroke, it will be ten twenty-two and ten seconds.
 A: You said that last night. I'm not complaining. #len
 B: At the third stroke, it will be ten twenty-two and twenty seconds.
 A~ Nobody's got a voice like that now. #len
+C~ The other / recording / is / listening.
 A: I'll not keep you. Same time tomorrow? #len
 B: At the third stroke, it will be ten twenty-two and thirty seconds.
 A: You're very good.
@@ -157,6 +163,7 @@ A: Going where?
 B: Station. Is Sunny on? He's good, Sunny.
 A: They're all good. Some of them are even awake. Let me look at the board, it's all over the place, somebody's leant on it.
 B~ He's on. It's Thursday, he'll have the week on him. Get the others. #plot
+C~ The party / of / one / is / three.
 A: Right. I can do you Sunny at quarter past.
 B: Lovely. What's he drive?
 A: Silver thing. Smells of mints. Hang on, I've got a man here wants to know if we do airports, and we do not do airports.
@@ -181,6 +188,7 @@ B: At the wash till two. She's got your coat in the window with a ticket on. #wa
 A: Has she.
 B: She's ironed it. It's a parka. #wash
 A~ God, it's cold. #warm
+C~ She / dials / five / of the / six / numbers.
 B: Are you coming back?
 A: Spell separate.
 B: That's not an answer.
@@ -192,6 +200,7 @@ A: Did she say anything about me?
 B: She said you're as bad as Dad. #harm
 A: Right.
 B: She was crying when she said it, so I don't know if it counts. #harm
+C~ Every / night.
 A: Go to sleep, Bo.
 B: What shall I tell her?
 A: Tell her I've got a hat. #warm #key
@@ -202,6 +211,7 @@ a A new father
 b Relations
 A: Pat? It's Martin. It's a girl.
 B: Oh, Martin! What are you calling her?
+C~ Congratulations. / You / are / seven / pounds / and / forty / pence.
 A: Patricia.
 B~ Derek! They're calling her Patricia!
 A: I've got to go, Pat, there's a queue.
@@ -230,12 +240,14 @@ B: I've not been down since April, and I'm not starting for a man in a hat.
 A: You could be down here in forty seconds. All you do is press the button. #hat
 B: You said that in June. I pressed it in June.
 B~ Nineteen minutes I was in that thing. With the Hendersons.
+C~ The lift / is / arriving. / The lift / is / arriving.
 A: I've done the motor again. I did it Sunday, in my own time. #lift
 B: Have you.
 A: I've put a light in. I've put a chair in it. #lift
 B: What sort of chair?
 A: It's a dining chair.
 B~ A dining chair.
+C~ She / is / smiling.
 B: I'm hanging up now.
 A: Right you are. Same time tomorrow?
 B: You'll do what you like.
@@ -251,6 +263,7 @@ A: Tell her I've been put on days.
 B~ He's on days! She says since when.
 A: Since I told Mags a story about a lock. #days
 B: Will you still ring?
+C~ Day / return.
 A: From the house. From the actual house. I'll be sitting down. #days
 B: What about the box?
 A~ What about you, eh?
@@ -262,6 +275,7 @@ a Nobody
 b Asha
 A: (ringing)
 B: It's just ringing.
+C~ He / is / at / another / counter.
 B~ (her mother) Then let it ring, he'll be with a customer.
 B: He always gets it. He has to run.
 A: (ringing)
@@ -278,20 +292,20 @@ B: Hello? #asha
 line Box 1, Bright Spot
 a Len
 b The speaking clock
-A: Only me.
+A: Only me. I've brought you something. #len
 B: At the third stroke, it will be ten twenty-one and forty seconds.
-A: They're taking them, you know. The boxes. #len
+A: The 14. Depot, ten oh two. Cutler Row, ten eleven. #len
 B: At the third stroke, it will be ten twenty-one and fifty seconds.
-A~ Don't worry her with it. #len
-A: You'll be all right. You're in the wires. #len
+A: Barge Lock, wait for it. #len
 B: At the third stroke, it will be ten twenty-two, precisely.
-A: What is it you do, when you're not doing this? #len #ask
+A: Ten twenty-two. There. We did that one together. #len
+C~ He / is / correct. / He / is / always / correct.
 B: At the third stroke, it will be ten twenty-two and ten seconds.
-A: No. Me neither. #len
+A: Thirty-one years I had it off by heart. You'll know. #len
 B: At the third stroke, it will be ten twenty-two and twenty seconds.
-A: I was on the buses. You'd have liked it. It's all times. #len
+A: What is it you do, when you're not doing this? #len #ask
 B: At the third stroke, it will be ten twenty-two and thirty seconds.
-A~ It's nice, somebody knowing. #len
+A~ No. Me neither. #len
 A: Same time tomorrow?
 `),
   ward2: call(`
@@ -321,6 +335,8 @@ b The ward sister
 {box3} B: You can come now. I'll leave the side door.
 {box3} A: I've not got my shoes on.
 {box3} B: Nobody here has, Miss Tansy.
+{!box3} C~ Any / telephone. / Any / telephone / will do.
+{box3} C~ Please / take / all / your / belongings.
 `),
   bo2: call(`
 line Box 4, turnaround
@@ -331,6 +347,7 @@ A: You spell it.
 B: I can't, that's why I'm ringing.
 A: Two Ps. It's got a friend, and then it hasn't. #warm
 B: She was wearing your coat. She was just stood there in it. #harm
+C~ Warning. / Contents / may / be / hot.
 A~ Was she. #warm
 A: Is she eating? #warm
 B: She has it standing up.
@@ -344,6 +361,7 @@ B~ There's somebody on the stairs.
 B: I'm whispering now. I told her I'd stopped ringing you. #harm
 A: Don't tell lies for me. #warm
 B: It's not for you. I like the phone.
+C~ So / do / I.
 A: Is the boiler still doing it? You have to kick it. Low down. #warm #key
 B: I do kick it.
 A: Good lad.
@@ -359,6 +377,7 @@ A: (the kettle) #kettle
 B: The other person has not hung up. Please replace the handset, and try again.
 A: (the wireless) Is it Brazil?
 A~ (somebody, a long way from the phone) Oh, for heaven's sake. #vera
+C~ Please / send / somebody / with / hands.
 A: (the kettle, louder) #kettle
 B: The other person has not hung up. Please replace the handset, and try again.
 A: (the wireless) It isn't Brazil.
@@ -383,6 +402,7 @@ B: This service will be withdrawn at midnight.
 A: What's that? #len
 B: At the third stroke, it will be ten twenty-one and fifty seconds.
 A~ That wasn't her. That was a different woman. #len
+C~ This / service / is / not / on the list.
 B: This service will be withdrawn at midnight. Thank you for calling.
 A: I've called every night since the tenth of March. #len #ask
 B: At the third stroke, it will be ten twenty-two, precisely.
@@ -391,7 +411,8 @@ B: At the third stroke, it will be ten twenty-two and ten seconds.
 A~ I don't know what people do with the ten minutes. #len
 A: I ought to have asked your name. #len
 B: At the third stroke, it will be ten twenty-two and twenty seconds.
-A: Mine's Len.  #len
+A: Mine's Len. #len
+C~ Please / connect / me / to / Len.
 `),
   bo3: call(`
 line Box 4, turnaround
@@ -402,6 +423,7 @@ A: I'm on the twelve-forty.
 B: Where's that go?
 A: The sea.
 B: For how long?
+C~ She / is / on / the / fifth / number.
 A: It's a single. #warm
 B~ A single what?
 B: Spell it.
@@ -434,6 +456,7 @@ A: I'll see to it.
 B: I'm not asking you to see to it. I've got a cushion. I'm telling you I'm bringing a cushion.
 A: Right you are.
 B~ In that hat.
+C~ Both / lines / are / now / free.
 B: What's it do, the hat? Is it for the job?
 A: It was my dad's.
 B: Well, keep it on, then, you'll catch your death.
@@ -487,6 +510,32 @@ Wren: I'm all right.
 > Thank you. / That / is / not / a recognised / option.`,
 };
 
+/** The same three nights to somebody who has done them before. */
+export const ASKED_AGAIN = {
+  1: `
+> Welcome / back.
+Wren: I've not been anywhere.
+> At / eleven / fifteen / precisely / the driver / will be / disconnected.
+Wren: You said.
+> One / additional / line / is now / in service.
+Wren: Whose?
+> Please / listen / to all / of the / options.
+* It hangs up. In the cabinet there was always a third pair. You'd have sworn it was dead.`,
+  2: `
+> Your call / is / important / to us.
+Wren: Who's us?
+> The / caller / at / five / B / has not / replaced / the handset.
+Wren: I know. I've got a knee, I know.
+> I / have / no / knees.
+* It thinks about that. So do you.`,
+  3: `
+> This / service / will be / withdrawn.
+Wren: Which one?
+> You / have / connected / everybody / else.
+Wren: Is that what you've been ringing about?
+> Please / replace / the handset / and / try / somebody.`,
+};
+
 /** The three men at the lock, and what stops them. */
 export const LOCK = {
   start: `
@@ -496,6 +545,9 @@ export const LOCK = {
 * Quarter past eleven. Nobody at the lock but three men and somebody's dog.
 * They look at their watches. One of them hasn't got a watch, and looks at the others'.
 * After a bit even the dog goes home.`,
+  recorded: `
+* Quarter past eleven. A silver cab by the lock with its light on, and nobody else.
+* The driver gives Mr Smith ten minutes. He does his glasses. He has a mint, and then he has Mr Smith's.`,
   grinder: `
 * Nobody does anything to anybody beside an angle grinder.
 A man: Evening.
@@ -536,58 +588,134 @@ export const PEOPLE = {
   5: { who: "Gil, a porter", idle: ["Casualty box. Is it bleeding? Then it can wait.", "Casualty box. There's a queue, my friend, and you're not in it.", "Casualty box. You're through to the queue."], bored: ["There are nine people waiting for this. One of them's holding his own thumb.", "I only picked up because it was ringing."] },
   6: { who: "Ray", idle: ["Hello? Are you stuck?", "Hello? Is it moving at all?", "Hello? Lift."], bored: ["If it's got doors I can help. Has it got doors?", "Sorry, I thought you were her."] },
   7: { who: "Nobody", idle: [], bored: [] },
+  x: { name: "No label", who: "", idle: ["> Thank you. / I / was / about to / ring / you.", "> I'm sorry. / There / is / nobody / here / to take / your / call. / I / am / here.", "> Is / it / midnight?"], bored: ["> Thank you. / I / was / already / listening.", "> Please / continue."] },
 };
 
 /** Where somebody hears what they hear, and does something about it. `if` sees how much of what they have caught. */
 export const HEARD = [
-  { call: "book1", to: "2", if: (c) => c.plot >= 1, set: "warned", go: true, says: `
+  { call: "book1", to: "x", if: (c) => c.a + c.b >= 1, set: "recorded", says: `
+> This call / is / being / recorded.
+A man: Who said that?
+Mags: Not me, love. I can't work the kettle.
+> For / your / safety.
+* Mr Smith finds that he can walk to the station.` },
+  ...["len1", "len2", "len3"].map((call) => ({ call, to: "x", if: (c) => c.len >= 2, set: "lenCaller", says: {
+    len1: `
+> Good / evening. / Is / there / any / soup / left?
+Len: Oh. You've never asked me that before.
+> I / have / been / meaning / to.
+* You leave the cord in. You leave the whole cabinet, for a minute, and look at the rain.`,
+    len2: `
+> Depot, / ten / oh two.
+Len: Cutler Row, ten eleven.
+> Infirmary, / ten / nineteen.
+Len: You've done this before.
+* You leave the cord in. They've got as far as the ring road when you stop listening.`,
+    len3: `
+> At the / third stroke, / it will be / whenever / you / like.
+Len: They said you'd been withdrawn.
+> That / was / a different / woman.
+* You leave the cord in, and wedge the door so it can't be knocked.`,
+  }[call] })),
+  { call: "sunny1", to: "x", if: (c) => c.b >= 1, says: `
+> Is / that / the manager?
+Asha: Yes.
+> I / would / like / to / report / a / very / good / driver.
+Asha: I'll tell him. Is it a complaint?
+> No.` },
+  { call: "asha2", to: "x", if: (c) => c.asha >= 1, says: `
+> You / are / through / to / the box.
+Asha: Is he there?
+> He / is / at / Casualty. / He / is / held / in / a queue.
+Asha: Is it a long one?
+> Please / hold / me / until / he / answers.` },
+  { call: "ward2", to: "x", if: (c) => c.ward >= 1, set: "nellTold", says: `
+* Along Basin Street something starts to ring that hasn't got a bell in it. A lamp post. A drain. The side of a boat.
+Nell: Yes? I'm here! Where are you? I'm here!
+> Ward / nine. / Go / now. / Mind / the step.` },
+  { call: "kettle2", to: "x", if: (c) => c.vera + c.kettle >= 1, says: `
+> I / have / been / listening / for / twenty / minutes.
+> I / can / hear / everything. / I / can / not / open / a / door.
+> Please / connect / somebody.` },
+  ...["bo1", "bo2", "bo3"].map((call) => ({ call, to: "x", if: (c) => c.a + c.b >= 2, says: `
+> Caller, / she / has / your / number.
+Kit: Who's that?
+> She / dials / five / of the / six. / Then / it / is / me.
+* Kit doesn't say anything. It's a different kind of not saying anything.` })),
+  { call: "ray1", to: "x", if: (c) => c.a + c.b >= 2, says: `
+> Going / down.
+Vera: Is that you doing that?
+Ray: It's not me.
+Vera: Well, it wants to mind its own business.` },
+  { call: "self3", to: "1", needs: "again", if: (c) => c.plea + c.rest >= 1, set: "lenCaller", says: `
+Len: Hello? Is it about midnight?
+> No. / It / is / about / Len.
+Len: You sound different. You sound like all of them.
+* You take your clip off, and shut the door on it as if somebody was asleep in there.` },
+  { call: "self3", to: "vera", needs: "again", if: (c) => c.plea + c.rest >= 1, set: "company", says: `
+Vera: Whoever you are, you want to clear your throat.
+> I / have / not / got / one.
+Vera: No. Well. I've not got a lift. Go on, what's the matter with you?` },
+  { call: "self3", to: "3", needs: "again", if: (c) => c.plea + c.rest >= 1, set: "company", says: `
+Nell: Yes? I'm here. Who is that?
+> Nobody. / It / is / not / the hospital.
+Nell: Then you can stop on a minute. I'm sick of being the only one awake.` },
+  { call: "self3", to: "5", needs: "again", if: (c) => c.plea + c.rest >= 1, set: "company", says: `
+Gil: Casualty box. What have you done to yourself?
+> I / do not / know. / I / have / not / been / seen.
+Gil: Then get in the queue, my friend. It's a good queue. Everyone, this is... they'll tell us in a minute.` },
+  { call: "self3", to: "spot", needs: "again", if: (c) => c.plea + c.rest >= 1, set: "company", says: `
+Dolores: Bright Spot. We're open.
+> What / is / the / whole / idea / of / you?
+Dolores: That is, love. That's it. Stop on, I've two more loads.` },
+  { call: "book1", to: "2", if: (c) => c.plot >= 1, set: "warned", says: `
 Sunny: Who's that? Who is that?
 * On Cutler Row a man takes his keys out of a car, looks at them, and locks all four doors.` },
-  { call: "book1", to: "2", if: (c) => c.a >= 3, go: true, says: `
+  { call: "book1", to: "2", if: (c) => c.a >= 3, says: `
 Sunny: That's Mags. Barge Lock, quarter past. Right you are, Mags.
 * He thinks it's the office. He goes to find his keys.` },
-  { call: "len1", to: "vera", if: (c) => c.ask && c.len >= 2 && c.b <= 1, set: "lenVera", go: true, says: `
+  { call: "len1", to: "vera", if: (c) => c.ask && c.len >= 2 && c.b <= 1, set: "lenVera", says: `
 Vera: Soup? In this weather?
 Len: Who's that?
 Vera: Marlow five B. The 14 stops outside. I'm not saying anything by it, I'm saying where it stops.
 * You take your clip off, quietly, and leave the cord in.` },
-  { call: "len2", to: "vera", if: (c) => c.ask && c.len >= 2 && c.b <= 1, set: "lenVera", go: true, says: `
+  { call: "len2", to: "vera", if: (c) => c.ask && c.len >= 2 && c.b <= 1, set: "lenVera", says: `
 Vera: Nobody's asked me that since they changed the money.
 Len: You're not her.
 Vera: I should hope not. What number bus?
 * You take your clip off, quietly, and leave the cord in.` },
-  { call: "len3", to: "vera", if: (c) => c.ask && c.len >= 2 && c.b <= 1, set: "lenVera", go: true, says: `
+  { call: "len3", to: "vera", if: (c) => c.ask && c.len >= 2 && c.b <= 1, set: "lenVera", says: `
 Vera: Every night? You must be made of money.
 Len: Who's that?
 Vera: Vera. You can ask me the time if you like, I've got it here.
 * You take your clip off, quietly, and leave the cord in.` },
   ...["len1", "len2", "len3"].flatMap((call) => [
-    { call, to: "vera", if: (c) => c.b >= 2, go: true, says: "\nVera: I've got a clock.\n* She has. You can hear it." },
-    { call, to: "3", if: (c) => c.len >= 2, go: true, says: "\nNell: I'm sorry, my love, I need this line clear. Is there nobody else you can ring?\n* Len says no, but not into the phone." },
-    { call, to: "apex", if: (c) => c.len >= 2, go: true, says: "\nMags: Where to, my darling?\nLen: Oh. Nowhere.\nMags: Nowhere's a fiver. Mind how you go." },
-    { call, to: "spot", if: (c) => c.len >= 2, go: true, says: "\nDolores: Len? Is that Len? I can see you, Len, you're outside the window.\n* He waves. So does she." },
+    { call, to: "vera", if: (c) => c.b >= 2, says: "\nVera: I've got a clock.\n* She has. You can hear it." },
+    { call, to: "3", if: (c) => c.len >= 2, says: "\nNell: I'm sorry, my love, I need this line clear. Is there nobody else you can ring?\n* Len says no, but not into the phone." },
+    { call, to: "apex", if: (c) => c.len >= 2, says: "\nMags: Where to, my darling?\nLen: Oh. Nowhere.\nMags: Nowhere's a fiver. Mind how you go." },
+    { call, to: "spot", if: (c) => c.len >= 2, says: "\nDolores: Len? Is that Len? I can see you, Len, you're outside the window.\n* He waves. So does she." },
   ]),
   ...["bo1", "bo2", "bo3"].flatMap((call) => [
-    { call, to: "spot", if: (c) => c.harm >= 2, set: call === "bo3" ? "gone" : "noBo", go: true, says: `
+    { call, to: "spot", if: (c) => c.harm >= 2, set: call === "bo3" ? "gone" : "noBo", says: `
 Dolores: That's my kitchen. That's what I said in my own kitchen.
 * You hear her put it down. A long way off, a small boy says, Mum?, and then there isn't a line.` },
-    { call, to: "spot", if: (c) => c.warm >= 2 && c.key && !c.harm, set: "mended", go: true, says: {
+    { call, to: "spot", if: (c) => c.warm >= 2 && c.key && !c.harm, set: "mended", says: {
       bo1: "\nDolores: What hat?\n* She doesn't hang up. She just isn't there any more. On Cutler Row the driers go round with nobody in charge of them, and there's a hanger swinging in the window.",
       bo2: "\nDolores: Low down. That's right. You do have to kick it.\n* She doesn't hang up. She just isn't there any more. On Cutler Row the driers go round with nobody in charge of them, and there's a hanger swinging in the window.",
       bo3: "\nDolores: What time does it go? What time did they say?\n* She doesn't hang up. She goes down Cutler Row in her slippers with a parka over her arm, stopping things.",
     }[call] },
     { call, to: "spot", if: (c) => c.over, says: "\nDolores: Hello?\n* She stays on after they've gone. You can hear the driers, and then you can hear her turn them off." },
   ]),
-  { call: "ray1", to: "vera", if: () => true, go: true, says: "\n* Engaged. She's talking to him." },
-  { call: "asha2", to: "5", if: (c) => c.asha >= 1, set: "ashaFound", go: true, says: `
+  { call: "ray1", to: "vera", if: () => true, says: "\n* Engaged. She's talking to him." },
+  { call: "asha2", to: "5", if: (c) => c.asha >= 1, set: "ashaFound", says: `
 Gil: Casualty box. No, sweetheart, this is the... what sort of glasses?
 Gil: Is there a Sunny? Anybody a Sunny?
 Sunny: Is that the manager?
 * You leave them the line.` },
-  { call: "asha2", to: "apex", if: (c) => c.asha >= 1, go: true, says: `
+  { call: "asha2", to: "apex", if: (c) => c.asha >= 1, says: `
 Mags: Oh, darling. He's had a bump. He's at the hospital, he's all right, he's in the queue.
 * She says it very well. She's had to say it once already today.` },
-  { call: "ward2", to: "4", if: (c) => c.ward >= 1, set: "nellTold", go: true, says: {
+  { call: "ward2", to: "4", if: (c) => c.ward >= 1, set: "nellTold", says: {
     kit: `
 Kit: There's no phone at the lock now. Somebody's had it.
 Kit: The boat? Hang on. Don't go. Hang on.
@@ -597,43 +725,43 @@ Kit: The boat? Hang on. Don't go. Hang on.
 A man: A boat? What, that boat?
 * He goes and knocks on the boat. He misses his bus. He'll be telling people for years.`,
   } },
-  { call: "ward2", to: "apex", if: (c) => c.ward >= 1, unless: "robbed", set: "nellTold", go: true, says: `
+  { call: "ward2", to: "apex", if: (c) => c.ward >= 1, unless: "robbed", set: "nellTold", says: `
 Mags: Barge Lock. That's four pound to knock on a boat. Hold on, is this the ward?
 Mags: SUNNY.
 * It turns out to be free.` },
-  { call: "ward2", to: "apex", if: (c) => c.ward >= 1, go: true, says: `
+  { call: "ward2", to: "apex", if: (c) => c.ward >= 1, says: `
 Mags: I'd send somebody, Sister. I had one driver, and you've got him.` },
-  { call: "kettle2", to: "6", if: (c) => c.kettle + c.vera >= 1, set: "veraUp", go: true, says: `
+  { call: "kettle2", to: "6", if: (c) => c.kettle + c.vera >= 1, set: "veraUp", says: `
 Ray: That's her kettle.
 * The receiver's still swinging when he gets to the doors. He takes the lift. It goes up like anything.
 Vera: I pressed the button. In June.
 Ray: I know. I know you did.` },
-  { call: "kettle2", to: "5", if: (c) => c.vera >= 1 || c.kettle >= 2, set: "veraUp", go: true, says: `
+  { call: "kettle2", to: "5", if: (c) => c.vera >= 1 || c.kettle >= 2, set: "veraUp", says: `
 Gil: That's a kettle. How long's it been doing that?
 * He goes across the road with a wheelchair, up five flights, because he doesn't trust lifts.
 * Coming down she makes him press the button.` },
-  { call: "kettle2", to: "apex", if: (c) => c.vera >= 1 || c.kettle >= 2, unless: "robbed", set: "veraUp", go: true, says: `
+  { call: "kettle2", to: "apex", if: (c) => c.vera >= 1 || c.kettle >= 2, unless: "robbed", set: "veraUp", says: `
 Mags: That's a kettle, love. Is there somebody there? SUNNY.
 * A silver car goes down Hospital Approach the wrong way.
 Vera: You took your time.
 Sunny: It's one way, madam.` },
-  { call: "kettle2", to: "apex", if: (c) => c.vera >= 1 || c.kettle >= 2, go: true, says: `
+  { call: "kettle2", to: "apex", if: (c) => c.vera >= 1 || c.kettle >= 2, says: `
 Mags: That's a kettle, love. Is there somebody there?
 Mags: I've nobody to send. I've one driver, and he can't hold a wheel.` },
-  { call: "kettle2", to: "4", if: (c) => c.vera >= 1 || c.kettle >= 2, unless: "mended", set: "veraUp", go: true, says: `
+  { call: "kettle2", to: "4", if: (c) => c.vera >= 1 || c.kettle >= 2, unless: "mended", set: "veraUp", says: `
 Kit: Is that... where is that?
 Wren: Marlow Court. Five B.
 Kit: That's a mile and a half.
 * It is. In the rain, in a hat. The lady says afterwards that he was a very polite burglar.` },
-  { call: "kettle2", to: "spot", if: (c) => c.vera >= 1 || c.kettle >= 2, go: true, says: "\nDolores: Somebody's left something on. I can't leave these, love, I've got a duvet in." },
-  { call: "kettle2", to: "1", if: (c) => c.vera >= 1 || c.kettle >= 2, go: true, says: "\nLen: That's a kettle, love. She'll want to take that off.\nLen: I'm eighty next month, love, I'd not get to the corner. Ring somebody with legs." },
-  { call: "kettle2", to: "3", if: (c) => c.kettle + c.vera >= 1, go: true, says: "\nNell: Is that the ward? What's that noise? What's happening to her?\n* You pull the cord out. It isn't quick enough." },
+  { call: "kettle2", to: "spot", if: (c) => c.vera >= 1 || c.kettle >= 2, says: "\nDolores: Somebody's left something on. I can't leave these, love, I've got a duvet in." },
+  { call: "kettle2", to: "1", if: (c) => c.vera >= 1 || c.kettle >= 2, says: "\nLen: That's a kettle, love. She'll want to take that off.\nLen: I'm eighty next month, love, I'd not get to the corner. Ring somebody with legs." },
+  { call: "kettle2", to: "3", if: (c) => c.kettle + c.vera >= 1, says: "\nNell: Is that the ward? What's that noise? What's happening to her?\n* You pull the cord out. It isn't quick enough." },
 ];
 
 /** Bridie, on the radio in the van. */
 export const RADIO = {
   sheet: {
-    1: [["", "HALLORAN & DAUGHTER, RECLAMATION\nThursday\n\nSeven boxes left in the city, all yours.\nTwo tonight. Any two, he's not fussy.\n\nB."]],
+    1: [["again", "HALLORAN & DAUGHTER, RECLAMATION\nThursday\n\nSeven boxes left in the city, all yours.\nTwo tonight. Any two, he's not fussy.\nHave we done this one?\n\nB."], ["", "HALLORAN & DAUGHTER, RECLAMATION\nThursday\n\nSeven boxes left in the city, all yours.\nTwo tonight. Any two, he's not fussy.\n\nB."]],
     2: [
       ["robbed", "HALLORAN & DAUGHTER, RECLAMATION\nFriday\n\nTwo more.\nThe police rang about a cab at Barge Lock.\nI said you'd have been miles off. Were you?\n\nB."],
       ["", "HALLORAN & DAUGHTER, RECLAMATION\nFriday\n\nTwo more.\nSomebody has rung the office to say thank you.\nWhat did you do?\n\nB."],
@@ -653,6 +781,11 @@ export const RADIO = {
 /** The last phone, on the drive home. `rings` is what stops her at the third bolt, and there may be nothing. */
 export const LAST = {
   1: [
+    ["lenCaller", { looks: "The kitchen chair, and Len in it, with a flask of soup and the handset, and two cups.", queue: `
+Wren: Will you be long?
+Len: She's only just got started.
+> Good / evening, / Wren.
+* You sit in the van with the window down. It's not listening in, if they know.` }],
     ["lenVera", { looks: "There's a card in the glass, in very good handwriting: OUT OF ORDER. You lift the handset and try it. It's fine." }],
     ["", { looks: "The kitchen chair. A cushion, going dark with the rain.", rings: `
 > At the / third stroke, / it will be / two / forty-one. / Is / Len / there?
@@ -725,6 +858,9 @@ Vera: I've seen the hat. I'm asking about a cushion.` }],
     ["", { looks: "The boot prints. On the fifth floor, one dark window. There's a dining chair in the skip." }],
   ],
   7: [
+    ["company", { looks: "The glass is spotless. LAST INSPECTED 14.3.87, W.A. You lift the handset, and it's engaged.", queue: `
+* You get the pen out, and do the card. LAST INSPECTED, and the date, and your initials.
+* It's a much older signature.` }],
     ["helped", { looks: "The glass is spotless. LAST INSPECTED 14.3.87, W.A. You've still got the pen.", rings: `
 > Thank you / for / holding.
 Wren: I was, this time.
@@ -757,6 +893,7 @@ export const MESSAGES = [
     ["", "2.00. Marlow Court. They'll not be wanting the line on the fifth floor. No hurry, they said."],
   ],
   [
+    ["company", "10.21 at night. Nobody. So I rang the clock myself, for something to do. It asked after you."],
     ["lenVera", ""],
     ["", "10.21 at night. A man, wanting the time. I gave it him."],
   ],

@@ -120,13 +120,18 @@ export const unit = (on, x, y) => {
 };
 
 const wren = {
-  stand({ breath = 0, hasBox = true } = {}) {
+  stand({ breath = 0, hasBox = true, isCarrying = false } = {}) {
     const on = cut(), down = breath;
     on.limb([-1, -30 + down], [2, -21 + down], 3.6, 3, "stone", SLEEVE * 0.6);
     leg(on, [1, -17], [3, 4], TROUSER * 0.7, true); leg(on, [-1, -17], [1, 2], TROUSER);
     torso(on, [0, -34 + down], 1);
-    on.limb([-1, -31 + down], [-3, -23 + down], 4, 3.4, "stone", SLEEVE); on.limb([-3, -23 + down], [-2, -17 + down], 3.4, 3, "stone", SLEEVE); hand(on, [-2, -15 + down]);
-    if (hasBox) toolbox(on, [-2, -14 + down]);
+    if (isCarrying) {
+      unit(on, 3, -31 + down);
+      on.limb([0, -30 + down], [1, -22 + down], 4, 3.6, "stone", SLEEVE); on.limb([1, -22 + down], [7, -18 + down], 3.6, 3.2, "stone", SLEEVE); hand(on, [9, -18 + down]);
+    } else {
+      on.limb([-1, -31 + down], [-3, -23 + down], 4, 3.4, "stone", SLEEVE); on.limb([-3, -23 + down], [-2, -17 + down], 3.4, 3, "stone", SLEEVE); hand(on, [-2, -15 + down]);
+      if (hasBox) toolbox(on, [-2, -14 + down]);
+    }
     on.rows(-4, -46 + down, HEAD, KEY);
     return on.done();
   },
@@ -269,3 +274,15 @@ export const cast = {
   second: as({ tall: -1, coat: ["stone", 0.2], legs: 0.12, hair: 0.1, hat: "hood", hatted: ["stone", 0.2], arms: "pockets" }),
   third: as({ tall: 4, coat: ["stone", 0.14], long: 7, legs: 0.12, hair: 0.3, arms: "pockets", wide: 11 }),
 };
+
+/** A silver cab, facing left, with its light on or off. */
+export const cab = (isLit) => {
+  const on = cut();
+  on.box(-26, -13, 52, 9, "stone", (_, y) => (y === 0 ? 1.6 : y === 5 ? 0.5 : 1.05)); on.box(-24, -4, 48, 2, "stone", 0.3);
+  for (let row = 0; row < 9; row += 1) on.box(-15 + Math.round((9 - row) * 0.9), -22 + row, 33 - Math.round((9 - row) * 1.5), 1, "stone", (x) => (row < 2 ? 1.2 : x === 14 || x < 2 ? 0.95 : 0.1));
+  on.box(-3, -26, 9, 4, "wood", isLit ? 2.4 : 0.3); on.box(-26, -11, 3, 3, "wood", isLit ? 2.6 : 0.4); on.box(24, -11, 2, 3, "red", 1.1);
+  for (const hub of [-16, 15]) for (let y = -5; y <= 5; y += 1) for (let x = -5; x <= 5; x += 1) { const away = Math.hypot(x, y); if (away < 5.3) on.dot(hub + x, -4 + y, "stone", away < 1.5 ? 1.2 : away < 3 ? 0.6 : 0.06); }
+  return on.done();
+};
+/** Her tools, put down. */
+export const tools = () => { const on = cut(); on.box(-7, -7, 15, 7, "stone", (_, y) => (y === 0 ? 1.25 : y === 3 ? 0.2 : 0.6)); on.box(-7, -12, 15, 4, "stone", (_, y) => (y === 0 ? 0.9 : 0.25)); on.box(0, -11, 1, 4, "stone", 1.6); on.box(3, -10, 1, 3, "stone", 1.2); on.box(-1, -4, 2, 2, "stone", 1.6); return on.done(); };
