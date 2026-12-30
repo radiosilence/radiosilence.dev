@@ -1,8 +1,8 @@
-export const delay = 90;
-export const speed = 3;
-export const turn = 15;
+const delay = 90;
+const speed = 3;
+const turn = 15;
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const near = (p, box, margin = 0) =>
+export const near = (p, box, margin = 0) =>
   p.x >= box.x - margin && p.x <= box.x + box.w + margin &&
   p.y >= box.y - margin && p.y <= box.y + box.h + margin;
 const box = (x, y, w, h) => ({ x, y, w, h });
@@ -11,32 +11,32 @@ const tray = (x, y, pad) => ({ x, y, pad, home: { x, y } });
 
 export const rooms = [
   {
-    name: "The scales", start: { x: 58, y: 180 }, exit: 180,
-    pins: [pin(280, 180, 64)],
-    walls: [box(172, 52, 48, 88), box(172, 220, 48, 88)],
+    name: "The scales", start: { x: 58, y: 107 }, exit: 237,
+    pins: [pin(298, 179, 64)],
+    walls: [box(313, 52, 53, 138), box(160, 157, 75, 151)],
   },
   {
     name: "Thin ice", start: { x: 58, y: 234 }, exit: 115,
     ice: box(219, 186, 60, 95), grip: { x: 249, y: 234 },
     walls: [box(210, 52, 78, 134), box(210, 281, 78, 27), box(393, 156, 42, 152)],
-    pins: [pin(476, 115, 282)],
+    pins: [pin(320, 230, 66, 13)],
   },
   {
     name: "Counterweight", start: { x: 58, y: 127 }, exit: 235,
     tray: tray(308, 127, box(113, 90, 94, 74)),
     walls: [box(370, 52, 36, 137)],
-    pins: [pin(469, 235, 67)],
+    pins: [pin(323, 205, 67, 5)],
   },
   {
-    name: "Hairpin", start: { x: 58, y: 135 }, exit: 225,
-    pins: [pin(277, 135, 64), pin(277, 225, 296, 9)], linked: true,
-    walls: [box(14, 161, 298, 38)],
+    name: "Hairpin", start: { x: 58, y: 144 }, exit: 217,
+    pins: [pin(290, 144, 64), pin(290, 217, 296, 9)], linked: true,
+    walls: [box(14, 164, 283, 32)],
   },
   {
     name: "The freight lift", start: { x: 58, y: 235 }, exit: 120,
     ice: box(180, 190, 64, 94), grip: { x: 212, y: 235 },
     walls: [box(170, 52, 84, 138), box(170, 284, 84, 24), box(353, 155, 36, 50)],
-    pins: [pin(331, 235, 296), pin(415, 120, 64, 8)], linked: true,
+    pins: [pin(333, 226, 296), pin(390, 135, 64, 8)], linked: true, shutter: 300,
   },
 ];
 
@@ -74,6 +74,7 @@ const walk = (s, dx, dy) => {
   if (s.path.length > delay) s.porter = s.path.shift();
 };
 
+// Visit every recorded point so the return follows tight corners even at six times walking speed.
 const sweep = (s) => {
   const next = Math.floor(s.length * (s.sweep - 1) / turn);
   while (s.path.length > next) {
@@ -100,6 +101,7 @@ const sweep = (s) => {
   if (s.room.linked && s.pulled === 1) {
     s.lost = "One guard freed the other. Catch both on one return.";
   }
+  if (open(s) && !s.closes && s.room.shutter) s.closes = s.time + s.room.shutter;
   for (const g of s.guards) if (!g.gone) g.age = -1;
 };
 
@@ -107,6 +109,7 @@ export const step = (s, { dx = 0, dy = 0, pull = false }) => {
   if (s.won || s.lost) return;
   s.time += 1;
   if (pull && ready(s)) {
+    s.trace = [s.porter, ...s.path];
     s.length = s.path.length;
     s.sweep = turn;
     s.pulled = 0;
@@ -114,7 +117,8 @@ export const step = (s, { dx = 0, dy = 0, pull = false }) => {
     s.until = 0;
   }
   for (const g of s.guards) if (!g.gone && g.age >= 0) g.age += 1;
-  if (s.sweep) sweep(s);
+  if (s.closes && s.time >= s.closes) s.lost = "The lift left. Take a tighter turn to give him time.";
+  else if (s.sweep) sweep(s);
   else {
     walk(s, dx, dy);
     for (const g of s.guards) {
@@ -123,7 +127,7 @@ export const step = (s, { dx = 0, dy = 0, pull = false }) => {
       if (g.age < 0) continue;
       const foe = enemy(g);
       if (distance(s.player, foe) < 19) s.lost = "You were in the charge. Cross the ring and keep going.";
-      else if (distance(s.porter, foe) < 21) s.lost = "The guard caught the porter. Pull sooner.";
+      else if (distance(s.porter, foe) < 21) s.lost = "The porter hit the guard. Press Space before they meet.";
     }
     if (s.ice && near(s.porter, s.ice, 10)) s.lost = "The porter slipped. Pull the blue ring before he arrives.";
     if (open(s) && atDoor(s, s.player) && atDoor(s, s.porter)) s.won = true;

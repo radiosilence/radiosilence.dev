@@ -1,15 +1,15 @@
 // A direction and its duration in steps. Return uses the same control as a live press.
 export const runs = [
-  "R122 S15 R250",
-  "R82 S15 R92 U40 R96 S15 R240",
-  "R124 S15 R54 D36 R96 S15 R240",
-  "R81 E11 D14 W11 L25 S15 R40 D30 R240",
-  "R75 S15 R92 U38 R42 S15 U38 R240",
+  "R80 D57 S15 R24 D43 R240",
+  "R122 S15 R59 U40 R220",
+  "R88 D45 S15 R41 D36 R220",
+  "R86 D24 L24 S15 R46 D24 R220",
+  "R75 S15 R92 U34 R33 S15 R20 U39 R220",
 ];
 
 const direction = {
   R: { dx: 1 }, L: { dx: -1 }, U: { dy: -1 }, D: { dy: 1 },
-  E: { dx: 1, dy: 1 }, W: { dx: -1, dy: 1 }, S: { pull: true },
+  S: { pull: true },
 };
 
 export function* replay(plan) {

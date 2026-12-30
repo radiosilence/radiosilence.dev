@@ -1,4 +1,4 @@
-import { atDoor, begin, enemy, onLine, open, ready, rooms, step, turn } from "./room.js";
+import { atDoor, begin, enemy, near, onLine, open, ready, rooms, step } from "./room.js";
 import { replay, runs } from "./runner.js";
 
 const gold = "#ffcf52", white = "#f2f5f6", red = "#ff785f", blue = "#78d5ff", green = "#88e9b3";
@@ -10,18 +10,26 @@ function hint(s) {
   if (s.won) return s.index === rooms.length - 1 ? "Cake delivered. Enter to play again." : "Both through. Enter for the next room.";
   if (s.sweep) return "Returning";
   if (s.time < s.until) return s.notice;
-  if (s.ice) return onLine(s, s.room.grip) ? "Space now  •  Pull the ice out of his way." : "Cross the blue ring. Only the porter slips on ice.";
+  if (s.ice) {
+    if (!onLine(s, s.room.grip)) return "Cross the blue ring. Only the porter slips on ice.";
+    if (!ready(s)) return "Keep walking. Space pulls the ice back.";
+    if (s.room.linked) return "Space   Clear the ice before the porter steps on it.";
+    return s.guards[0].age < 0 ? "Space pulls the ice. Can you take the guard too?" : "Space   Pull before the porter slips.";
+  }
   if (s.tray) {
     const p = s.tray.pad;
     if (!onLine(s, s.tray)) return "Run through the trolley. Watch the gold square.";
-    return s.porter.x >= p.x && s.porter.x <= p.x + p.w && Math.abs(s.porter.y - 127) <= 37 ?
-      "Space now  •  Haul the trolley onto the pad." : "Keep moving until gold is on the pad.";
+    return near(s.porter, p) && ready(s) ?
+      "Space   Pull the trolley to the porter." : "Keep moving until gold is on the pad.";
   }
-  if (open(s)) return atDoor(s, s.player) ? "Wait for the porter." : "Take the porter through the green door.";
+  if (open(s)) {
+    if (atDoor(s, s.player)) return "Wait for the porter.";
+    return s.closes ? "Get him inside before the lift shuts." : "Take the porter through the green door.";
+  }
   const linked = s.guards.filter((g) => !g.gone && g.age >= 0 && onLine(s, enemy(g))).length;
-  if (linked === s.guards.length && ready(s)) return "Space now  •  Sweep back along the line.";
-  if (s.room.linked) return linked ? "One caught. Cross the other ring." : "Cross both red rings. Catch both on one return.";
-  return s.guards.some((g) => g.age >= 0) ? "Keep moving until the triangle lands." : "Cross the red ring. Keep walking.";
+  if (linked === s.guards.length && ready(s)) return "Space   Sweep back along the line.";
+  if (s.room.linked) return linked ? "Catch both on one return." : "Cross both red rings. Keep the turn tight.";
+  return s.guards.some((g) => g.age >= 0) ? "Keep moving until the triangle lands." : "Cross the red ring. Space when the guard lands.";
 }
 
 function draw(c, s, calm) {
@@ -59,7 +67,8 @@ function draw(c, s, calm) {
   const door = open(s);
   rect(562, s.room.exit - 35, 64, 70, door ? "#214c3c" : "#2f3b43");
   rect(620, s.room.exit - 35, 6, 70, door ? green : dim);
-  label(door ? "OUT" : "Shut", 590, s.room.exit, 15, door ? green : dim, "center");
+  const left = s.closes ? ((s.closes - s.time) / 60).toFixed(1) : "OUT";
+  label(door ? left : "Shut", 590, s.room.exit - 18, 14, door ? green : dim, "center");
   for (const wall of s.room.walls) rect(wall.x, wall.y, wall.w, wall.h, "#465560");
   if (s.ice) {
     const b = s.ice;
@@ -69,7 +78,7 @@ function draw(c, s, calm) {
   }
   if (s.tray) {
     const { x, y, pad } = s.tray;
-    rect(pad.x, pad.y, pad.w, pad.h, "#284a5b");
+    rect(pad.x, pad.y, pad.w, pad.h, near(s.porter, pad) ? "#705c26" : "#284a5b");
     label("Pad", pad.x + pad.w / 2, pad.y + 16, 14, blue, "center");
     rect(x - 17, y - 17, 34, 34, blue);
     rect(x - 13, y - 13, 26, 26, ink);
@@ -101,8 +110,8 @@ function draw(c, s, calm) {
   circle(calm && s.sweep ? s.porter : s.player, 10, white, true);
 
   if (s.lost || s.won) {
-    rect(14, 53, 246, 35, ink);
-    label(s.lost ? "R   Try again" : "Enter   Continue", 26, 71, 16, s.lost ? red : green);
+    rect(268, 7, 240, 36, ink);
+    label(s.lost ? "R   Try again" : "Enter   Continue", 385, 26, 17, s.lost ? red : green, "center");
   } else {
     rect(14, 312, 612, 3, "#344047");
     rect(14, 312, 612 * Math.min(1, s.path.length / 60), 3, ready(s) ? gold : dim);
@@ -141,12 +150,14 @@ export const mount = ({ stage, asked, input, settings, save, say }) => {
         const dx = input.held("right") - input.held("left");
         const dy = input.held("down") - input.held("up");
         const action = robot ? moves.next().value ?? {} : { dx, dy, pull: input.pressed("pull") };
-        if (action.pull && ready(s)) s.trace = [s.porter, ...s.path];
         if (s.time || action.dx || action.dy) step(s, action);
         if (s.won && !robot && !asked.has("level")) save.write(1, { level: (s.index + 1) % rooms.length + 1 });
       }
       const advice = hint(s);
-      if (last !== advice) say(last = advice);
+      if (last !== advice) {
+        say(advice);
+        last = advice;
+      }
     },
     draw() { draw(c, s, settings.calm); },
   };
