@@ -16,6 +16,9 @@
   </ul>
   <h2 class="group">Games</h2>
   <ul class="files">
+    {# External, so that a browser loads the page whole. #}
+    {% for game in games %}<li><a href="{{ game.path() }}" rel="external"><img src="{{ game.file("picture.svg") }}" alt=""><b>{{ game.title }}</b><span>{{ game.teaser }} {{ game.needs }}.</span></a></li>
+    {% endfor %}
     <li><a{{ Numbers::at().link() }}>{{ crate::art::scene("street", 21)|safe }}<b>Victim or perpetrator?</b><span>A number's come up. That's all you get. {{ crate::numbers::CASES.len() }} real cases from the show, by series.</span></a></li>
     <li><a{{ Trumps::at().link() }}><i class="fan">{{ crate::people::portrait("elias", "redwhite")|safe }}{{ crate::people::portrait("shaw", "yellow")|safe }}{{ crate::people::portrait("greer", "sam")|safe }}</i><b>Persons of interest: the card game</b><span>Forty cards, seven stats. Play Bear, Fusco, Elias, or somebody who can see your hand.</span></a></li>
     <li><a{{ Seconds::at().link() }}>{{ crate::art::scene("library", 11)|safe }}<b>Eleven seconds</b><span>The library's been found. Run it again until everybody walks out.</span></a></li>

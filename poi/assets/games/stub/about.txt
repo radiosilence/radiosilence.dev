@@ -1,0 +1,10 @@
+# The least that a game can be. The tests play it, and no page links to it.
+draft: yes
+title: Stub
+teaser: A square that you can move. There's nothing to win.
+about: The square goes where you send it, and leaves a mark wherever you tell it to.
+needs: Keyboard, mouse or touch
+control: Arrows or WASD | Move
+control: Space, or a press on the stage | Leave a mark
+calm: The square doesn't sway.
+ceiling: 2 KB

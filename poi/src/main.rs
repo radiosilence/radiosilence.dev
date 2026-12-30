@@ -6,6 +6,7 @@ mod art;
 mod assets;
 mod cards;
 mod files;
+mod games;
 mod numbers;
 mod pages;
 mod payphone;
@@ -37,7 +38,7 @@ use pages::Site;
 const ROBOTS: &str = include_str!("../content/robots.txt");
 
 fn app(site: Site) -> Router {
-    let index = plain::index(&site, ".txt");
+    let index = plain::index(&site, ".txt", &games::listed());
     let text = || [(header::CONTENT_TYPE, "text/plain; charset=utf-8")];
     let plain = plain::router(site.clone());
     let pages = Router::new()
@@ -61,7 +62,8 @@ fn app(site: Site) -> Router {
         .route("/healthz", get(|| async { "ok" }))
         .datastar()
         .nowhere(pages::lost)
-        .with_state(site)
+        .with_state(site.clone())
+        .merge(games::router(site))
         .merge(assets::router())
         .merge(cards::router());
     // Which of the two answers is settled before either looks at the address.

@@ -1,0 +1,43 @@
+{% extends "layout.html" %}
+{% block title %}{{ game.title }} | Person of Interest{% endblock %}
+{% block about %}{{ game.teaser }}{% endblock %}
+{% block shared %}{{ game.title }}{% endblock %}
+{% block said %}{{ game.teaser }}{% endblock %}
+{% block card %}{{ game.slug }}{% endblock %}
+{% block here %}{{ game.title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ crate::games::url("shared/shell.css") }}">
+    <script type="module" src="{{ crate::games::url("shared/shell.js") }}"></script>{% endblock %}
+{% block body %}{% endblock %}
+{% block main %}
+  <section class="game" data-game="{{ game.slug }}" data-main="{{ game.file("main.js") }}"{% if game.has_style %} data-style="{{ game.file("style.css") }}"{% endif %} data-state="ready">
+    <h1>{{ game.title }}</h1>
+    <div class="screen">
+      <div data-stage tabindex="0" role="group" aria-label="{{ game.title }}"></div>
+      <div class="plate" data-part="plate">
+        <p data-part="word">{{ game.teaser }}</p>
+        <button type="button" class="js-only" data-do="play" disabled>Play</button>
+        <noscript><p>It runs in the browser, and needs JavaScript.</p></noscript>
+      </div>
+    </div>
+    <div class="settings">
+      <button type="button" class="quiet js-only" data-do="pause" disabled>Pause</button>
+      <button type="button" class="quiet js-only" data-do="again" disabled>Start again</button>
+      <button type="button" class="quiet js-only" data-do="sound">Sound: off</button>
+      <button type="button" class="quiet js-only" data-do="half">Half speed: off</button>
+      <button type="button" class="quiet js-only" data-do="calm">Calm: off</button>
+      <button type="button" class="quiet js-only" data-do="full">Full screen</button>
+      <button type="button" class="quiet js-only" data-do="forget">Forget my progress</button>
+    </div>
+    <p class="heard" role="status" data-part="said"></p>
+    <p data-part="note"></p>
+    {% for paragraph in game.about %}<p>{{ paragraph }}</p>{% endfor %}
+    <h2>How to play</h2>
+    <dl class="keys">
+      {% for (key, does) in game.controls %}<dt>{{ key }}</dt><dd>{{ does }}</dd>{% endfor %}
+      <dt>Escape</dt><dd>Pause</dd>
+      <dt>When it's calm</dt><dd>{{ game.calm }}</dd>
+    </dl>
+    <p>{{ game.needs }}. {{ game.kilobytes() }} KB to download.</p>
+    <p>Your progress is kept in this browser and nowhere else.</p>
+  </section>
+{% endblock %}

@@ -21,7 +21,9 @@ Each push to main publishes an image on [nano-web](https://github.com/radiosilen
 
 [poi.radiosilence.dev](https://poi.radiosilence.dev) is a fan site for the television show: tests, games, and an interview that a language model takes with curl. It is a server, so it lives here in `poi/`, a Rust workspace of its own on [askamastar](https://askamastar.radiosilence.dev), and not in a repository on GitHub Pages.
 
-`mise run poi` serves it on http://127.0.0.1:3000, and `mise run poi:check` checks it. The questions, the results and what each answer counts towards are in `poi/content/*.quiz`, and the cases, the cards and the news are text files beside them. Everything a visitor does is in the address, so the server keeps nothing.
+`mise run poi` serves it on http://127.0.0.1:3000, and `mise run poi:check` checks it. The questions, the results and what each answer counts towards are in `poi/content/*.quiz`, and the cases, the cards and the news are text files beside them. Everything a visitor does in those is in the address, so the server keeps nothing.
+
+The games that move run in the browser, and keep their progress there. Each is a directory of `poi/assets/games/`, which is all that puts it on the site; [its README](poi/assets/games/README.md) is the contract for writing one. `mise run poi:look` draws one moment of a game to a file, and with `--flashes` checks that nothing in it flashes.
 
 A push to main that changes `poi/` publishes its image, and jaritanet deploys that, its updater following the image's `main` tag.
 

@@ -1,0 +1,120 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { clock, dice } from "./loop.js";
+import { input } from "./input.js";
+import { save } from "./save.js";
+
+test("a seed is a run of numbers, and another seed is another", () => {
+  const some = (seed) => { const roll = dice(seed); return Array.from({ length: 200 }, roll); };
+  assert.deepEqual(some(7), some(7));
+  assert.notDeepEqual(some(7), some(8));
+  assert.ok(some(0).every((number) => number >= 0 && number < 1));
+  const roll = dice(1);
+  assert.deepEqual([...new Set(Array.from({ length: 200 }, () => roll.below(4)))].sort(), [0, 1, 2, 3]);
+});
+
+test("a second is sixty steps on any screen, and thirty at half speed", () => {
+  for (const [rate, pace, steps] of [[60, 1, 60], [120, 1, 60], [144, 1, 60], [50, 1, 60], [60, 0.5, 30]]) {
+    const tick = clock();
+    let many = 0;
+    for (let frame = 0; frame < rate; frame += 1) many += tick(1000 / rate, pace).steps;
+    assert.ok(Math.abs(many - steps) <= 1, `${many} steps at ${rate} Hz`);
+  }
+});
+
+test("a screen that wavers has one step to a frame", () => {
+  const tick = clock();
+  const frames = [16.6, 16.7, 16.7, 16.9, 16.4, 16.6];
+  assert.deepEqual(frames.map((passed) => tick(passed).steps), [1, 1, 1, 1, 1, 1]);
+});
+
+test("a long gap isn't caught up with", () => {
+  assert.equal(clock()(60_000).steps, 6);
+});
+
+const stage = () => {
+  const is = new EventTarget();
+  is.style = {};
+  is.getBoundingClientRect = () => ({ left: 10, top: 20 });
+  const keys = input(is);
+  keys.game.bind({ left: ["ArrowLeft", "KeyA"], fire: ["Space", "Pointer"], duck: ["Pointer2"] });
+  keys.live(true);
+  const send = (kind, of) => {
+    const event = Object.assign(new Event(kind, { cancelable: true }), of);
+    is.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  return { keys, send, on: keys.game };
+};
+
+test("an action is held for as long as any of its keys is", () => {
+  const { send, on } = stage();
+  assert.ok(send("keydown", { code: "KeyA" }), "the page doesn't get it as well");
+  send("keydown", { code: "ArrowLeft" });
+  send("keyup", { code: "KeyA" });
+  assert.ok(on.held("left"));
+  send("keyup", { code: "ArrowLeft" });
+  assert.ok(!on.held("left"));
+  assert.ok(!send("keydown", { code: "KeyQ" }), "what isn't bound is the page's");
+});
+
+test("a press is seen by one step, however short it was", () => {
+  const { keys, send, on } = stage();
+  send("keydown", { code: "Space" });
+  send("keyup", { code: "Space" });
+  assert.ok(on.pressed("fire") && !on.held("fire"));
+  keys.stepped();
+  assert.ok(!on.pressed("fire"));
+});
+
+test("one button of a mouse can be held while the other is pressed", () => {
+  const { send, on } = stage();
+  send("pointerdown", { button: 2, buttons: 2, clientX: 15, clientY: 30 });
+  assert.ok(on.held("duck") && !on.held("fire"));
+  send("pointermove", { button: 0, buttons: 3, clientX: 16, clientY: 30 });
+  assert.ok(on.held("duck") && on.held("fire"));
+  assert.deepEqual([on.pointer.x, on.pointer.y], [6, 10]);
+  send("pointerup", { button: 0, buttons: 0, clientX: 16, clientY: 30 });
+  assert.ok(!on.held("duck") && !on.held("fire"));
+});
+
+test("nothing is held once the game has stopped, or the system has taken a shortcut", () => {
+  const { keys, send, on } = stage();
+  send("keydown", { code: "KeyA" });
+  keys.live(false);
+  assert.ok(!on.held("left"));
+  assert.ok(!send("keydown", { code: "KeyA" }) && !on.held("left"));
+  keys.live(true);
+  send("keydown", { code: "KeyA" });
+  send("keydown", { code: "Tab", metaKey: true });
+  assert.ok(!on.held("left"));
+});
+
+test("a game can't have the keys that get somebody out of it", () => {
+  const { on } = stage();
+  for (const code of ["Tab", "Escape", "ControlLeft"]) assert.throws(() => on.bind({ out: [code] }), code);
+});
+
+test("a record is there next time, unless its shape has changed or it was forgotten", () => {
+  const all = new Map();
+  const kept = {
+    getItem: (name) => all.get(name) ?? null, setItem: (name, value) => all.set(name, value), removeItem: (name) => all.delete(name),
+  };
+  save("one", kept).game.write(1, { best: 3 });
+  assert.deepEqual(save("one", kept).game.read(1), { best: 3 });
+  assert.equal(save("one", kept).game.read(2), null);
+  assert.equal(save("two", kept).game.read(1), null);
+  save("one", kept).forget();
+  assert.equal(save("one", kept).exists(), false);
+  all.set("one", "not JSON");
+  assert.equal(save("one", kept).game.read(1), null);
+});
+
+test("a record lasts as long as the page where nothing can be kept, and that's said once", () => {
+  let told = 0;
+  const here = save("one", null, () => { told += 1; });
+  here.game.write(1, "a");
+  here.game.write(1, "b");
+  assert.equal(here.game.read(1), "b");
+  assert.equal(told, 1);
+});

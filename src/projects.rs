@@ -277,7 +277,7 @@ pub const EXPERIMENTS: &[Item] = &[
     Item {
         href: "https://poi.radiosilence.dev/",
         title: "Person of Interest",
-        about: "Three quizzes, four games, and an interview your chatbot takes with curl",
+        about: "Quizzes, games, and an interview your chatbot takes with curl",
     },
 ];
 

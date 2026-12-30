@@ -1,0 +1,94 @@
+// Keys, mouse and touch as the actions that a game names. A key is where it is on the keyboard and not what is printed on
+// it, so WASD is a square on every layout.
+
+const TYPED = "input, textarea, select, [contenteditable]";
+const PRESSED = "button, a[href], summary, label";
+const KEPT = /^(Tab|Escape|(Control|Alt|Meta)(Left|Right))$/;
+
+export const input = (stage) => {
+  const actions = new Map();
+  const held = new Map();
+  const fresh = new Set();
+  const pointer = { x: 0, y: 0, kind: "mouse" };
+  let isLive = false;
+
+  const press = (action, by) => {
+    if (!isLive || !action) return;
+    if (!held.has(action)) held.set(action, new Set());
+    const all = held.get(action);
+    if (!all.size) fresh.add(action);
+    all.add(by);
+  };
+  const release = (action, by) => held.get(action)?.delete(by);
+  const clear = () => { held.clear(); fresh.clear(); };
+
+  const on = (event) => {
+    const at = event.composedPath?.()[0] ?? event.target;
+    return (what) => Boolean(at?.closest?.(what));
+  };
+
+  stage.addEventListener("keydown", (event) => {
+    // The system keeps the end of a shortcut to itself, and a key would stay down.
+    if (event.metaKey || event.ctrlKey || event.altKey) { clear(); return; }
+    const action = actions.get(event.code), is = on(event);
+    if (!isLive || !action || is(TYPED)) return;
+    if (is(PRESSED) && ["Enter", "Space"].includes(event.code)) return;
+    event.preventDefault();
+    if (!event.repeat) press(action, event.code);
+  });
+  stage.addEventListener("keyup", (event) => release(actions.get(event.code), event.code));
+
+  const point = (event) => {
+    if (event.isPrimary === false) return;
+    const box = stage.getBoundingClientRect();
+    Object.assign(pointer, { x: event.clientX - box.left, y: event.clientY - box.top, kind: event.pointerType });
+    // A second button pressed while the first is held is told of as a movement, but one that names the button.
+    const mayPress = event.button >= 0 && !on(event)(`${TYPED}, ${PRESSED}, [data-own]`);
+    if (event.type === "pointerdown" && mayPress && actions.has("Pointer")) stage.setPointerCapture?.(event.pointerId);
+    for (const [bit, code] of [[1, "Pointer"], [2, "Pointer2"]]) {
+      const action = actions.get(code), isHeld = held.get(action)?.has(code);
+      if (!(event.buttons & bit)) release(action, code);
+      else if (!isHeld && mayPress) press(action, code);
+    }
+  };
+  for (const kind of ["pointerdown", "pointermove", "pointerup"]) stage.addEventListener(kind, point);
+  stage.addEventListener("pointercancel", () => ["Pointer", "Pointer2"].forEach((code) => release(actions.get(code), code)));
+  stage.addEventListener("contextmenu", (event) => { if (isLive && actions.has("Pointer2")) event.preventDefault(); });
+
+  return {
+    /** What a game is given. */
+    game: {
+      /** `{ jump: ["Space", "Pointer"] }`: a KeyboardEvent's `code`, or `Pointer` and `Pointer2` for the buttons of a mouse. */
+      bind(named) {
+        clear();
+        actions.clear();
+        for (const [action, codes] of Object.entries(named)) {
+          for (const code of codes) {
+            if (KEPT.test(code)) throw new Error(`${code} belongs to the page`);
+            actions.set(code, action);
+          }
+        }
+        // A finger that plays the game shouldn't move the page as well.
+        stage.style.touchAction = actions.has("Pointer") ? "none" : "manipulation";
+      },
+      held: (action) => Boolean(held.get(action)?.size),
+      /** Whether it went down since the last step. */
+      pressed: (action) => fresh.has(action),
+      /** Makes an element on the stage hold an action for as long as it's pressed, with any finger. */
+      button(element, action) {
+        element.dataset.own = "";
+        element.style.touchAction = "none";
+        element.addEventListener("pointerdown", (event) => press(action, `finger ${event.pointerId}`));
+        for (const kind of ["pointerup", "pointercancel", "pointerleave"]) {
+          element.addEventListener(kind, (event) => release(action, `finger ${event.pointerId}`));
+        }
+        // From a keyboard, a press has no pointer and no length.
+        element.addEventListener("click", (event) => { if (!event.detail && isLive) fresh.add(action); });
+      },
+      pointer,
+    },
+    live(is) { isLive = is; clear(); },
+    stepped() { fresh.clear(); },
+    unbind() { clear(); actions.clear(); },
+  };
+};

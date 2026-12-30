@@ -13,8 +13,10 @@ use tower::ServiceExt as _;
 
 use super::app;
 use crate::art::Dice;
+use crate::games::{self, FILES, GAMES, Game, RELEASE};
 use crate::numbers::CASES;
-use crate::pages::{Site, Which};
+use crate::pages::{HomeView, Shell, Site, Which};
+use crate::plain;
 use crate::quizzes;
 
 const SITE: &str = "https://poi.example";
@@ -88,7 +90,7 @@ fn site() -> Router {
 }
 
 /// One address of each kind.
-const PAGES: [&str; 24] = [
+const PAGES: [&str; 25] = [
     "/",
     "/who",
     "/box",
@@ -113,6 +115,7 @@ const PAGES: [&str; 24] = [
     "/payphone/12345",
     "/news",
     "/claude",
+    "/stub",
 ];
 
 #[tokio::test]
@@ -427,4 +430,152 @@ fn the_counts_that_are_written_out_are_right() {
     assert_eq!(crate::trumps::PACK.len(), 40, "forty cards");
     assert!(CASES.len() > 40);
     assert_eq!(quizzes::all().count(), Which::ALL.len());
+}
+
+/// The game that is there for the tests.
+fn stub() -> &'static Game {
+    let stub = GAMES.iter().find(|game| game.slug == "stub");
+    stub.expect("assets/games/stub")
+}
+
+#[tokio::test]
+async fn a_game_is_found_from_the_home_page_unless_it_is_a_draft() {
+    let app = site();
+    for path in ["/", "/llms.txt", "/index.txt"] {
+        let page = browse(&app, path).await;
+        for game in GAMES {
+            assert_eq!(
+                page.said.contains(&game.path()),
+                !game.is_draft,
+                "{} on {path}",
+                game.slug
+            );
+        }
+    }
+    for path in ["/stub", "/stub.txt"] {
+        let page = browse(&app, path).await;
+        assert_eq!(page.header("x-robots-tag"), "noindex, nofollow", "{path}");
+    }
+
+    let home = HomeView {
+        shell: Shell { site: Site(SITE) },
+        games: vec![stub()],
+    };
+    let page = askamastar::View::draw(&home).expect("a page");
+    assert!(
+        page.contains(r#"<a href="/stub" rel="external">"#),
+        "it's loaded whole"
+    );
+    let index = plain::index(&Site(SITE), ".txt", &[stub()]);
+    assert!(index.contains("](https://poi.example/stub.txt)"), "{index}");
+}
+
+#[tokio::test]
+async fn a_game_has_a_page_a_text_and_a_card() {
+    let app = site();
+    for game in GAMES {
+        let (page, text) = (
+            browse(&app, &game.path()).await,
+            curl(&app, &game.path()).await,
+        );
+        // Datastar would put the next page in place of this one and leave the game running.
+        assert!(!page.said.contains("datastar.js"), "{}", game.slug);
+        assert!(!page.said.contains("data-at="), "{}", game.slug);
+        assert!(page.said.contains(&game.file("main.js")), "{}", game.slug);
+        assert!(
+            page.said
+                .contains(&format!("https://poi.example/cards/{}.png", game.slug))
+        );
+        assert!(
+            text.said
+                .ends_with(&format!("https://poi.example{}\n", game.path())),
+            "{}",
+            text.said
+        );
+        let card = curl(&app, &format!("/cards/{}.png", game.slug)).await;
+        assert_eq!(card.header(header::CONTENT_TYPE), "image/png");
+    }
+}
+
+#[tokio::test]
+async fn a_file_of_a_game_is_kept_for_good_and_only_at_its_own_release() {
+    let app = site();
+    let main = ask(&app, &stub().file("main.js"), &[("accept", "*/*")]).await;
+    assert_eq!(main.status, StatusCode::OK);
+    assert!(
+        main.header(header::CONTENT_TYPE)
+            .starts_with("text/javascript")
+    );
+    assert!(main.header(header::CACHE_CONTROL).contains("immutable"));
+    let old = stub().file("main.js").replace(RELEASE, "0000000000000000");
+    for path in [
+        old,
+        stub().file("about.txt"),
+        games::url("../../Cargo.toml"),
+    ] {
+        let answer = browse(&app, &path).await;
+        assert_eq!(answer.status, StatusCode::NOT_FOUND, "{path}");
+        assert!(!answer.header(header::CACHE_CONTROL).contains("immutable"));
+    }
+}
+
+#[test]
+fn a_game_has_an_address_of_its_own_and_keeps_to_its_size() {
+    for game in GAMES {
+        let taken = Which::ALL.iter().any(|which| which.id() == game.slug);
+        assert!(!taken, "{} is a quiz", game.slug);
+        assert!(
+            game.size <= game.ceiling,
+            "{} is {} bytes compressed, and its about.txt says at most {}",
+            game.slug,
+            game.size,
+            game.ceiling
+        );
+    }
+}
+
+/// A Mac finds `./Levels.js` when the file is `levels.js`, and the site doesn't.
+#[test]
+fn every_script_that_a_script_imports_is_there() {
+    for file in FILES.iter().filter(|file| file.path.ends_with(".js")) {
+        let text = str::from_utf8(file.bytes).expect("a script is text");
+        let quoted = text.split(['"', '\'', '`']);
+        let imports = quoted.filter(|part| {
+            (part.starts_with("./") || part.starts_with("../"))
+                && part.ends_with(".js")
+                && !part.contains("${")
+        });
+        for import in imports {
+            let mut at = file.path.split('/').collect::<Vec<_>>();
+            at.pop();
+            for step in import.split('/') {
+                match step {
+                    "." => {}
+                    ".." => assert!(at.pop().is_some(), "{import}, in {}", file.path),
+                    step => at.push(step),
+                }
+            }
+            let at = at.join("/");
+            assert!(
+                FILES.iter().any(|file| file.path == at),
+                "{import}, in {}",
+                file.path
+            );
+        }
+    }
+}
+
+/// The scripts' own tests, which Node runs: `*.test.js` beside what they are about, and those of `checks/`.
+#[test]
+fn what_the_scripts_say_of_themselves_is_true() {
+    let ran = std::process::Command::new("node")
+        .args(["--test", "assets/games/**/*.test.js", "checks/*.test.mjs"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .expect("node is needed to test the games");
+    assert!(
+        ran.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ran.stdout)
+    );
 }
