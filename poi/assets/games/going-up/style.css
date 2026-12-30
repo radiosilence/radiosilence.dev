@@ -1,0 +1,25 @@
+.up { position: absolute; inset: 0; pointer-events: none; color: #f3f1ea; font-family: var(--face, sans-serif); font-size: clamp(13px, 2.1cqw, 22px); container-type: inline-size; }
+.stage > canvas { width: 100%; height: 100%; touch-action: none; cursor: none; }
+.sign { position: absolute; top: 0; left: 50%; transform: translateX(-50%); display: flex; gap: .8em; align-items: baseline; padding: .35em 1em .4em; background: #111; white-space: nowrap; }
+.sign b { font-size: 1.7em; font-variant-numeric: tabular-nums; }
+.left { position: absolute; left: 1em; bottom: .9em; display: flex; gap: .35em; }
+.left i { width: .8em; height: .8em; border-radius: 50%; background: #f3f1ea; box-shadow: 0 0 0 2px #111; }
+.left i.gone { background: #111; box-shadow: inset 0 0 0 2px #888; }
+.right { position: absolute; right: 1em; bottom: .9em; display: flex; gap: .3em; }
+.right i { width: .55em; height: 1em; background: #f3f1ea; box-shadow: 0 0 0 2px #111; }
+.right i.gone { background: #111; }
+.said { position: absolute; left: 50%; bottom: .7em; transform: translateX(-50%); max-width: 62%; text-align: center; background: #111; padding: .3em .8em; }
+.said:empty { display: none; }
+.cross { position: absolute; width: 26px; height: 26px; margin: -13px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1.5px #111, inset 0 0 0 1.5px #111; }
+.cross::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px #111; }
+.menu { position: absolute; inset: 0; display: flex; flex-direction: column; gap: .9em; align-items: center; justify-content: center; background: rgb(17 17 17 / .82); text-align: center; pointer-events: auto; }
+.menu[hidden] { display: none; }
+.menu h2 { margin: 0; font-size: 1.9em; }
+.menu p { margin: 0; max-width: 34em; }
+.menu div { display: flex; gap: .6em; flex-wrap: wrap; justify-content: center; }
+.menu button, .hand button { font: inherit; color: #111; background: #f3f1ea; border: 0; padding: .55em 1em; min-width: 3em; cursor: pointer; }
+.menu button:focus-visible { outline: 3px solid #eee93c; outline-offset: 2px; }
+.hand { position: absolute; inset: auto 0 3.2em; display: none; justify-content: space-between; padding: 0 .8em; }
+.touch .hand { display: flex; }
+.hand button { pointer-events: auto; padding: 1em 1.2em; opacity: .85; }
+.touch .cross { opacity: .5; }
