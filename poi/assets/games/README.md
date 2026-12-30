@@ -23,7 +23,7 @@ calm: What is different in calm mode.
 ceiling: 100 KB
 ```
 
-A draft has a page and nothing links to it. `ceiling` is for the game's own files, compressed, and a test holds it to that.
+With `draft: yes` a game has a page and nothing links to it. `draft: no` is the same as leaving the line out. `ceiling` is for the game's own files, compressed, and a test holds it to that.
 
 ## The contract
 
@@ -40,7 +40,7 @@ export const mount = ({ stage, seed, dice, input, sound, save, settings, asked, 
 
 - **`stage`** is an empty element for a canvas or anything else. It is 16:9, or 3:4 on a phone held upright, and any size: draw for what `resize` gives.
 - **`dice()`** is from 0 up to 1, and `dice.below(6)` is a whole number from 0 to 5. Both follow `seed`.
-- **`input.bind({ jump: ["Space", "Pointer"] })`** names actions, by a KeyboardEvent's `code`, `Pointer` for the main button or a finger, and `Pointer2` for the other button. Then `input.held("jump")`, `input.pressed("jump")` for the step after it went down, and `input.pointer.x` and `.y` in the stage's CSS pixels. `input.button(element, "jump")` makes an element a button to hold.
+- **`input.bind({ jump: ["Space", "Pointer"] })`** names actions, by a KeyboardEvent's `code`, `Pointer` for the main button or a finger, and `Pointer2` for the other button. Then `input.held("jump")`, `input.pressed("jump")` for the step after it went down, and `input.pointer.x` and `.y` in the stage's CSS pixels, which are 0 until the pointer first moves in a new game and stay put while it's paused. `input.button(element, "jump")` makes an element a button to hold.
 - **`sound.tone({ from, to, shape, length, loud, attack, pan, at })`** and **`sound.noise({ filter, from, to, q, … })`** play one sound. **`sound.always((context, out) => stop)`** is for rain and music. All of them are silent until somebody turns the sound on.
 - **`save.write(version, record)`** and **`save.read(version)`**, which is `null` for no record or another version.
 - **`settings.calm`** can change while the game runs, so read it when drawing.
@@ -49,7 +49,7 @@ export const mount = ({ stage, seed, dice, input, sound, save, settings, asked, 
 
 ## One exact moment
 
-`/stub?seed=7&at=600` mounts that seed, takes 600 steps, draws once and stops, with no progress read or written. That holds only if the game moves by its steps: no `Math.random`, `Date`, `performance.now`, timers or CSS animations in anything that can be seen. Nothing is pressed on the way and `input` stays silent, so to reach the interesting parts give the game a robot, turned on through `asked`, that acts from inside `step`.
+`/stub?seed=7&at=600` mounts that seed, takes 600 steps, draws once and stops, with no progress read or written. `at` goes up to 36000, which is ten minutes. "Start again" and "Forget my progress" are off there. That holds only if the game moves by its steps: no `Math.random`, `Date`, `performance.now`, timers or CSS animations in anything that can be seen. Nothing is pressed on the way and `input` stays silent, so to reach the interesting parts give the game a robot, turned on through `asked`, that acts from inside `step`.
 
 `mise run poi` serves the files as they are on disk: reload to see a change. A new file, or a change to `about.txt`, needs it started again. Then, for a picture and for the check that nothing flashes:
 
