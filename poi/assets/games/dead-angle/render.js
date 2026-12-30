@@ -1,23 +1,38 @@
 import { WORLD_H, WORLD_W } from "./levels.js";
-import { ENEMY_R, FIRE_CD_MAX, PLAYER_R, castRay } from "./sim.js";
+import { ABOVE, SHARP, SHEET_H, SHELF, TALL, THING, THINGS, THING_FOOT, paintFloor, paintSet } from "./paint.js";
+import { CELL, CHEST, FOOT, paint } from "./people.js";
+import { FIRE_CD_MAX, castRay, isPointInCam } from "./sim.js";
 
-const VISION_W = 640;
-const VISION_H = 360;
+const VISION_W = 1280;
+const VISION_H = 720;
+const MEN = 10;
+const PANES = 8;
+const COLUMNS = 4;
+const ROWS = 3;
+const ROOM_H = WORLD_H + ABOVE;
 
-const CONE_VS = `#version 300 es
-precision mediump float;
+const YELLOW = [0.96, 0.9, 0.3];
+const RED = [1, 0.31, 0.25];
+const BLUE = [0.38, 0.74, 1];
+const PALE = [0.8, 0.87, 0.95];
+const INK = [0.03, 0.035, 0.055];
+
+const HEAD = `#version 300 es
+precision highp float;
+`;
+
+const FLAT_VS = `${HEAD}
 in vec2 aPos;
-uniform vec2 uWorld;
+uniform vec4 uXform;
 out vec2 vWorld;
 void main() {
   vWorld = aPos;
-  vec2 ndc = (aPos / uWorld) * 2.0 - 1.0;
-  gl_Position = vec4(ndc.x, -ndc.y, 0.0, 1.0);
+  gl_Position = vec4(aPos * uXform.xy + uXform.zw, 0.0, 1.0);
 }`;
 
-// Encodes: R = yellow beam, G = red beam, B = spotlight hotspot + side-edge intensity (no far-arc halo), A = 1
-const CONE_FS = `#version 300 es
-precision mediump float;
+// What the cameras see: yellow in red, red in green, the heart of the beam in blue, and in alpha how much of the
+// light somebody standing in it keeps off the floor.
+const CONE_FS = `${HEAD}
 in vec2 vWorld;
 uniform vec2 uOrigin;
 uniform vec2 uDir;
@@ -25,43 +40,49 @@ uniform float uRange;
 uniform float uHalfFov;
 uniform vec2 uChannel;
 uniform float uDim;
+uniform vec4 uMen[${MEN}];
 out vec4 outColor;
+
+// The shadow of a person: two legs, a coat, shoulders and a head, longer the further they are from the lamp.
+float shadow(vec4 man) {
+  vec2 v = man.xy - uOrigin;
+  float away = max(length(v), 1.0);
+  vec2 n = v / away;
+  vec2 q = vWorld - man.xy;
+  float tall = clamp(away * 0.95, 34.0, 190.0) * man.w;
+  float t = dot(q, n) / tall;
+  if (man.z <= 0.0 || t < -0.05 || t > 1.05) return 0.0;
+  float side = abs(q.x * n.y - q.y * n.x) / (1.0 + t * 0.75);
+  float soft = 1.0 + 3.4 * t;
+  float legs = 1.0 - smoothstep(2.6, 2.6 + soft, abs(side - 3.6));
+  float coat = 1.0 - smoothstep(man.z * 0.78, man.z * 0.78 + soft, side);
+  float shoulders = 1.0 - smoothstep(man.z, man.z + soft, side);
+  float body = mix(legs, coat, smoothstep(0.24, 0.32, t));
+  body = mix(body, shoulders, smoothstep(0.55, 0.66, t)) * (1.0 - smoothstep(0.74, 0.79, t));
+  float head = 1.0 - smoothstep(5.2, 5.2 + soft, length(vec2(side, (t - 0.87) * tall * 0.52)));
+  return max(body, head) * (1.0 - 0.4 * t) * smoothstep(-0.05, 0.02, t);
+}
+
 void main() {
   vec2 d = vWorld - uOrigin;
   float dist = length(d);
   float frac = clamp(dist / max(uRange, 1.0), 0.0, 1.0);
-  // Natural optical falloff: bright warm lamp near camera, soft painterly fade at max range
   float radial = (1.0 - smoothstep(0.58, 1.0, frac)) * (0.64 + 0.42 * (1.0 - frac));
   vec2 nd = dist > 0.001 ? d / dist : uDir;
   float ang = acos(clamp(dot(nd, uDir), -1.0, 1.0));
   float edge = 1.0 - smoothstep(uHalfFov * 0.90, uHalfFov, ang);
-  // Subtle optical beam-ray striations radiating from lens
-  float rays = 0.94 + 0.06 * sin(ang * 26.0);
-  float strength = clamp(radial * edge * rays * uDim, 0.0, 1.0);
-  // Lamp hotspot + crisp angular edge (zero far-range ring)
-  float sideRim = smoothstep(uHalfFov * 0.84, uHalfFov * 0.98, ang) * (1.0 - smoothstep(0.68, 0.98, frac));
-  float hotspot = clamp(((1.0 - smoothstep(0.0, 0.46, frac)) * 0.85 + sideRim * 0.55) * edge * uDim, 0.0, 1.0);
-  outColor = vec4(uChannel * strength, hotspot, 1.0);
+  float strength = clamp(radial * edge * uDim, 0.0, 1.0);
+  float hotspot = clamp((1.0 - smoothstep(0.0, 0.5, frac)) * edge * uDim, 0.0, 1.0);
+  float kept = 0.0;
+  for (int i = 0; i < ${MEN}; i++) kept = max(kept, shadow(uMen[i]));
+  outColor = vec4(uChannel * strength, hotspot, strength * kept);
 }`;
 
-const FLOOR_VS = `#version 300 es
-precision mediump float;
-in vec2 aPos;
-uniform vec4 uXform;
-out vec2 vWorld;
-void main() {
-  vWorld = aPos;
-  gl_Position = vec4(aPos.x * uXform.x + uXform.z, aPos.y * uXform.y + uXform.w, 0.0, 1.0);
-}`;
-
-// Procedural painterly architectural surfaces revealed inside searchlight cones; monochrome blueprint outside.
-const FLOOR_FS = `#version 300 es
-precision highp float;
+const BAKE_FS = `${HEAD}
 in vec2 vWorld;
 uniform vec2 uWorld;
-uniform sampler2D uVision;
+uniform sampler2D uPainted;
 uniform int uTheme;
-uniform float uTime;
 out vec4 outColor;
 
 float hash21(vec2 p) {
@@ -93,32 +114,7 @@ float fbm(vec2 p) {
 }
 
 void main() {
-  vec2 uv = vec2(vWorld.x / uWorld.x, 1.0 - vWorld.y / uWorld.y);
-  vec3 vis = texture(uVision, uv).rgb;
-  float y = clamp(vis.r, 0.0, 1.0);
-  float r = clamp(vis.g, 0.0, 1.0);
-  float spot = clamp(vis.b, 0.0, 1.0);
-
-  // Screen-space vision gradient detects crisp shadow/FOV edges without lighting up soft far-range fade
-  vec2 px = vec2(1.5 / uWorld.x, 1.5 / uWorld.y);
-  float yGrad = abs(texture(uVision, uv + vec2(px.x, 0.0)).r - texture(uVision, uv - vec2(px.x, 0.0)).r)
-              + abs(texture(uVision, uv + vec2(0.0, px.y)).r - texture(uVision, uv - vec2(0.0, px.y)).r);
-  float rGrad = abs(texture(uVision, uv + vec2(px.x, 0.0)).g - texture(uVision, uv - vec2(px.x, 0.0)).g)
-              + abs(texture(uVision, uv + vec2(0.0, px.y)).g - texture(uVision, uv - vec2(0.0, px.y)).g);
-
-  // Architectural blueprint in the dark (strictly monochrome, zero chroma)
-  vec2 g40 = abs(fract(vWorld / 40.0 - 0.5) - 0.5) * 40.0;
-  float line40 = 1.0 - smoothstep(0.45, 1.2, min(g40.x, g40.y));
-  vec2 g160 = abs(fract(vWorld / 160.0 - 0.5) - 0.5) * 160.0;
-  float line160 = 1.0 - smoothstep(0.6, 1.55, min(g160.x, g160.y));
-  float crossTick = (1.0 - smoothstep(0.8, 1.6, g160.x)) * (1.0 - smoothstep(4.0, 6.0, g160.y))
-                  + (1.0 - smoothstep(0.8, 1.6, g160.y)) * (1.0 - smoothstep(4.0, 6.0, g160.x));
-  float grain = (noise2(vWorld * 0.16) - 0.5) * 0.015;
   vec2 edgeD = min(vWorld, uWorld - vWorld);
-  float roomAO = smoothstep(18.0, 72.0, min(edgeD.x, edgeD.y));
-  float lum = (0.044 + line40 * 0.022 + line160 * 0.030 + clamp(crossTick, 0.0, 1.0) * 0.055 + grain) * (0.76 + 0.24 * roomAO);
-  vec3 mono = vec3(lum * 0.92, lum * 1.00, lum * 1.13);
-
   // Painted architectural floor beneath the searchlights
   vec3 albedo = vec3(0.32);
   float sheen = 0.0;
@@ -147,15 +143,9 @@ void main() {
     float bY = min(abs(vWorld.y - 64.0), abs(vWorld.y - (uWorld.y - 64.0)));
     float inBox = step(60.0, vWorld.x) * step(vWorld.x, uWorld.x - 60.0) * step(60.0, vWorld.y) * step(vWorld.y, uWorld.y - 60.0);
     float brass = inBox * (1.0 - smoothstep(1.2, 2.8, min(bX, bY)));
-    // Deep teal-slate architectural runner carpet in the west & central hall
-    float runner = step(140.0, vWorld.y) * step(vWorld.y, 400.0) * step(110.0, vWorld.x) * step(vWorld.x, 380.0);
-    float runnerEdge = runner * (1.0 - step(148.0, vWorld.y) * step(vWorld.y, 392.0) * step(118.0, vWorld.x) * step(vWorld.x, 372.0));
-    float weave = noise2(vWorld * 0.45) * 0.08;
-    albedo = mix(albedo, vec3(0.19, 0.28, 0.30) + weave, runner * 0.72);
-    albedo = mix(albedo, vec3(0.76, 0.63, 0.32), runnerEdge * 0.85);
     albedo = mix(albedo, vec3(0.86, 0.73, 0.38), brass * 0.9);
-    albedo = mix(albedo, vec3(0.16, 0.14, 0.12), seam * 0.55 * (1.0 - runner * 0.8));
-    sheen = 0.24 + brass * 0.45 - runner * 0.16;
+    albedo = mix(albedo, vec3(0.16, 0.14, 0.12), seam * 0.55);
+    sheen = 0.24 + brass * 0.45;
   } else if (uTheme == 1) {
     // Theme 1: Courtyard / Concourse — Wet running-bond slate flagstones & luminous rain puddles
     float row = floor(vWorld.y / 32.0);
@@ -168,7 +158,7 @@ void main() {
     vec3 slate = mix(vec3(0.24, 0.29, 0.35), vec3(0.41, 0.45, 0.49), h * 0.5 + tex * 0.5);
     slate = mix(slate, vec3(0.30, 0.35, 0.26), smoothstep(0.58, 0.80, fbm(vWorld * 0.018)) * 0.36);
     float puddle = smoothstep(0.52, 0.66, fbm(vWorld * 0.014 + vec2(3.2, 1.7)));
-    float ripple = sin(vWorld.x * 0.15 + vWorld.y * 0.10 + uTime * 1.3) * 0.025 * puddle;
+    float ripple = sin(vWorld.x * 0.15 + vWorld.y * 0.10 + 0.0) * 0.025 * puddle;
     albedo = mix(slate, slate * 0.62 + vec3(0.08, 0.13, 0.18), puddle * 0.78) + ripple;
     albedo = mix(albedo, vec3(0.10, 0.12, 0.15), seam * 0.72);
     sheen = 0.15 + puddle * 0.68;
@@ -222,858 +212,763 @@ void main() {
     sheen = 0.28 + goldTrim * 0.4;
   }
 
-  // Subtle volumetric dust motes inside searchlight beam (static when calm)
-  float dust = smoothstep(0.68, 0.94, noise2(vWorld * 0.045 + vec2(uTime * 0.42, -uTime * 0.22))) * 0.11;
-  float scan = 0.975 + 0.025 * sin(vWorld.y * 2.4);
+  // Worn paler where people walk, and dirtier where they don't.
+  float worn = fbm(vWorld * 0.011 + vec2(4.0, 8.0));
+  albedo *= 0.86 + 0.3 * worn;
+  vec4 over = texture(uPainted, vec2(vWorld.x / uWorld.x, (vWorld.y + ${ABOVE}.0) / ${SHEET_H}.0));
+  outColor = vec4(albedo * (1.0 - over.a) + over.rgb, sheen * (1.0 - over.a * 0.85));
+}`;
 
-  // Searchlights sweeping over the painting: luminous warm tungsten-gold vs tense noir crimson
-  vec3 yellowLit = albedo * vec3(1.24, 1.13, 0.82) * (0.52 + 0.64 * y) + vec3(0.36, 0.32, 0.12) * (spot * sheen + dust * y);
-  vec3 redLit = albedo * vec3(1.22, 0.44, 0.39) * (0.50 + 0.62 * r) + vec3(0.30, 0.07, 0.06) * (spot * sheen + dust * r);
-  yellowLit *= scan * (0.80 + 0.20 * roomAO);
-  redLit *= scan * (0.80 + 0.20 * roomAO);
+const LIGHT = `
+uniform sampler2D uVision;
+uniform vec2 uWorld;
+vec4 look(vec2 ground) {
+  return texture(uVision, vec2(ground.x / uWorld.x, 1.0 - ground.y / uWorld.y));
+}
+vec3 inMoon(vec3 paint, float level) {
+  float lum = dot(paint, vec3(0.3, 0.59, 0.11));
+  return mix(vec3(lum), paint, 0.52) * vec3(0.52, 0.72, 1.16) * level;
+}
+vec3 inYellow(vec3 paint, float level) { return paint * vec3(1.26, 1.1, 0.78) * level; }
+vec3 inRed(vec3 paint, float level) {
+  float lum = dot(paint, vec3(0.3, 0.59, 0.11));
+  return mix(vec3(lum), paint, 0.46) * vec3(1.26, 0.35, 0.31) * level;
+}`;
 
-  // Strict vision masking: monochrome blueprint outside all cones
-  float rMask = smoothstep(0.015, 0.14, r);
-  float yMask = smoothstep(0.015, 0.14, y);
-  vec3 col = mono;
-  col = mix(col, redLit, rMask);
-  col = mix(col, yellowLit, yMask);
+const FLOOR_FS = `${HEAD}
+in vec2 vWorld;
+uniform sampler2D uFloor;
+uniform vec2 uPanes[${PANES}];
+uniform float uTime;
+out vec4 outColor;
+${LIGHT}
+void main() {
+  vec4 floorTex = texture(uFloor, vec2(vWorld.x / uWorld.x, (vWorld.y + ${ABOVE}.0) / ${ROOM_H}.0));
+  vec3 paint = floorTex.rgb;
+  float sheen = floorTex.a;
+  bool isWall = vWorld.y < 20.0;
+  vec2 ground = isWall ? vec2(vWorld.x, 28.0) : vWorld;
+  vec4 seen = look(ground);
+  float up = isWall ? 1.0 - 0.5 * clamp((20.0 - vWorld.y) / 54.0, 0.0, 1.0) : 1.0;
+  float y = clamp(seen.r, 0.0, 1.0);
+  float r = clamp(seen.g, 0.0, 1.0);
+  float open = 1.0 - 0.86 * clamp(seen.a / max(seen.r + seen.g, 0.02), 0.0, 1.0);
 
-  // Razor-sharp optical edge line ONLY along wall shadows and FOV edges (via gradient), never a fuzzy arc at max range
-  float yEdge = clamp(yGrad * 2.4, 0.0, 1.0) * smoothstep(0.02, 0.18, y);
-  float rEdge = clamp(rGrad * 2.4, 0.0, 1.0) * smoothstep(0.02, 0.18, r) * (1.0 - yMask);
-  col += vec3(0.96, 0.92, 0.36) * yEdge * 0.42;
-  col += vec3(1.00, 0.28, 0.22) * rEdge * 0.38;
+  // Moonlight through the windows lies on the floor in panes.
+  float pool = 0.0;
+  float glass = 0.0;
+  for (int i = 0; i < ${PANES}; i++) {
+    vec2 pane = uPanes[i];
+    if (pane.y <= 0.0) continue;
+    float down = vWorld.y - 26.0;
+    float x = vWorld.x - pane.x - down * 0.42;
+    float soft = 1.5 + down * 0.035;
+    float inside = (1.0 - smoothstep(pane.y - soft, pane.y + soft, abs(x))) * smoothstep(0.0, 7.0, down) * (1.0 - smoothstep(150.0, 215.0, down));
+    float bars = smoothstep(0.8, 1.6 + soft, abs(x)) * smoothstep(1.0, 2.2 + soft, abs(down - 84.0));
+    pool = max(pool, inside * bars);
+    glass = max(glass, step(abs(vWorld.x - pane.x), 26.5) * step(-31.0, vWorld.y) * step(vWorld.y, 0.0));
+  }
+  float edge = smoothstep(0.0, 90.0, min(min(vWorld.x - 20.0, 940.0 - vWorld.x), min(vWorld.y - 6.0, 520.0 - vWorld.y)));
+  vec3 col = inMoon(paint, 0.27 + 0.11 * edge) + vec3(0.004, 0.007, 0.016);
+  col += (paint * vec3(0.36, 0.54, 0.88) * 0.62 + vec3(0.08, 0.14, 0.24) * sheen * 0.55) * pool;
+  if (glass > 0.0) col = paint * vec3(0.66, 0.8, 1.0);
 
+  float glint = seen.b * sheen;
+  vec3 yellowLit = inYellow(paint, (0.5 + 0.78 * y) * up * open) + vec3(0.4, 0.33, 0.13) * glint * open;
+  vec3 redLit = inRed(paint, (0.5 + 0.82 * r) * up * open) + vec3(0.34, 0.06, 0.05) * glint * open;
+  // Rain keeps the wet floors moving a little.
+  float ring = sheen > 0.5 ? sin(vWorld.x * 0.21 + sin(vWorld.y * 0.13 + uTime) * 2.0 + uTime * 0.9) * 0.035 * sheen : 0.0;
+  yellowLit += ring * y;
+  redLit += vec3(ring, 0.0, 0.0) * r;
+
+  float inR = smoothstep(0.015, 0.13, r);
+  float inY = smoothstep(0.015, 0.13, y);
+  col = mix(col, redLit, inR);
+  col = mix(col, yellowLit, inY);
+
+  // The edge of a beam is a rule of the game, so it is drawn as one.
+  if (!isWall) {
+    vec2 px = 1.6 / uWorld;
+    vec2 uv = vec2(vWorld.x / uWorld.x, 1.0 - vWorld.y / uWorld.y);
+    vec2 across = abs(texture(uVision, uv + vec2(px.x, 0.0)).rg - texture(uVision, uv - vec2(px.x, 0.0)).rg);
+    vec2 along = abs(texture(uVision, uv + vec2(0.0, px.y)).rg - texture(uVision, uv - vec2(0.0, px.y)).rg);
+    vec2 rim = clamp((across + along) * 2.2, 0.0, 1.0);
+    col += vec3(0.96, 0.88, 0.4) * rim.x * 0.38 * smoothstep(0.02, 0.18, y);
+    col += vec3(1.0, 0.26, 0.2) * rim.y * 0.42 * smoothstep(0.02, 0.18, r) * (1.0 - inY);
+  }
   outColor = vec4(col, 1.0);
 }`;
 
-const PRIM_VS = `#version 300 es
-precision mediump float;
+const SPRITE_VS = `${HEAD}
+in vec2 aPos;
+in vec2 aUv;
+in vec4 aRect;
+in vec4 aLamp;
+in vec4 aKind;
+uniform vec4 uXform;
+out vec2 vWorld;
+out vec2 vUv;
+flat out vec4 vRect;
+flat out vec4 vLamp;
+flat out vec4 vKind;
+void main() {
+  vWorld = aPos;
+  vUv = aUv;
+  vRect = aRect;
+  vLamp = aLamp;
+  vKind = aKind;
+  gl_Position = vec4(aPos * uXform.xy + uXform.zw, 0.0, 1.0);
+}`;
+
+// kind.x: 0 furniture, 1 a person, 2 a person's reflection. kind.y: how much of it is there with no light at all.
+// kind.z: how tall furniture is, or who a person's outline says they are. lamp: which way the light is, and its colour.
+const SPRITE_FS = `${HEAD}
+in vec2 vWorld;
+in vec2 vUv;
+flat in vec4 vRect;
+flat in vec4 vLamp;
+flat in vec4 vKind;
+uniform sampler2D uSet;
+uniform sampler2D uPeople;
+uniform sampler2D uFloor;
+uniform vec2 uCell;
+out vec4 outColor;
+${LIGHT}
+vec3 lit(vec3 paint, vec4 seen, float moon, float open) {
+  vec3 col = inMoon(paint, moon);
+  col = mix(col, inRed(paint, (0.52 + 0.8 * seen.g) * open), smoothstep(0.015, 0.13, seen.g));
+  return mix(col, inYellow(paint, (0.52 + 0.76 * seen.r) * open), smoothstep(0.015, 0.13, seen.r));
+}
+void main() {
+  if (vKind.x < 0.5) {
+    vec4 t = textureLod(uSet, vUv, 0.0);
+    if (t.a < 0.01) discard;
+    vec3 paint = t.rgb / t.a;
+    float base = vRect.y + vRect.w;
+    float tall = vKind.z;
+    vec4 seen;
+    float level = 1.0;
+    if (vWorld.y > base - tall) {
+      seen = look(vec2(clamp(vWorld.x, vRect.x, vRect.x + vRect.z), base + 4.0));
+      level = 1.0 - 0.3 * (base - vWorld.y) / tall;
+    } else {
+      // The top catches what light there is past each of its edges.
+      vec2 p = vec2(clamp(vWorld.x, vRect.x, vRect.x + vRect.z), clamp(vWorld.y + tall, vRect.y, base));
+      vec4 a = look(vec2(vRect.x - 4.0, p.y)) * exp(-(p.x - vRect.x) / 26.0);
+      vec4 b = look(vec2(vRect.x + vRect.z + 4.0, p.y)) * exp(-(vRect.x + vRect.z - p.x) / 26.0);
+      vec4 c = look(vec2(p.x, vRect.y - 4.0)) * exp(-(p.y - vRect.y) / 26.0);
+      vec4 d = look(vec2(p.x, base + 4.0)) * exp(-(base - p.y) / 26.0);
+      seen = max(max(a, b), max(c, d));
+    }
+    vec3 col = lit(paint, seen, 0.42 + vKind.y, level * 0.94);
+    outColor = vec4(col * t.a, t.a);
+    return;
+  }
+  vec4 t = textureLod(uPeople, vUv, 0.0);
+  vec4 seen = look(vec2(vWorld.x, vRect.y));
+  float there = max(smoothstep(0.03, 0.14, max(seen.r, seen.g)), vKind.y);
+  if (vKind.x > 1.5) {
+    float wet = texture(uFloor, vec2(vWorld.x / uWorld.x, (vWorld.y + ${ABOVE}.0) / ${ROOM_H}.0)).a;
+    float fade = (1.0 - clamp((vWorld.y - vRect.y) / 46.0, 0.0, 1.0)) * smoothstep(0.16, 0.75, wet) * 0.62;
+    vec3 col = t.a > 0.01 ? lit(t.rgb / t.a, seen, 0.6, 1.0) : vec3(0.0);
+    outColor = vec4(col * t.a, t.a) * fade * there;
+    return;
+  }
+  vec2 px = uCell * 1.05;
+  float round = 0.0;
+  for (int i = 0; i < 8; i++) {
+    float a = float(i) * 0.7854;
+    round = max(round, textureLod(uPeople, vUv + vec2(cos(a), sin(a)) * px, 0.0).a);
+  }
+  float line = clamp(round - t.a, 0.0, 1.0);
+  vec3 col = vec3(0.0);
+  if (t.a > 0.01) {
+    vec3 paint = t.rgb / t.a;
+    float lum = dot(paint, vec3(0.3, 0.59, 0.11));
+    // People stay easier to see than the room is.
+    vec3 dark = mix(vec3(lum), paint, 0.72) * vec3(0.72, 0.86, 1.12) * 0.86;
+    col = mix(dark, mix(vec3(lum), paint, 0.66) * vec3(1.42, 0.74, 0.66) * (0.9 + 0.3 * seen.g), smoothstep(0.03, 0.14, seen.g));
+    col = mix(col, paint * vec3(1.2, 1.08, 0.86) * (0.86 + 0.34 * seen.r), smoothstep(0.03, 0.14, seen.r));
+    float rim = clamp(t.a - textureLod(uPeople, vUv + vLamp.xy * uCell * 2.3, 0.0).a, 0.0, 1.0);
+    col += (vLamp.w > 0.5 ? vec3(1.0, 0.34, 0.26) : vec3(1.0, 0.86, 0.48)) * rim * vLamp.z;
+  }
+  vec3 outline = vKind.z > 1.5 ? vec3(1.0, 0.36, 0.28) : vKind.z > 0.5 ? vec3(0.56, 0.86, 1.0) : vec3(1.0, 0.94, 0.85);
+  outColor = vec4(col * t.a + outline * line * 0.95, max(t.a, line * 0.95)) * there * vKind.w;
+}`;
+
+const PRIM_VS = `${HEAD}
 in vec2 aPos;
 in vec4 aCol;
 uniform vec4 uXform;
 out vec4 vCol;
-out vec2 vWorld;
 void main() {
   vCol = aCol;
-  vWorld = aPos;
-  gl_Position = vec4(aPos.x * uXform.x + uXform.z, aPos.y * uXform.y + uXform.w, 0.0, 1.0);
+  gl_Position = vec4(aPos * uXform.xy + uXform.zw, 0.0, 1.0);
 }`;
 
-const PRIM_FS = `#version 300 es
-precision mediump float;
+const PRIM_FS = `${HEAD}
 in vec4 vCol;
-in vec2 vWorld;
-uniform vec2 uWorld;
-uniform sampler2D uVision;
-uniform int uMaskMode; // 0 = always visible, 1 = vision-masked enemy, 2 = vision-shaded architecture
 out vec4 outColor;
-void main() {
-  if (uMaskMode == 0) {
-    outColor = vCol;
-    return;
-  }
-  vec2 uv = vec2(vWorld.x / uWorld.x, 1.0 - vWorld.y / uWorld.y);
-  vec3 vis = texture(uVision, uv).rgb;
-  float y = clamp(vis.r, 0.0, 1.0);
-  float r = clamp(vis.g, 0.0, 1.0);
-  if (uMaskMode == 1) {
-    float seen = max(y, r);
-    if (seen < 0.05) discard;
-    vec3 tint = y > 0.05 ? vec3(1.08, 1.04, 0.90) : vec3(1.12, 0.84, 0.82);
-    outColor = vec4(vCol.rgb * tint, vCol.a * smoothstep(0.05, 0.16, seen));
-    return;
-  }
-  float lum = dot(vCol.rgb, vec3(0.299, 0.587, 0.114));
-  vec3 mono = vec3(lum * 0.86, lum * 0.96, lum * 1.12);
-  vec3 litY = vCol.rgb * vec3(1.48, 1.34, 0.96) + vec3(0.04, 0.036, 0.012);
-  vec3 litR = vCol.rgb * vec3(1.38, 0.72, 0.68) + vec3(0.04, 0.01, 0.01);
-  vec3 col = mix(mono, litR, smoothstep(0.06, 0.30, r));
-  col = mix(col, litY, smoothstep(0.06, 0.30, y));
-  outColor = vec4(col, vCol.a);
-}`;
+void main() { outColor = vec4(vCol.rgb * vCol.a, vCol.a); }`;
 
-function compile(gl, type, src) {
-  const sh = gl.createShader(type);
-  gl.shaderSource(sh, src);
-  gl.compileShader(sh);
-  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-    throw new Error(gl.getShaderInfoLog(sh) || "shader compile error");
-  }
-  return sh;
+function compile(gl, type, source) {
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) || "a shader didn't compile");
+  return shader;
 }
 
+/** A program, with its uniforms by name. */
 function link(gl, vs, fs) {
-  const p = gl.createProgram();
-  gl.attachShader(p, compile(gl, gl.VERTEX_SHADER, vs));
-  gl.attachShader(p, compile(gl, gl.FRAGMENT_SHADER, fs));
-  gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
-    throw new Error(gl.getProgramInfoLog(p) || "program link error");
+  const program = gl.createProgram();
+  gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, vs));
+  gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || "a program didn't link");
+  const at = {};
+  for (let i = 0; i < gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i += 1) {
+    const { name } = gl.getActiveUniform(program, i);
+    at[name.replace("[0]", "")] = gl.getUniformLocation(program, name);
   }
-  return p;
+  return { program, at };
+}
+
+const PRIM_VERTS = 40_000;
+const SPRITE_FLOATS = 16;
+const SPRITES = 90;
+
+/** What has to be made again if the browser takes the graphics away and gives them back. */
+function build(gl) {
+  const cone = link(gl, FLAT_VS, CONE_FS);
+  const bake = link(gl, FLAT_VS, BAKE_FS);
+  const floor = link(gl, FLAT_VS, FLOOR_FS);
+  const sprite = link(gl, SPRITE_VS, SPRITE_FS);
+  const prim = link(gl, PRIM_VS, PRIM_FS);
+
+  const texture = (filter) => {
+    const made = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, made);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return made;
+  };
+  const target = (made, width, height) => {
+    gl.bindTexture(gl.TEXTURE_2D, made);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    const fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, made, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return fbo;
+  };
+  const visionTex = texture(gl.LINEAR);
+  const visionFbo = target(visionTex, VISION_W, VISION_H);
+  const floorTex = texture(gl.LINEAR_MIPMAP_LINEAR);
+  const floorFbo = target(floorTex, WORLD_W * SHARP, ROOM_H * SHARP);
+  const paintedTex = texture(gl.LINEAR);
+  const setTex = texture(gl.LINEAR);
+  const peopleTex = texture(gl.LINEAR);
+
+  const array = ({ program }, bytes, stride, fields) => {
+    const vao = gl.createVertexArray();
+    const buffer = gl.createBuffer();
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    if (bytes) gl.bufferData(gl.ARRAY_BUFFER, bytes, gl.DYNAMIC_DRAW);
+    let offset = 0;
+    for (const [name, size] of fields) {
+      const place = gl.getAttribLocation(program, name);
+      if (place >= 0) {
+        gl.enableVertexAttribArray(place);
+        gl.vertexAttribPointer(place, size, gl.FLOAT, false, stride * 4, offset * 4);
+      }
+      offset += size;
+    }
+    gl.bindVertexArray(null);
+    return { vao, buffer };
+  };
+  const room = new Float32Array([0, -ABOVE, WORLD_W, -ABOVE, 0, WORLD_H, WORLD_W, -ABOVE, WORLD_W, WORLD_H, 0, WORLD_H]);
+  const quad = (which) => {
+    const made = array(which, 0, 2, [["aPos", 2]]);
+    gl.bindBuffer(gl.ARRAY_BUFFER, made.buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, room, gl.STATIC_DRAW);
+    return made;
+  };
+  return {
+    cone, bake, floor, sprite, prim,
+    visionTex, visionFbo, floorTex, floorFbo, paintedTex, setTex, peopleTex,
+    coneArray: array(cone, 0, 2, [["aPos", 2]]),
+    bakeArray: quad(bake),
+    floorArray: quad(floor),
+    spriteArray: array(sprite, SPRITES * 6 * SPRITE_FLOATS * 4, SPRITE_FLOATS, [["aPos", 2], ["aUv", 2], ["aRect", 4], ["aLamp", 4], ["aKind", 4]]),
+    primArray: array(prim, PRIM_VERTS * 24, 6, [["aPos", 2], ["aCol", 4]]),
+  };
 }
 
 export function createRenderer(canvas) {
   const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, preserveDrawingBuffer: true });
-  if (!gl) throw new Error("WebGL2 is required for Dead Angle");
+  if (!gl) throw new Error("Dead Angle needs WebGL 2.");
+  let own = build(gl);
+  let painted;
+  const onLost = (event) => event.preventDefault();
+  const onRestored = () => { own = build(gl); painted = undefined; };
+  canvas.addEventListener("webglcontextlost", onLost);
+  canvas.addEventListener("webglcontextrestored", onRestored);
 
-  const coneProg = link(gl, CONE_VS, CONE_FS);
-  const floorProg = link(gl, FLOOR_VS, FLOOR_FS);
-  const primProg = link(gl, PRIM_VS, PRIM_FS);
-
-  const visionTex = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, visionTex);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, VISION_W, VISION_H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-
-  const visionFbo = gl.createFramebuffer();
-  gl.bindFramebuffer(gl.FRAMEBUFFER, visionFbo);
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, visionTex, 0);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-
-  const coneVao = gl.createVertexArray();
-  const coneBuf = gl.createBuffer();
-  gl.bindVertexArray(coneVao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, coneBuf);
-  const conePosLoc = gl.getAttribLocation(coneProg, "aPos");
-  gl.enableVertexAttribArray(conePosLoc);
-  gl.vertexAttribPointer(conePosLoc, 2, gl.FLOAT, false, 0, 0);
-
-  const floorVao = gl.createVertexArray();
-  const floorBuf = gl.createBuffer();
-  gl.bindVertexArray(floorVao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, floorBuf);
-  gl.bufferData(
-    gl.ARRAY_BUFFER,
-    new Float32Array([0, 0, WORLD_W, 0, 0, WORLD_H, WORLD_W, 0, WORLD_W, WORLD_H, 0, WORLD_H]),
-    gl.STATIC_DRAW,
-  );
-  const floorPosLoc = gl.getAttribLocation(floorProg, "aPos");
-  gl.enableVertexAttribArray(floorPosLoc);
-  gl.vertexAttribPointer(floorPosLoc, 2, gl.FLOAT, false, 0, 0);
-
-  const MAX_VERTS = 32768;
-  const vertData = new Float32Array(MAX_VERTS * 6);
-  let vertCount = 0;
-  // People are drawn this much larger than the circles they collide as, about their own middle.
-  const FIGURE = 1.22;
-  let figure = 1;
-  let figureX = 0;
-  let figureY = 0;
-
-  const primVao = gl.createVertexArray();
-  const primBuf = gl.createBuffer();
-  gl.bindVertexArray(primVao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, primBuf);
-  gl.bufferData(gl.ARRAY_BUFFER, vertData.byteLength, gl.DYNAMIC_DRAW);
-  const pPosLoc = gl.getAttribLocation(primProg, "aPos");
-  const pColLoc = gl.getAttribLocation(primProg, "aCol");
-  gl.enableVertexAttribArray(pPosLoc);
-  gl.vertexAttribPointer(pPosLoc, 2, gl.FLOAT, false, 24, 0);
-  gl.enableVertexAttribArray(pColLoc);
-  gl.vertexAttribPointer(pColLoc, 4, gl.FLOAT, false, 24, 8);
-  gl.bindVertexArray(null);
-
-  const uCone = {
-    world: gl.getUniformLocation(coneProg, "uWorld"),
-    origin: gl.getUniformLocation(coneProg, "uOrigin"),
-    dir: gl.getUniformLocation(coneProg, "uDir"),
-    range: gl.getUniformLocation(coneProg, "uRange"),
-    halfFov: gl.getUniformLocation(coneProg, "uHalfFov"),
-    channel: gl.getUniformLocation(coneProg, "uChannel"),
-    dim: gl.getUniformLocation(coneProg, "uDim"),
-  };
-  const uFloor = {
-    xform: gl.getUniformLocation(floorProg, "uXform"),
-    world: gl.getUniformLocation(floorProg, "uWorld"),
-    vision: gl.getUniformLocation(floorProg, "uVision"),
-    theme: gl.getUniformLocation(floorProg, "uTheme"),
-    time: gl.getUniformLocation(floorProg, "uTime"),
-  };
-  const uPrim = {
-    xform: gl.getUniformLocation(primProg, "uXform"),
-    world: gl.getUniformLocation(primProg, "uWorld"),
-    vision: gl.getUniformLocation(primProg, "uVision"),
-    maskMode: gl.getUniformLocation(primProg, "uMaskMode"),
-  };
+  const sheet = document.createElement("canvas");
+  const pen = sheet.getContext("2d", { willReadFrequently: true });
+  let sharp = 0;
 
   let cssW = WORLD_W;
   let cssH = WORLD_H;
-  let pixelW = WORLD_W;
-  let pixelH = WORLD_H;
+  let ratio = 1;
   let scale = 1;
   let offX = 0;
   let offY = 0;
 
-  const pushVert = (x, y, r, g, b, a) => {
-    if (vertCount >= MAX_VERTS) return;
-    const o = vertCount * 6;
-    vertData[o] = figureX + (x - figureX) * figure;
-    vertData[o + 1] = figureY + (y - figureY) * figure;
-    vertData[o + 2] = r;
-    vertData[o + 3] = g;
-    vertData[o + 4] = b;
-    vertData[o + 5] = a;
-    vertCount += 1;
-  };
+  const verts = new Float32Array(PRIM_VERTS * 6);
+  let count = 0;
+  const sprites = new Float32Array(SPRITES * 6 * SPRITE_FLOATS);
+  let spriteCount = 0;
 
-  const pushRect = (x, y, w, h, r, g, b, a) => {
-    pushVert(x, y, r, g, b, a);
-    pushVert(x + w, y, r, g, b, a);
-    pushVert(x, y + h, r, g, b, a);
-    pushVert(x + w, y, r, g, b, a);
-    pushVert(x + w, y + h, r, g, b, a);
-    pushVert(x, y + h, r, g, b, a);
+  const vert = (x, y, [r, g, b], a) => {
+    if (count >= PRIM_VERTS) return;
+    verts.set([x, y, r, g, b, a], count * 6);
+    count += 1;
   };
-
-  const pushQuad = (ax, ay, bx, by, cx, cy, dx, dy, r, g, b, a) => {
-    pushVert(ax, ay, r, g, b, a);
-    pushVert(bx, by, r, g, b, a);
-    pushVert(cx, cy, r, g, b, a);
-    pushVert(ax, ay, r, g, b, a);
-    pushVert(cx, cy, r, g, b, a);
-    pushVert(dx, dy, r, g, b, a);
-  };
-
-  const pushRotRect = (cx, cy, lx, ly, w, h, ang, r, g, b, a) => {
-    const c = Math.cos(ang);
-    const s = Math.sin(ang);
-    const hw = w * 0.5;
-    const hh = h * 0.5;
-    const xf = (x, y) => [cx + x * c - y * s, cy + x * s + y * c];
-    const [ax, ay] = xf(lx - hw, ly - hh);
-    const [bx, by] = xf(lx + hw, ly - hh);
-    const [cx2, cy2] = xf(lx + hw, ly + hh);
-    const [dx, dy] = xf(lx - hw, ly + hh);
-    pushQuad(ax, ay, bx, by, cx2, cy2, dx, dy, r, g, b, a);
-  };
-
-  const pushLine = (ax, ay, bx, by, thick, r, g, b, a) => {
-    const dx = bx - ax;
-    const dy = by - ay;
-    const l = Math.hypot(dx, dy);
+  const triangle = (ax, ay, bx, by, cx, cy, tone, a) => { vert(ax, ay, tone, a); vert(bx, by, tone, a); vert(cx, cy, tone, a); };
+  const line = (ax, ay, bx, by, thick, tone, a, end = a) => {
+    const l = Math.hypot(bx - ax, by - ay);
     if (l < 0.001) return;
-    const nx = (-dy / l) * (thick * 0.5);
-    const ny = (dx / l) * (thick * 0.5);
-    pushQuad(ax + nx, ay + ny, bx + nx, by + ny, bx - nx, by - ny, ax - nx, ay - ny, r, g, b, a);
+    const nx = (-(by - ay) / l) * thick * 0.5;
+    const ny = ((bx - ax) / l) * thick * 0.5;
+    vert(ax + nx, ay + ny, tone, a); vert(bx + nx, by + ny, tone, end); vert(bx - nx, by - ny, tone, end);
+    vert(ax + nx, ay + ny, tone, a); vert(bx - nx, by - ny, tone, end); vert(ax - nx, ay - ny, tone, a);
   };
-
-  const pushCircle = (cx, cy, rad, segs, r, g, b, a) => {
-    for (let i = 0; i < segs; i += 1) {
-      const a0 = (i / segs) * Math.PI * 2;
-      const a1 = ((i + 1) / segs) * Math.PI * 2;
-      pushVert(cx, cy, r, g, b, a);
-      pushVert(cx + Math.cos(a0) * rad, cy + Math.sin(a0) * rad, r, g, b, a);
-      pushVert(cx + Math.cos(a1) * rad, cy + Math.sin(a1) * rad, r, g, b, a);
+  const oval = (cx, cy, rx, ry, tone, a, rim = a, segments = 20) => {
+    for (let i = 0; i < segments; i += 1) {
+      const a0 = (i / segments) * Math.PI * 2;
+      const a1 = ((i + 1) / segments) * Math.PI * 2;
+      vert(cx, cy, tone, a);
+      vert(cx + Math.cos(a0) * rx, cy + Math.sin(a0) * ry, tone, rim);
+      vert(cx + Math.cos(a1) * rx, cy + Math.sin(a1) * ry, tone, rim);
     }
   };
-
-  const pushEllipse = (cx, cy, rx, ry, ang, segs, r, g, b, a) => {
-    const c = Math.cos(ang);
-    const s = Math.sin(ang);
-    for (let i = 0; i < segs; i += 1) {
-      const a0 = (i / segs) * Math.PI * 2;
-      const a1 = ((i + 1) / segs) * Math.PI * 2;
-      const x0 = Math.cos(a0) * rx;
-      const y0 = Math.sin(a0) * ry;
-      const x1 = Math.cos(a1) * rx;
-      const y1 = Math.sin(a1) * ry;
-      pushVert(cx, cy, r, g, b, a);
-      pushVert(cx + x0 * c - y0 * s, cy + x0 * s + y0 * c, r, g, b, a);
-      pushVert(cx + x1 * c - y1 * s, cy + x1 * s + y1 * c, r, g, b, a);
+  const arc = (cx, cy, r, thick, from, to, tone, a, flat = 1) => {
+    const segments = Math.max(6, Math.ceil((Math.abs(to - from) * Math.sqrt(r) * scale) / 2.4));
+    for (let i = 0; i < segments; i += 1) {
+      const a0 = from + ((to - from) * i) / segments;
+      const a1 = from + ((to - from) * (i + 1)) / segments;
+      line(cx + Math.cos(a0) * r, cy + Math.sin(a0) * r * flat, cx + Math.cos(a1) * r, cy + Math.sin(a1) * r * flat, thick, tone, a);
     }
   };
-
-  const pushRing = (cx, cy, rad, thick, segs, r, g, b, a) => {
-    const r0 = Math.max(0, rad - thick * 0.5);
-    const r1 = rad + thick * 0.5;
-    for (let i = 0; i < segs; i += 1) {
-      const a0 = (i / segs) * Math.PI * 2;
-      const a1 = ((i + 1) / segs) * Math.PI * 2;
-      const c0 = Math.cos(a0);
-      const s0 = Math.sin(a0);
-      const c1 = Math.cos(a1);
-      const s1 = Math.sin(a1);
-      pushQuad(
-        cx + c0 * r0, cy + s0 * r0,
-        cx + c1 * r0, cy + s1 * r0,
-        cx + c1 * r1, cy + s1 * r1,
-        cx + c0 * r1, cy + s0 * r1,
-        r, g, b, a,
-      );
-    }
-  };
-
-  const pushArc = (cx, cy, rad, thick, startAng, endAng, segs, r, g, b, a) => {
-    const r0 = Math.max(0, rad - thick * 0.5);
-    const r1 = rad + thick * 0.5;
-    for (let i = 0; i < segs; i += 1) {
-      const a0 = startAng + ((endAng - startAng) * i) / segs;
-      const a1 = startAng + ((endAng - startAng) * (i + 1)) / segs;
-      const c0 = Math.cos(a0);
-      const s0 = Math.sin(a0);
-      const c1 = Math.cos(a1);
-      const s1 = Math.sin(a1);
-      pushQuad(
-        cx + c0 * r0, cy + s0 * r0,
-        cx + c1 * r0, cy + s1 * r0,
-        cx + c1 * r1, cy + s1 * r1,
-        cx + c0 * r1, cy + s0 * r1,
-        r, g, b, a,
-      );
-    }
-  };
-
-  const pushBracket = (cx, cy, half, arm, thick, r, g, b, a) => {
-    const l = cx - half;
-    const ri = cx + half;
-    const t = cy - half;
-    const bo = cy + half;
-    pushLine(l, t + arm, l, t, thick, r, g, b, a);
-    pushLine(l, t, l + arm, t, thick, r, g, b, a);
-    pushLine(ri - arm, t, ri, t, thick, r, g, b, a);
-    pushLine(ri, t, ri, t + arm, thick, r, g, b, a);
-    pushLine(ri, bo - arm, ri, bo, thick, r, g, b, a);
-    pushLine(ri, bo, ri - arm, bo, thick, r, g, b, a);
-    pushLine(l + arm, bo, l, bo, thick, r, g, b, a);
-    pushLine(l, bo, l, bo - arm, thick, r, g, b, a);
-  };
-
-  const pushDashed = (ax, ay, bx, by, dash, gap, thick, r, g, b, a) => {
-    const dx = bx - ax;
-    const dy = by - ay;
-    const total = Math.hypot(dx, dy);
+  const ring = (cx, cy, r, thick, tone, a, flat = 1) => arc(cx, cy, r, thick, 0, Math.PI * 2, tone, a, flat);
+  const dashed = (ax, ay, bx, by, dash, gap, thick, tone, a) => {
+    const total = Math.hypot(bx - ax, by - ay);
     if (total < 1) return;
-    const ux = dx / total;
-    const uy = dy / total;
+    const ux = (bx - ax) / total;
+    const uy = (by - ay) / total;
     for (let d = 0; d < total; d += dash + gap) {
       const end = Math.min(total, d + dash);
-      pushLine(ax + ux * d, ay + uy * d, ax + ux * end, ay + uy * end, thick, r, g, b, a);
+      line(ax + ux * d, ay + uy * d, ax + ux * end, ay + uy * end, thick, tone, a);
+    }
+  };
+  const bracket = (cx, cy, w, h, arm, thick, tone, a) => {
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const [x, y] = [cx + sx * w, cy + sy * h];
+      line(x, y - sy * arm, x, y + (sy * thick) / 2, thick, tone, a);
+      line(x - sx * arm, y, x, y, thick, tone, a);
     }
   };
 
-  const flush = (xform, maskMode) => {
-    if (!vertCount) return;
-    gl.useProgram(primProg);
-    gl.uniform4fv(uPrim.xform, xform);
-    gl.uniform2f(uPrim.world, WORLD_W, WORLD_H);
-    gl.uniform1i(uPrim.vision, 0);
-    gl.uniform1i(uPrim.maskMode, maskMode);
-    gl.bindVertexArray(primVao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, primBuf);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, vertData.subarray(0, vertCount * 6));
-    gl.drawArrays(gl.TRIANGLES, 0, vertCount);
-    vertCount = 0;
+  const sprite = (x, y, w, h, [u0, v0, u1, v1], rect, lamp, kind) => {
+    if (spriteCount >= SPRITES) return;
+    const corners = [[x, y, u0, v0], [x + w, y, u1, v0], [x, y + h, u0, v1], [x + w, y, u1, v0], [x + w, y + h, u1, v1], [x, y + h, u0, v1]];
+    corners.forEach((corner, i) => sprites.set([...corner, ...rect, ...lamp, ...kind], (spriteCount * 6 + i) * SPRITE_FLOATS));
+    spriteCount += 1;
+  };
+  const bind = (unit, tex) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); };
+  const upload = (tex, picture) => {
+    bind(5, tex);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
+  };
+  const flush = (xform) => {
+    if (!count) return;
+    gl.useProgram(own.prim.program);
+    gl.uniform4fv(own.prim.at.uXform, xform);
+    gl.bindVertexArray(own.primArray.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, own.primArray.buffer);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, verts.subarray(0, count * 6));
+    gl.drawArrays(gl.TRIANGLES, 0, count);
+    count = 0;
   };
 
-  const scaleAbout = (x, y, by) => {
-    figureX = x;
-    figureY = y;
-    figure = by;
+  const paintRoom = (level) => {
+    painted = level;
+    upload(own.paintedTex, paintFloor(level));
+    upload(own.setTex, paintSet(level));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, own.floorFbo);
+    gl.viewport(0, 0, WORLD_W * SHARP, ROOM_H * SHARP);
+    gl.disable(gl.BLEND);
+    gl.useProgram(own.bake.program);
+    bind(0, own.paintedTex);
+    gl.uniform1i(own.bake.at.uPainted, 0);
+    gl.uniform2f(own.bake.at.uWorld, WORLD_W, WORLD_H);
+    gl.uniform1i(own.bake.at.uTheme, level.theme);
+    // Its top row is the top of the room, as in the pictures.
+    gl.uniform4f(own.bake.at.uXform, 2 / WORLD_W, 2 / ROOM_H, -1, (2 * ABOVE) / ROOM_H - 1);
+    gl.bindVertexArray(own.bakeArray.vao);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    bind(0, own.floorTex);
+    gl.generateMipmap(gl.TEXTURE_2D);
   };
 
-  // Distinct high-contrast top-down human silhouettes, with a pale rim that holds them off a floor of any colour
-  const drawEnemyFigure = (e, ex, ey) => {
-    const ang = e.facing;
-    const sway = Math.sin(e.stride) * 1.5;
-    const [rimX, rimY] = e.kind === "enforcer" ? [14.4, 22.4] : e.kind === "tech" ? [10.9, 16.1] : [11.9, 17.7];
-    pushCircle(ex + 2, ey + 4, rimY, 14, 0.02, 0.03, 0.04, 0.62);
-    pushEllipse(ex, ey, rimX, rimY, ang, 18, 1.0, 0.94, 0.86, 1);
-
-    if (e.kind === "enforcer") {
-      // Heavy Enforcer: massive armored shoulders, bright amber pauldrons, gloved hands on heavy pump shotgun
-      pushEllipse(ex, ey, 12.5, 20.5, ang, 14, 0.22, 0.12, 0.11, 1);
-      pushRotRect(ex, ey, -2, -15 + sway * 0.5, 12, 8, ang, 0.96, 0.44, 0.22, 1);
-      pushRotRect(ex, ey, -2, 15 - sway * 0.5, 12, 8, ang, 0.96, 0.44, 0.22, 1);
-      pushRotRect(ex, ey, -1, 0, 13, 22, ang, 0.68, 0.24, 0.18, 1);
-      // Two-handed heavy shotgun
-      pushRotRect(ex, ey, 9, -6, 9, 4.5, ang, 0.28, 0.20, 0.18, 1);
-      pushRotRect(ex, ey, 12, 5, 17, 5.2, ang, 0.14, 0.16, 0.18, 1);
-      pushRotRect(ex, ey, 21, 5, 9, 3.4, ang, 0.80, 0.74, 0.64, 1);
-      // Heavy helmet + amber ballistic visor
-      pushCircle(ex, ey, 8.6, 12, 0.14, 0.15, 0.18, 1);
-      pushRotRect(ex, ey, 5.8, 0, 4.0, 9.6, ang, 1.0, 0.78, 0.26, 1);
-    } else if (e.kind === "tech") {
-      // Relay Tech: slim coat + unmistakable glowing cyan relay backpack + twin stub antennas + tablet
-      pushRotRect(ex, ey, -10.5, 0, 9, 17, ang, 0.30, 0.74, 1.0, 1);
-      pushRotRect(ex, ey, -15, -5.5, 6, 2.0, ang, 0.86, 0.96, 1.0, 1);
-      pushRotRect(ex, ey, -15, 5.5, 6, 2.0, ang, 0.86, 0.96, 1.0, 1);
-      pushEllipse(ex, ey, 9.0, 14.2, ang, 14, 0.20, 0.34, 0.46, 1);
-      pushRotRect(ex, ey, 1, -11.5 + sway, 7, 5.2, ang, 0.46, 0.82, 1.0, 1);
-      pushRotRect(ex, ey, 1, 11.5 - sway, 7, 5.2, ang, 0.46, 0.82, 1.0, 1);
-      pushRotRect(ex, ey, 12, 0, 7.2, 10.5, ang, 0.14, 0.18, 0.24, 1);
-      pushRotRect(ex, ey, 12.5, 0, 4.4, 7.4, ang, 0.54, 0.92, 1.0, 1);
-      // Head + headset band
-      pushCircle(ex + Math.cos(ang) * 2.2, ey + Math.sin(ang) * 2.2, 5.8, 12, 0.86, 0.72, 0.60, 1);
-      pushCircle(ex - Math.cos(ang) * 0.8, ey - Math.sin(ang) * 0.8, 6.2, 12, 0.16, 0.19, 0.24, 1);
-      pushRotRect(ex, ey, 0.5, 0, 2.6, 11, ang, 0.84, 0.92, 0.98, 0.92);
-    } else {
-      // Security Guard: crisp crimson shoulder flashes over dark coat, extended arms & sidearm, peaked cap
-      pushEllipse(ex, ey, 10.0, 15.8, ang, 14, 0.15, 0.17, 0.24, 1);
-      pushRotRect(ex, ey, 0, -12.2 + sway, 9, 5.8, ang, 0.96, 0.34, 0.28, 1);
-      pushRotRect(ex, ey, 0, 12.2 - sway, 9, 5.8, ang, 0.96, 0.34, 0.28, 1);
-      pushRotRect(ex, ey, 9.5, 5, 11, 4.6, ang, 0.26, 0.18, 0.18, 1);
-      pushCircle(ex + Math.cos(ang) * 13.5 - Math.sin(ang) * 5, ey + Math.sin(ang) * 13.5 + Math.cos(ang) * 5, 2.4, 8, 0.88, 0.74, 0.60, 1);
-      pushRotRect(ex, ey, 18, 5, 9.5, 3.0, ang, 0.92, 0.88, 0.84, 1);
-      // Head + peaked security cap
-      pushCircle(ex + Math.cos(ang) * 2.0, ey + Math.sin(ang) * 2.0, 5.6, 12, 0.88, 0.74, 0.60, 1);
-      pushCircle(ex - Math.cos(ang) * 0.5, ey - Math.sin(ang) * 0.5, 6.4, 12, 0.13, 0.14, 0.18, 1);
-      pushRotRect(ex, ey, 6.0, 0, 4.2, 8.2, ang, 0.22, 0.24, 0.28, 1);
+  /** Which way the strongest lamp on somebody is, on the screen. */
+  const lampOn = (state, x, y) => {
+    let best = [0, 0, 0, 0];
+    for (const cam of state.cameras) {
+      if (!isPointInCam(x, y, cam, state.walls)) continue;
+      const strength = 0.55 + 0.45 * (1 - Math.hypot(cam.x - x, cam.y - y) / cam.range);
+      if (strength < best[2]) continue;
+      const [dx, dy] = [cam.x - x, (cam.y - y) * 0.6 - 26];
+      const l = Math.hypot(dx, dy) || 1;
+      best = [dx / l, dy / l, strength, cam.side === "red" ? 1 : 0];
     }
-  };
-
-  const drawDownedFigure = (e) => {
-    const ang = e.facing;
-    pushEllipse(e.x, e.y, 12, 7.5, ang + 0.5, 10, 0.28, 0.27, 0.29, 0.82);
-    pushCircle(e.x + Math.cos(ang) * 6.5, e.y + Math.sin(ang) * 6.5, 4.8, 8, 0.15, 0.16, 0.19, 0.88);
-    pushLine(e.x - 4.5, e.y, e.x + 4.5, e.y, 2.2, 0.96, 0.92, 0.28, 0.9);
-    pushLine(e.x, e.y - 4.5, e.x, e.y + 4.5, 2.2, 0.96, 0.92, 0.28, 0.9);
-  };
-
-  // Operative: tailored light-slate trenchcoat shoulders, natural brow & hand, suppressed sidearm
-  const drawOperative = (p, px, py, invulnDim) => {
-    const a = invulnDim ? 0.52 : 1.0;
-    const ang = p.aim;
-    const recoilOff = p.recoil * 0.7;
-    const sway = Math.sin(p.stride) * 1.5;
-
-    pushCircle(px + 2, py + 4, PLAYER_R + 2, 16, 0.02, 0.03, 0.05, 0.55);
-    pushRing(px, py, PLAYER_R + 6.0, 1.8, 22, 0.44, 0.78, 1.0, 0.82 * a);
-
-    // Tailored steel-slate trenchcoat shoulders & dark suit lapels
-    pushEllipse(px, py, 9.6, 15.8, ang, 16, 0.74, 0.80, 0.87, a);
-    pushRotRect(px, py, -1.5, -12.0 + sway, 9, 5.4, ang, 0.86, 0.90, 0.95, a);
-    pushRotRect(px, py, -1.5, 12.0 - sway, 9, 5.4, ang, 0.86, 0.90, 0.95, a);
-    pushRotRect(px, py, 3.0, 0, 7.0, 9.0, ang, 0.14, 0.18, 0.24, a);
-    // Support left arm + extended firing right sleeve, hand, and long suppressed pistol
-    pushRotRect(px, py, 6.5, -7.5 + sway * 0.4, 8, 4.2, ang, 0.68, 0.75, 0.82, a);
-    pushRotRect(px, py, 10 - recoilOff, 5.8, 10.5, 4.6, ang, 0.76, 0.82, 0.88, a);
-    const hx = px + Math.cos(ang) * (14 - recoilOff) - Math.sin(ang) * 5.8;
-    const hy = py + Math.sin(ang) * (14 - recoilOff) + Math.cos(ang) * 5.8;
-    pushCircle(hx, hy, 2.6, 8, 0.90, 0.76, 0.63, a);
-    pushRotRect(px, py, 19.5 - recoilOff, 5.8, 12.5, 3.0, ang, 0.95, 0.92, 0.28, a);
-    // Head: natural brow peeking forward + sleek dark hair crown
-    pushCircle(px + Math.cos(ang) * 2.2, py + Math.sin(ang) * 2.2, 5.8, 12, 0.90, 0.76, 0.63, a);
-    pushCircle(px - Math.cos(ang) * 1.0, py - Math.sin(ang) * 1.0, 6.4, 14, 0.14, 0.17, 0.22, a);
+    return best;
   };
 
   return {
-    resize(width, height, ratio) {
+    resize(width, height, dpr) {
       cssW = Math.max(1, width);
       cssH = Math.max(1, height);
-      pixelW = Math.max(1, Math.round(cssW * ratio));
-      pixelH = Math.max(1, Math.round(cssH * ratio));
-      canvas.width = pixelW;
-      canvas.height = pixelH;
-      scale = Math.min(cssW / WORLD_W, cssH / WORLD_H);
-      offX = (cssW - WORLD_W * scale) * 0.5;
-      offY = (cssH - WORLD_H * scale) * 0.5;
+      ratio = dpr;
+      canvas.width = Math.max(1, Math.round(cssW * ratio));
+      canvas.height = Math.max(1, Math.round(cssH * ratio));
     },
-    screenToWorld(sx, sy) {
-      return [(sx - offX) / scale, (sy - offY) / scale];
-    },
-    worldToScreen(wx, wy) {
-      return [wx * scale + offX, wy * scale + offY];
-    },
-    draw(state, between, calm) {
-      let sx = 0;
-      let sy = 0;
-      if (!calm && state.shake > 0.1) {
-        sx = Math.sin(state.step * 2.7) * state.shake;
-        sy = Math.cos(state.step * 3.3) * state.shake;
+    /** Looks at the whole room for a `near` of 0, and at some of it, round x and y, for 1. */
+    look(x, y, near) {
+      const whole = Math.min(cssW / (WORLD_W + 8), cssH / (ROOM_H + 2));
+      const close = Math.max(whole, Math.min(cssH / 325, cssW / 540));
+      scale = whole * (close / whole) ** near;
+      const hold = (at, size, from, to) => {
+        const half = size / scale / 2;
+        return to - from <= half * 2 ? (from + to) / 2 : Math.max(from + half, Math.min(to - half, at));
+      };
+      offX = cssW / 2 - hold(x, cssW, -6, WORLD_W + 6) * scale;
+      offY = cssH / 2 - hold(y, cssH, -ABOVE - 2, WORLD_H + 6) * scale;
+      const want = Math.min(4, Math.max(1.5, Math.round(close * ratio * 4) / 4));
+      if (want !== sharp) {
+        sharp = want;
+        sheet.width = Math.round(COLUMNS * CELL * sharp);
+        sheet.height = Math.round(ROWS * CELL * sharp);
       }
+    },
+    screenToWorld: (sx, sy) => [(sx - offX) / scale, (sy - offY) / scale],
+    worldToScreen: (wx, wy) => [wx * scale + offX, wy * scale + offY],
+    draw(state, between, calm) {
+      if (gl.isContextLost()) return;
+      if (painted !== state.level) paintRoom(state.level);
+      const shaken = !calm && state.shake > 0.1;
+      const sx = shaken ? Math.sin(state.step * 2.7) * state.shake * 0.7 : 0;
+      const sy = shaken ? Math.cos(state.step * 3.3) * state.shake * 0.7 : 0;
+      const slide = (who) => [who.prevX + (who.x - who.prevX) * between, who.prevY + (who.y - who.prevY) * between];
+      const p = state.player;
+      const [px, py] = slide(p);
+      const clock = calm ? 0 : state.clock;
 
-      // Pass 1: Render exact camera searchlight polygons into Vision FBO
-      gl.bindFramebuffer(gl.FRAMEBUFFER, visionFbo);
+      // What the cameras see.
+      gl.bindFramebuffer(gl.FRAMEBUFFER, own.visionFbo);
       gl.viewport(0, 0, VISION_W, VISION_H);
-      gl.clearColor(0, 0, 0, 1);
+      gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE);
-      gl.useProgram(coneProg);
-      gl.uniform2f(uCone.world, WORLD_W, WORLD_H);
-      gl.bindVertexArray(coneVao);
-      gl.bindBuffer(gl.ARRAY_BUFFER, coneBuf);
-
-      for (let i = 0; i < state.cameras.length; i += 1) {
-        const cam = state.cameras[i];
-        if (!cam.poly || cam.poly.length < 6) continue;
-        const dim = cam.brownoutWarn > 0 ? 1 - cam.brownoutWarn * 0.62 : 1.0;
-        gl.uniform2f(uCone.origin, cam.x, cam.y);
-        gl.uniform2f(uCone.dir, Math.cos(cam.angle), Math.sin(cam.angle));
-        gl.uniform1f(uCone.range, cam.range);
-        gl.uniform1f(uCone.halfFov, cam.fov * 0.5);
-        gl.uniform2f(uCone.channel, cam.side === "yellow" ? 1 : 0, cam.side === "red" ? 1 : 0);
-        gl.uniform1f(uCone.dim, dim);
+      gl.useProgram(own.cone.program);
+      gl.uniform4f(own.cone.at.uXform, 2 / WORLD_W, -2 / WORLD_H, -1, 1);
+      const men = new Float32Array(MEN * 4);
+      const cast = [[px, py, 9.5, p.dash > 0 ? 0.7 : 1]];
+      for (const e of state.enemies) cast.push([...slide(e), e.kind === "enforcer" ? 12.5 : 9, e.alive ? 1 : Math.max(0.42, 1 - e.fell * 0.03)]);
+      cast.slice(0, MEN).forEach((man, i) => men.set(man, i * 4));
+      gl.uniform4fv(own.cone.at.uMen, men);
+      gl.bindVertexArray(own.coneArray.vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, own.coneArray.buffer);
+      for (const cam of state.cameras) {
+        if (cam.poly.length < 6) continue;
+        gl.uniform2f(own.cone.at.uOrigin, cam.x, cam.y);
+        gl.uniform2f(own.cone.at.uDir, Math.cos(cam.angle), Math.sin(cam.angle));
+        gl.uniform1f(own.cone.at.uRange, cam.range);
+        gl.uniform1f(own.cone.at.uHalfFov, cam.fov * 0.5);
+        gl.uniform2f(own.cone.at.uChannel, cam.side === "yellow" ? 1 : 0, cam.side === "red" ? 1 : 0);
+        gl.uniform1f(own.cone.at.uDim, 1 - cam.brownoutWarn * 0.62);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cam.poly), gl.STREAM_DRAW);
         gl.drawArrays(gl.TRIANGLE_FAN, 0, cam.poly.length / 2);
       }
 
-      // Pass 2: Painterly Floor + Blueprint/Searchlight Lighting
+      // The room.
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.viewport(0, 0, pixelW, pixelH);
-      gl.clearColor(0.024, 0.033, 0.048, 1);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(0.02, 0.026, 0.042, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-
-      const ndcScaleX = (scale / cssW) * 2;
-      const ndcScaleY = (-scale / cssH) * 2;
-      const ndcOffX = ((offX + sx * scale) / cssW) * 2 - 1;
-      const ndcOffY = 1 - ((offY + sy * scale) / cssH) * 2;
-      const xform = new Float32Array([ndcScaleX, ndcScaleY, ndcOffX, ndcOffY]);
-
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, visionTex);
-
-      gl.useProgram(floorProg);
-      gl.uniform4fv(uFloor.xform, xform);
-      gl.uniform2f(uFloor.world, WORLD_W, WORLD_H);
-      gl.uniform1i(uFloor.vision, 0);
-      gl.uniform1i(uFloor.theme, state.level.theme ?? 0);
-      gl.uniform1f(uFloor.time, calm ? 0 : state.step / 60);
-      gl.bindVertexArray(floorVao);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      const xform = [(2 * scale) / cssW, (-2 * scale) / cssH, (2 * (offX + sx * scale)) / cssW - 1, 1 - (2 * (offY + sy * scale)) / cssH];
+      const light = ({ at }) => {
+        bind(0, own.visionTex);
+        bind(1, own.floorTex);
+        gl.uniform1i(at.uVision, 0);
+        gl.uniform1i(at.uFloor, 1);
+        gl.uniform2f(at.uWorld, WORLD_W, WORLD_H);
+        gl.uniform4fv(at.uXform, xform);
+      };
+      gl.useProgram(own.floor.program);
+      light(own.floor);
+      gl.uniform1f(own.floor.at.uTime, clock / 60);
+      const panes = new Float32Array(PANES * 2);
+      (state.level.back ?? []).filter(([kind]) => kind === "window").slice(0, PANES).forEach(([, x], i) => panes.set([x, 25], i * 2));
+      gl.uniform2fv(own.floor.at.uPanes, panes);
+      gl.bindVertexArray(own.floorArray.vao);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
 
-      // Pass 3a: Wall contact shadows + orthogonal floor conduits
-      for (let i = 4; i < state.walls.length; i += 1) {
-        const [wx, wy, ww, wh] = state.walls[i];
-        pushRect(wx + 6, wy + 10, ww, wh + 6, 0.02, 0.03, 0.045, 0.48);
-        pushRect(wx - 2, wy + wh - 2, ww + 6, 12, 0.02, 0.03, 0.045, 0.36);
-      }
+      drawGround(state, px, py, slide);
+      flush(xform);
+      drawStanding(state, px, py, slide, clock, calm);
+      gl.useProgram(own.sprite.program);
+      light(own.sprite);
+      bind(2, own.setTex);
+      bind(3, own.peopleTex);
+      gl.uniform1i(own.sprite.at.uSet, 2);
+      gl.uniform1i(own.sprite.at.uPeople, 3);
+      gl.uniform2f(own.sprite.at.uCell, 1 / (COLUMNS * CELL), 1 / (ROWS * CELL));
+      gl.bindVertexArray(own.spriteArray.vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, own.spriteArray.buffer);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, sprites.subarray(0, spriteCount * 6 * SPRITE_FLOATS));
+      gl.drawArrays(gl.TRIANGLES, 0, spriteCount * 6);
+      spriteCount = 0;
 
-      for (let i = 0; i < state.cameras.length; i += 1) {
-        const cam = state.cameras[i];
-        if (!cam.junction) continue;
-        const j = state.junctions.find((item) => item.id === cam.junction);
-        if (!j) continue;
-        const isY = cam.side === "yellow";
-        const cr = isY ? 0.95 : 0.96;
-        const cg = isY ? 0.91 : 0.30;
-        const cb = isY ? 0.26 : 0.26;
-        const elbowX = cam.x;
-        const elbowY = j.y;
-        pushDashed(j.x, j.y, elbowX, elbowY, 9, 7, 1.8, cr, cg, cb, 0.32);
-        pushDashed(elbowX, elbowY, cam.x, cam.y, 9, 7, 1.8, cr, cg, cb, 0.32);
-        pushCircle(elbowX, elbowY, 2.8, 8, cr, cg, cb, 0.44);
-      }
-      flush(xform, 0);
-
-      // Pass 3b: Multi-layered 2.5D Architectural Walls with theme-specific craft (Vision-shaded maskMode = 2)
-      const theme = state.level.theme ?? 0;
-      const wallBase =
-        theme === 0 ? [0.24, 0.21, 0.18] :
-        theme === 1 ? [0.17, 0.21, 0.24] :
-        theme === 2 ? [0.21, 0.20, 0.18] :
-        theme === 3 ? [0.15, 0.19, 0.24] :
-        [0.27, 0.18, 0.13];
-      const wallTop = [wallBase[0] * 1.38, wallBase[1] * 1.38, wallBase[2] * 1.38];
-      const wallTrim = [wallBase[0] * 2.15, wallBase[1] * 2.15, wallBase[2] * 2.15];
-      const lift = 12;
-
-      for (let i = 0; i < state.walls.length; i += 1) {
-        const [wx, wy, ww, wh] = state.walls[i];
-        const ty = wy - lift * 0.45;
-        pushRect(wx, wy + wh - 2, ww, lift, wallBase[0] * 0.50, wallBase[1] * 0.50, wallBase[2] * 0.54, 1);
-        if (i >= 4 && ww >= 46) {
-          for (let rx = wx + 20; rx < wx + ww - 8; rx += 22) {
-            pushLine(rx, wy + wh - 1, rx, wy + wh + lift - 3, 1.2, wallBase[0] * 0.28, wallBase[1] * 0.28, wallBase[2] * 0.32, 0.85);
-          }
-        }
-        pushRect(wx, ty, ww, wh, wallTop[0], wallTop[1], wallTop[2], 1);
-        if (i >= 4 && ww > 20 && wh > 20) {
-          pushRect(wx + 5, ty + 5, ww - 10, wh - 10, wallBase[0] * 0.94, wallBase[1] * 0.94, wallBase[2] * 0.96, 1);
-          if (theme === 0 && ww >= 56 && wh >= 56) {
-            // Marble column brass cap inlay
-            pushRect(wx + 12, ty + 12, ww - 24, wh - 24, 0.32, 0.29, 0.24, 1);
-            pushLine(wx + 12, ty + 12, wx + ww - 12, ty + 12, 1.6, 0.78, 0.65, 0.34, 0.85);
-            pushLine(wx + 12, ty + wh - 12, wx + ww - 12, ty + wh - 12, 1.6, 0.78, 0.65, 0.34, 0.85);
-          } else if (theme === 1 && ww >= 70 && wh <= 60) {
-            // Courtyard planter box foliage strip
-            pushRect(wx + 8, ty + 8, ww - 16, wh - 16, 0.16, 0.29, 0.21, 1);
-            pushCircle(wx + 24, ty + wh * 0.5, 9, 8, 0.22, 0.38, 0.25, 0.9);
-            pushCircle(wx + ww - 24, ty + wh * 0.5, 10, 8, 0.18, 0.34, 0.22, 0.9);
-          } else if (theme === 2 && ww >= 80 && wh <= 60) {
-            // Freight crate cross slats
-            pushLine(wx + 8, ty + 8, wx + ww - 8, ty + wh - 8, 2.2, 0.42, 0.36, 0.24, 0.75);
-            pushLine(wx + ww - 8, ty + 8, wx + 8, ty + wh - 8, 2.2, 0.42, 0.36, 0.24, 0.75);
-          } else if (theme === 3 && wh > ww * 1.8) {
-            // Server rack bay lights
-            for (let ly = ty + 16; ly < ty + wh - 14; ly += 22) {
-              pushRect(wx + ww * 0.5 - 6, ly, 12, 3.2, 0.26, 0.62, 0.84, 0.85);
-            }
-          } else if (theme === 4 && (ww > 100 || wh > 100)) {
-            // Archive walnut shelf bays with gilded trim lines
-            pushLine(wx + 8, ty + wh * 0.5, wx + ww - 8, ty + wh * 0.5, 1.8, 0.68, 0.54, 0.28, 0.7);
-          }
-        }
-        pushLine(wx, ty, wx + ww, ty, 2.0, wallTrim[0], wallTrim[1], wallTrim[2], 1);
-        pushLine(wx, ty, wx, ty + wh, 1.8, wallTrim[0] * 0.88, wallTrim[1] * 0.88, wallTrim[2] * 0.88, 1);
-        pushLine(wx, ty + wh, wx + ww, ty + wh, 1.6, wallBase[0] * 0.45, wallBase[1] * 0.45, wallBase[2] * 0.5, 1);
-        pushLine(wx + ww, ty, wx + ww, ty + wh, 1.6, wallBase[0] * 0.55, wallBase[1] * 0.55, wallBase[2] * 0.6, 1);
-      }
-      flush(xform, 2);
-
-      // Pass 3c: Enemies (STRICTLY VISION-MASKED!)
-      for (let i = 0; i < state.enemies.length; i += 1) {
-        const e = state.enemies[i];
-        if (!e.alive) {
-          drawDownedFigure(e);
-          continue;
-        }
-        const ex = e.prevX + (e.x - e.prevX) * between;
-        const ey = e.prevY + (e.y - e.prevY) * between;
-        scaleAbout(ex, ey, FIGURE);
-        drawEnemyFigure(e, ex, ey);
-        scaleAbout(0, 0, 1);
-      }
-      flush(xform, 1);
-
-      // Whoever is taking aim is seen, wherever they stand
-      for (let i = 0; i < state.enemies.length; i += 1) {
-        const e = state.enemies[i];
-        if (!e.alive || e.windup <= 0 || e.seenYellow || e.seenRed) continue;
-        scaleAbout(e.x, e.y, FIGURE);
-        drawEnemyFigure(e, e.x, e.y);
-        scaleAbout(0, 0, 1);
-      }
-
-      // Pass 3d: Always-visible tactical layer
-      for (let i = 0; i < state.rings.length; i += 1) {
-        const ring = state.rings[i];
-        const frac = ring.life / ring.maxLife;
-        const alpha = frac * (ring.tone === "foot" ? 0.82 : 0.78);
-        let col = [0.78, 0.85, 0.92];
-        if (ring.tone === "yellow") col = [0.95, 0.91, 0.26];
-        else if (ring.tone === "red") col = [1.0, 0.32, 0.28];
-        else if (ring.tone === "blue") col = [0.36, 0.72, 1.0];
-        pushRing(ring.x, ring.y, ring.r, ring.tone === "foot" ? 2.3 : 2.4, 24, col[0], col[1], col[2], alpha);
-        if (ring.tone === "foot" && frac > 0.48) {
-          pushCircle(ring.x, ring.y, 3.0, 8, col[0], col[1], col[2], (frac - 0.48) * 1.45);
-        }
-      }
-
-      // Junction Breaker Boxes
-      for (let i = 0; i < state.junctions.length; i += 1) {
-        const j = state.junctions[i];
-        const hasRed = state.cameras.some((c) => c.junction === j.id && c.side === "red");
-        const col = hasRed ? [1.0, 0.31, 0.26] : [0.95, 0.91, 0.25];
-        const near = state.nearbyInteract && state.nearbyInteract.target === j;
-        if (near) pushRing(j.x, j.y, 25, 2.0, 20, col[0], col[1], col[2], 0.75);
-        pushRect(j.x - 14, j.y - 13, 28, 26, 0.09, 0.11, 0.14, 1);
-        pushRect(j.x - 11, j.y - 10, 22, 20, 0.17, 0.20, 0.24, 1);
-        pushBracket(j.x, j.y, 16, 6, 2.2, col[0], col[1], col[2], 0.95);
-        pushRect(j.x - 7, j.y - 6, 14, 4, col[0], col[1], col[2], 0.95);
-        pushRect(j.x - 7, j.y + 1, 8, 4, 0.28, 0.33, 0.38, 1);
-        pushCircle(j.x + 5, j.y + 3, 2.5, 8, col[0], col[1], col[2], 1);
-      }
-
-      // Payphone Booths
-      for (let i = 0; i < state.phones.length; i += 1) {
-        const ph = state.phones[i];
-        const ready = ph.cd <= 0;
-        const near = state.nearbyInteract && state.nearbyInteract.target === ph;
-        const col = ready ? [0.36, 0.74, 1.0] : [0.38, 0.46, 0.54];
-        if (near) pushRing(ph.x, ph.y, 25, 2.0, 20, 0.36, 0.74, 1.0, 0.78);
-        pushRect(ph.x - 11, ph.y - 15, 22, 30, 0.09, 0.17, 0.27, 1);
-        pushRect(ph.x - 8, ph.y - 12, 16, 5, col[0], col[1], col[2], 0.95);
-        pushRect(ph.x - 5, ph.y - 4, 11, 14, 0.68, 0.76, 0.84, 0.92);
-        pushRect(ph.x - 2, ph.y + 2, 5, 5, 0.10, 0.14, 0.20, 1);
-        pushLine(ph.x - 8, ph.y - 5, ph.x - 8, ph.y + 9, 3.8, 0.06, 0.09, 0.13, 1);
-        pushCircle(ph.x - 7, ph.y - 5, 3.4, 8, col[0], col[1], col[2], 1);
-        pushCircle(ph.x - 7, ph.y + 9, 3.4, 8, col[0], col[1], col[2], 1);
-        pushBracket(ph.x, ph.y, 18, 5, 1.8, col[0], col[1], col[2], 0.88);
-      }
-
-      // Espresso Machines
-      for (let i = 0; i < state.props.length; i += 1) {
-        const pr = state.props[i];
-        if (pr.broken) {
-          pushEllipse(pr.x + 2, pr.y + 3, 15, 10, 0.3, 12, 0.22, 0.12, 0.07, 0.85);
-          pushRotRect(pr.x, pr.y, 0, 0, 18, 12, 0.25, 0.50, 0.30, 0.18, 1);
-          pushLine(pr.x - 7, pr.y - 6, pr.x + 7, pr.y + 6, 2, 0.85, 0.58, 0.34, 0.75);
-          pushLine(pr.x + 7, pr.y - 6, pr.x - 7, pr.y + 6, 2, 0.85, 0.58, 0.34, 0.75);
-        } else {
-          pushRect(pr.x - 14, pr.y - 10, 28, 20, 0.20, 0.13, 0.09, 1);
-          pushRect(pr.x - 11, pr.y - 8, 22, 11, 0.80, 0.50, 0.24, 1);
-          pushRect(pr.x - 9, pr.y - 6, 18, 4, 0.96, 0.74, 0.46, 0.92);
-          pushRect(pr.x - 10, pr.y + 3, 20, 5, 0.64, 0.68, 0.72, 1);
-          pushCircle(pr.x - 4.5, pr.y + 5.5, 2.5, 8, 0.97, 0.97, 0.95, 1);
-          pushCircle(pr.x + 4.5, pr.y + 5.5, 2.5, 8, 0.97, 0.97, 0.95, 1);
-          const drift = calm ? 0 : Math.sin(state.step * 0.05) * 2.2;
-          pushCircle(pr.x - 3 + drift * 0.5, pr.y - 13, 3.0, 8, 0.92, 0.90, 0.86, 0.25);
-          pushCircle(pr.x + 4 - drift * 0.5, pr.y - 16, 2.4, 8, 0.92, 0.90, 0.86, 0.19);
-        }
-      }
-
-      // Security Camera Housings
-      for (let i = 0; i < state.cameras.length; i += 1) {
-        const cam = state.cameras[i];
-        const disabled = cam.blind > 0 || cam.brownout;
-        const col = disabled ? [0.36, 0.42, 0.48] : cam.side === "yellow" ? [0.96, 0.92, 0.28] : [1.0, 0.29, 0.25];
-        pushCircle(cam.x, cam.y, 7.5, 12, 0.10, 0.13, 0.17, 1);
-        pushRing(cam.x, cam.y, 8, 1.8, 12, col[0], col[1], col[2], disabled ? 0.5 : 0.88);
-        pushRotRect(cam.x, cam.y, 5, 0, 15, 9, cam.angle, 0.17, 0.21, 0.26, 1);
-        pushRotRect(cam.x, cam.y, 12.5, 0, 4.5, 10.5, cam.angle, 0.09, 0.11, 0.14, 1);
-        if (!disabled) {
-          const lx = cam.x + Math.cos(cam.angle) * 14.5;
-          const ly = cam.y + Math.sin(cam.angle) * 14.5;
-          const dim = cam.brownoutWarn > 0 ? 1 - cam.brownoutWarn * 0.55 : 1;
-          pushCircle(lx, ly, 3.2, 10, col[0], col[1], col[2], dim);
-          pushCircle(lx, ly, 6.4, 12, col[0], col[1], col[2], 0.22 * dim);
-        }
-        if (cam.brownoutWarn > 0) {
-          const rem = 1 - cam.brownoutWarn;
-          pushArc(cam.x, cam.y, 16, 2.8, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * rem, 18, 1.0, 0.72, 0.22, 0.92);
-        }
-        if (cam.blind > 0) {
-          const frac = cam.blind / 210;
-          pushArc(cam.x, cam.y, 15, 2.4, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * frac, 16, 0.36, 0.70, 1.0, 0.92);
-        }
-      }
-
-      // Enemy predictive brackets & firing telegraphs
-      for (let i = 0; i < state.enemies.length; i += 1) {
-        const e = state.enemies[i];
-        if (!e.alive) continue;
-        const ex = e.prevX + (e.x - e.prevX) * between;
-        const ey = e.prevY + (e.y - e.prevY) * between;
-
-        if (e.seenYellow) {
-          pushDashed(ex, ey, ex + e.vx * 36, ey + e.vy * 36, 5, 4, 1.8, 0.96, 0.92, 0.28, 0.78);
-          const locked = state.aimLock && state.aimLock.kind === "enemy" && state.aimLock.target === e;
-          pushBracket(ex, ey, locked ? 24 : 21, locked ? 8 : 6, locked ? 2.8 : 2.0, 0.96, 0.92, 0.28, 1);
-        } else if (e.seenRed) {
-          const r = 22;
-          pushLine(ex, ey - r, ex + r * 0.9, ey + r * 0.75, 1.8, 1.0, 0.30, 0.25, 0.88);
-          pushLine(ex + r * 0.9, ey + r * 0.75, ex - r * 0.9, ey + r * 0.75, 1.8, 1.0, 0.30, 0.25, 0.88);
-          pushLine(ex - r * 0.9, ey + r * 0.75, ex, ey - r, 1.8, 1.0, 0.30, 0.25, 0.88);
-        }
-
-        if (e.repairing > 0) {
-          const pct = e.repairing / 58;
-          pushArc(ex, ey, 24, 2.8, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * pct, 18, 1.0, 0.30, 0.26, 0.92);
-        }
-
-        if (e.windup > 0) {
-          const pct = 1 - e.windup / e.windupMax;
-          const len = e.kind === "enforcer" ? 210 : 280;
-          const spreads = e.kind === "enforcer" ? [-0.17, 0, 0.17] : [0];
-          for (let s = 0; s < spreads.length; s += 1) {
-            const a = e.aimAngle + spreads[s];
-            const [hx, hy] = castRay(ex, ey, a, len, state.walls);
-            pushLine(ex, ey, hx, hy, 1.4 + pct * 2.2, 1.0, 0.30, 0.24, 0.36 + pct * 0.56);
-          }
-        }
-      }
-
-      if (state.aimLock && state.aimLock.kind === "camera") {
-        const cam = state.aimLock.target;
-        pushBracket(cam.x, cam.y, 18, 6, 2.5, 0.36, 0.72, 1.0, 1);
-      }
-
-      // Operative (ALWAYS VISIBLE)
-      const p = state.player;
-      const px = p.prevX + (p.x - p.prevX) * between;
-      const py = p.prevY + (p.y - p.prevY) * between;
-      const lockCol =
-        state.aimLock && state.aimLock.kind === "enemy"
-          ? [0.96, 0.92, 0.28]
-          : state.aimLock && state.aimLock.kind === "camera"
-            ? [0.36, 0.74, 1.0]
-            : state.aimLock && state.aimLock.kind === "hostile-feed"
-              ? [1.0, 0.32, 0.28]
-              : [0.58, 0.67, 0.76];
-
-      const aimLen = state.aimLock && state.aimLock.target
-        ? Math.hypot(state.aimLock.target.x - px, state.aimLock.target.y - py)
-        : Math.min(130, Math.hypot(state.aimWorld[0] - px, state.aimWorld[1] - py));
-      pushDashed(
-        px, py,
-        px + Math.cos(p.aim) * aimLen, py + Math.sin(p.aim) * aimLen,
-        6, 6, state.aimLock && state.aimLock.kind === "enemy" ? 2.2 : 1.3,
-        lockCol[0], lockCol[1], lockCol[2], state.aimLock ? 0.78 : 0.30,
-      );
-
-      if (p.dash > 0) {
-        pushCircle(px - p.dashDx * 16, py - p.dashDy * 16, PLAYER_R, 14, 0.40, 0.76, 1.0, 0.38);
-        pushCircle(px - p.dashDx * 28, py - p.dashDy * 28, PLAYER_R * 0.8, 12, 0.40, 0.76, 1.0, 0.18);
-      }
-      scaleAbout(px, py, FIGURE);
-      drawOperative(p, px, py, p.invuln > 0 && (calm || state.step % 6 < 3));
-      scaleAbout(0, 0, 1);
-
-      if (!calm && p.recoil >= 5) {
-        const mx = px + Math.cos(p.aim) * 32;
-        const my = py + Math.sin(p.aim) * 32;
-        pushCircle(mx, my, 5.2, 8, 1.0, 0.96, 0.56, 0.88);
-      }
-
-      if (p.dashCd > 0) {
-        const ready = 1 - p.dashCd / 32;
-        pushArc(px, py, PLAYER_R + 10, 2.0, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * ready, 16, 0.40, 0.76, 1.0, 0.74);
-      }
-
-      if (p.redLock > 0.02) {
-        const lockR = PLAYER_R + 6 + (1 - p.redLock) * 26;
-        pushRing(px, py, lockR, 2.6, 22, 1.0, 0.26, 0.22, 0.45 + p.redLock * 0.55);
-      }
-
-      // Tactical Aim Reticle + Chamber Cycle Arc
-      const ax = state.aimWorld[0];
-      const ay = state.aimWorld[1];
-      if (p.fireCd > 0) {
-        const ready = 1 - p.fireCd / FIRE_CD_MAX;
-        pushArc(ax, ay, 13, 2.2, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * ready, 16, lockCol[0], lockCol[1], lockCol[2], 0.94);
-        if (p.fireBuffer > 0) pushCircle(ax, ay, 3.0, 8, 0.96, 0.92, 0.28, 0.92);
-      } else if (state.aimLock && (state.aimLock.kind === "enemy" || state.aimLock.kind === "camera")) {
-        pushBracket(ax, ay, 11, 4.5, 2.2, lockCol[0], lockCol[1], lockCol[2], 0.96);
-        pushCircle(ax, ay, 2.2, 8, lockCol[0], lockCol[1], lockCol[2], 1);
-      } else if (state.aimLock && state.aimLock.kind === "hostile-feed") {
-        pushLine(ax - 6, ay - 6, ax + 6, ay + 6, 2.0, 1.0, 0.32, 0.28, 0.92);
-        pushLine(ax + 6, ay - 6, ax - 6, ay + 6, 2.0, 1.0, 0.32, 0.28, 0.92);
-      } else {
-        pushLine(ax - 8, ay, ax - 3, ay, 1.6, 0.80, 0.87, 0.94, 0.74);
-        pushLine(ax + 3, ay, ax + 8, ay, 1.6, 0.80, 0.87, 0.94, 0.74);
-        pushLine(ax, ay - 8, ax, ay - 3, 1.6, 0.80, 0.87, 0.94, 0.74);
-        pushLine(ax, ay + 3, ax, ay + 8, 1.6, 0.80, 0.87, 0.94, 0.74);
-      }
-
-      // Enemy bullets
-      for (let i = 0; i < state.bullets.length; i += 1) {
-        const b = state.bullets[i];
-        pushLine(b.x - b.vx * 1.5, b.y - b.vy * 1.5, b.x, b.y, 4.4, 1.0, 0.36, 0.26, 0.95);
-        pushCircle(b.x, b.y, 3.6, 8, 1.0, 0.90, 0.74, 1);
-      }
-
-      // Player shot tracers
-      for (let i = 0; i < state.tracers.length; i += 1) {
-        const tr = state.tracers[i];
-        const a = tr.life / tr.maxLife;
-        const col = tr.tone === "yellow" ? [0.96, 0.92, 0.28] : tr.tone === "blue" ? [0.36, 0.74, 1.0] : [1.0, 0.35, 0.30];
-        pushLine(tr.ax, tr.ay, tr.bx, tr.by, 3.4 * a + 1.0, col[0], col[1], col[2], a);
-      }
-
-      flush(xform, 0);
+      drawSigns(state, px, py, slide, calm);
+      flush(xform);
     },
     destroy() {
-      gl.deleteBuffer(coneBuf);
-      gl.deleteBuffer(floorBuf);
-      gl.deleteBuffer(primBuf);
-      gl.deleteVertexArray(coneVao);
-      gl.deleteVertexArray(floorVao);
-      gl.deleteVertexArray(primVao);
-      gl.deleteTexture(visionTex);
-      gl.deleteFramebuffer(visionFbo);
-      gl.deleteProgram(coneProg);
-      gl.deleteProgram(floorProg);
-      gl.deleteProgram(primProg);
+      canvas.removeEventListener("webglcontextlost", onLost);
+      canvas.removeEventListener("webglcontextrestored", onRestored);
       // A browser allows only so many contexts, and a new one is made each time the game starts again.
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     },
   };
+
+  // On the floor, under everybody's feet.
+  function drawGround(state, px, py, slide) {
+    for (const cam of state.cameras) {
+      const box = cam.junction && state.junctions.find((j) => j.id === cam.junction);
+      if (!box) continue;
+      const tone = cam.side === "yellow" ? YELLOW : RED;
+      dashed(box.x, box.y, cam.x, box.y, 7, 6, 1.6, tone, 0.36);
+      dashed(cam.x, box.y, cam.x, cam.y, 7, 6, 1.6, tone, 0.36);
+    }
+    for (const r of state.rings) {
+      const left = r.life / r.maxLife;
+      const tone = { yellow: YELLOW, red: RED, blue: BLUE }[r.tone] ?? PALE;
+      ring(r.x, r.y, r.r, r.tone === "foot" ? 1.9 : 2.2, tone, left * (r.tone === "foot" ? 0.8 : 0.72));
+      if (r.angle === undefined) continue;
+      // A shoe, on the side that came down.
+      const [c, s] = [Math.cos(r.angle), Math.sin(r.angle)];
+      const [fx, fy] = [r.x - s * 4.4 * r.side, r.y + c * 4.4 * r.side];
+      line(fx - c * 1.5, fy - s * 1.5, fx + c * 4.6, fy + s * 4.6, 4.4, tone, Math.min(1, left * 1.5));
+      line(fx - c * 5.4, fy - s * 5.4, fx - c * 3, fy - s * 3, 3.6, tone, Math.min(1, left * 1.5));
+    }
+    const at = state.nearbyInteract?.target;
+    if (at) ring(at.x, at.y, 21, 2, state.nearbyInteract.kind === "junction" ? YELLOW : BLUE, 0.85, 0.56);
+    const p = state.player;
+    oval(px + 2, py + 1, 15, 7.5, INK, 0.6, 0);
+    ring(px, py, 14, 1.7, BLUE, 0.85, 0.56);
+    if (p.dashCd > 0) arc(px, py, 18, 2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - p.dashCd / 32), BLUE, 0.7, 0.56);
+    if (p.redLock > 0.02) ring(px, py, 17 + (1 - p.redLock) * 30, 2.8, RED, 0.45 + p.redLock * 0.55, 0.56);
+    for (const e of state.enemies) {
+      if (!e.seenYellow && !e.seenRed && e.alive && e.windup <= 0) continue;
+      const [x, y] = slide(e);
+      oval(x + 2, y + 1, e.kind === "enforcer" ? 19 : 15, e.kind === "enforcer" ? 9 : 7.5, INK, 0.62, 0);
+      if (e.repairing > 0) arc(x, y, 24, 2.8, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * e.repairing) / 58, RED, 0.92, 0.56);
+    }
+  }
+
+  // Whoever and whatever stands up, from the back of the room to the front.
+  function drawStanding(state, px, py, slide, clock, calm) {
+    const standing = [];
+    const { walls, level } = state;
+    for (let i = 4; i < walls.length; i += 1) {
+      const [x, y, w, h] = walls[i];
+      const kind = level.pieces?.[i - 4] ?? "wall";
+      const over = TALL[kind] + 6;
+      const tall = { hedge: 12, planter: 14, plinth: 8, desk: 18, ticker: 18, column: 60, lorry: 56, container: 36, racking: 34, server: 38, shelf: 40, kiosk: 44, bench: 14, console: 24, sofa: 10, bar: 25, piano: 14, crates: 28, wall: 34 }[kind];
+      const from = { column: 62, lorry: 22, container: 40, server: 42 }[kind] ?? over;
+      standing.push([y + h, () => {
+        const [a, b, c, d] = [x - 9, y - from, x + w + 9, y + h + 3];
+        sprite(a, b, c - a, d - b, [a / WORLD_W, (b + ABOVE) / SHEET_H, c / WORLD_W, (d + ABOVE) / SHEET_H], [x, y, w, h], [0, 0, 0, 0], [0, 0, tall, 1]);
+      }]);
+    }
+    const thing = (index, x, y, glow, w = THING) => standing.push([y, () => {
+      const v0 = SHELF / SHEET_H;
+      sprite(x - THING_FOOT[0], y - THING_FOOT[1], w, THING, [(index * THING) / WORLD_W, v0, ((index + 1) * THING) / WORLD_W, 1], [x - 12, y - 6, 24, 6], [0, 0, 0, 0], [0, glow, 44, 1]);
+    }]);
+    for (const j of state.junctions) thing(state.cameras.some((c) => c.junction === j.id && c.side === "red") ? THINGS.breakerRed : THINGS.breakerYellow, j.x, j.y + 5, 0.5);
+    for (const ph of state.phones) thing(ph.ringTimer > 0 ? THINGS.ringing : THINGS.phone, ph.x + (ph.ringTimer > 0 && !calm ? Math.sin(ph.ringTimer * 1.9) * 0.9 : 0), ph.y + 5, ph.cd > 0 ? 0.12 : 0.55);
+    for (const cup of state.props) thing(cup.broken ? THINGS.broken : THINGS.coffee, cup.x, cup.y + 6, 0.2);
+
+    pen.setTransform(1, 0, 0, 1, 0, 0);
+    pen.clearRect(0, 0, sheet.width, sheet.height);
+    let cell = 0;
+    const person = (who, x, y, outline, show, alpha = 1) => {
+      if (cell >= COLUMNS * ROWS) return;
+      const [column, row] = [cell % COLUMNS, Math.floor(cell / COLUMNS)];
+      cell += 1;
+      pen.setTransform(sharp, 0, 0, sharp, (column * CELL + FOOT[0]) * sharp, (row * CELL + FOOT[1]) * sharp);
+      paint(pen, who);
+      const uv = [column / COLUMNS, row / ROWS, (column + 1) / COLUMNS, (row + 1) / ROWS];
+      const lamp = lampOn(state, x, y);
+      const rect = [x - 10, y, 20, 1];
+      if (level.theme < 2) sprite(x - FOOT[0], y + 3 + FOOT[1], CELL, -CELL, uv, rect, lamp, [2, show, 0, 1]);
+      standing.push([y, () => sprite(x - FOOT[0], y - FOOT[1], CELL, CELL, uv, rect, lamp, [1, show, outline, alpha])]);
+    };
+    const p = state.player;
+    person({
+      kind: "ida", face: 0, facing: p.aim, stride: p.stride, moving: p.moving, clock, still: calm,
+      aim: state.status === "playing" ? Math.min(1, 0.35 + p.recoil * 0.2 + (state.aimLock ? 0.65 : 0)) : 0,
+      recoil: p.recoil, dash: p.dash > 0 ? Math.min(1, (12 - p.dash) / 3, p.dash / 3) : 0, swayX: p.swayX, swayY: p.swayY,
+      fell: state.status === "downed" ? state.after : -1,
+    }, px, py, 1, 1, p.invuln > 0 && state.status === "playing" && (calm || state.step % 6 < 3) ? 0.55 : 1);
+    for (const e of state.enemies) {
+      const isAiming = e.alive && e.windup > 0;
+      const isSeen = e.seenYellow || e.seenRed;
+      if (e.alive && !isSeen && !isAiming) continue;
+      const [x, y] = slide(e);
+      person({
+        kind: e.kind, face: e.face, facing: e.facing, stride: e.stride, moving: e.vx || e.vy ? 1 : 0, clock, still: calm,
+        aim: isAiming ? Math.min(1, (e.windupMax - e.windup) / 9) : e.shootCd > e.cooled ? Math.min(1, (e.shootCd - e.cooled) / 10) : 0,
+        recoil: Math.max(0, e.shootCd - e.cooled - 14), fell: e.alive ? -1 : e.fell,
+      }, x, y, isAiming && !isSeen ? 2 : 0, e.alive ? (isAiming ? 1 : 0) : 0.62);
+    }
+    upload(own.peopleTex, sheet);
+    standing.sort((a, b) => a[0] - b[0]);
+    for (const [, draw] of standing) draw();
+  }
+
+  // Whatever the game has to say, over all of it.
+  function drawSigns(state, px, py, slide, calm) {
+    const p = state.player;
+    for (const cam of state.cameras) {
+      const isOff = cam.blind > 0 || cam.brownout;
+      const tone = isOff ? [0.4, 0.46, 0.53] : cam.side === "yellow" ? YELLOW : RED;
+      const y = cam.y - CHEST;
+      // A lamp on a post, with its lens where it looks.
+      line(cam.x, cam.y, cam.x, y, 3.6, INK, 1);
+      line(cam.x, cam.y, cam.x, y, 1.8, [0.34, 0.39, 0.46], 1);
+      oval(cam.x, cam.y, 5.4, 2.8, INK, 1);
+      const [c, s] = [Math.cos(cam.angle), Math.sin(cam.angle) * 0.7];
+      line(cam.x - c * 9, y - s * 9, cam.x + c * 10, y + s * 10, 13, INK, 1);
+      line(cam.x - c * 7.6, y - s * 7.6, cam.x + c * 8.4, y + s * 8.4, 10, isOff ? [0.24, 0.27, 0.32] : [0.52, 0.58, 0.66], 1);
+      line(cam.x - c * 7.6, y - s * 7.6 - 2.6, cam.x + c * 8.4, y + s * 8.4 - 2.6, 3, isOff ? [0.32, 0.36, 0.42] : [0.76, 0.82, 0.88], 1);
+      oval(cam.x + c * 10, y + s * 10, 5.6, 5.6, INK, 1);
+      if (!isOff) oval(cam.x + c * 11, y + s * 11, 17, 17, tone, 0.42 * (1 - cam.brownoutWarn * 0.7), 0);
+      oval(cam.x + c * 10, y + s * 10, 4, 4, tone, 1 - cam.brownoutWarn * 0.55);
+      if (!isOff) oval(cam.x + c * 10 - 1, y + s * 10 - 1.2, 1.4, 1.4, [1, 1, 1], 0.9);
+      if (cam.brownoutWarn > 0) arc(cam.x, y, 19, 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - cam.brownoutWarn), [1, 0.72, 0.22], 0.95);
+      if (cam.blind > 0) arc(cam.x, y, 19, 3, -Math.PI / 2, (-Math.PI / 2) + (Math.PI * 2 * cam.blind) / 210, BLUE, 0.95);
+      if (state.aimLock?.kind === "camera" && state.aimLock.target === cam) bracket(cam.x, y, 19, 19, 7, 2.6, BLUE, 1);
+    }
+
+    const [left, top] = [(0 - offX) / scale, (0 - offY) / scale];
+    const [right, bottom] = [(cssW - offX) / scale, (cssH - offY) / scale];
+    const unit = 1 / scale;
+    /** Points to something that is out of the picture. */
+    const point = (x, y, tone, size) => {
+      const inset = 20 * unit;
+      const cx = Math.max(left + inset, Math.min(right - inset, x));
+      const cy = Math.max(top + inset, Math.min(bottom - inset, y));
+      if (cx === x && cy === y) return;
+      const a = Math.atan2(y - cy, x - cx);
+      const tri = (r, colour) => triangle(
+        cx + Math.cos(a) * r, cy + Math.sin(a) * r,
+        cx + Math.cos(a + 2.35) * r, cy + Math.sin(a + 2.35) * r,
+        cx + Math.cos(a - 2.35) * r, cy + Math.sin(a - 2.35) * r, colour, 1);
+      tri((size + 4) * unit, INK);
+      tri(size * unit, tone);
+    };
+    for (const j of state.junctions) if (state.cameras.some((c) => c.junction === j.id && c.side === "red")) point(j.x, j.y - 16, [1, 0.62, 0.3], 9);
+
+    for (const e of state.enemies) {
+      if (!e.alive) continue;
+      const [ex, ey] = slide(e);
+      const [w, h] = e.kind === "enforcer" ? [21, 31] : [17, 30];
+      if (e.seenYellow) {
+        const isLocked = state.aimLock?.kind === "enemy" && state.aimLock.target === e;
+        bracket(ex, ey - 24, w + (isLocked ? 3 : 0), h + (isLocked ? 2 : 0), isLocked ? 9 : 6, isLocked ? 3 : 1.9, YELLOW, isLocked ? 1 : 0.85);
+      } else if (e.seenRed) {
+        // Seen by the wrong side: a lock with a bar through it.
+        const y = ey - 62;
+        ring(ex, y, 5.6, 4.2, INK, 1);
+        line(ex - 4, y - 4, ex + 4, y + 4, 4, INK, 1);
+        ring(ex, y, 5.6, 2, RED, 1);
+        line(ex - 4, y - 4, ex + 4, y + 4, 2, RED, 1);
+      }
+      if (e.windup > 0) {
+        const done = 1 - e.windup / e.windupMax;
+        const reach = e.kind === "enforcer" ? 210 : 280;
+        for (const spread of e.kind === "enforcer" ? [-0.17, 0, 0.17] : [0]) {
+          const a = e.aimAngle + spread;
+          const [hx, hy] = castRay(ex, ey, a, reach, state.walls);
+          const [mx, my] = [ex + Math.cos(a) * 18, ey + Math.sin(a) * 18];
+          line(mx, my - CHEST, hx, hy - CHEST, 1.6 + done * 2.4, RED, 0.5 + done * 0.5, 0.18 + done * 0.5);
+        }
+        point(ex, ey - 24, RED, 13);
+      }
+      if (!calm && e.shootCd > e.cooled + 21) {
+        const [mx, my] = [ex + Math.cos(e.facing) * 24, ey + Math.sin(e.facing) * 24 - CHEST];
+        oval(mx, my, 13, 13, [1, 0.62, 0.32], 0.7, 0);
+        oval(mx, my, 4.6, 4.6, [1, 0.94, 0.8], 1);
+      }
+    }
+
+    const lock = state.aimLock?.kind;
+    const tone = lock === "enemy" ? YELLOW : lock === "camera" ? BLUE : lock === "hostile-feed" ? RED : PALE;
+    const [ax, ay] = [state.aimWorld[0], state.aimWorld[1] - CHEST];
+    if (state.status === "playing") {
+      const target = state.aimLock?.target;
+      const far = target ? Math.hypot(target.x - px, target.y - py) - 10 : Math.min(120, Math.hypot(ax - px, ay + CHEST - py));
+      const [c, s] = [Math.cos(p.aim), Math.sin(p.aim)];
+      if (far > 30) dashed(px + c * 30, py + s * 30 - CHEST, px + c * far, py + s * far - CHEST, 5, 6, lock === "enemy" ? 2.4 : 1.5, tone, lock ? 0.8 : 0.32);
+    }
+    if (!calm && p.recoil >= 5) {
+      const [mx, my] = [px + Math.cos(p.aim) * 31, py + Math.sin(p.aim) * 31 - CHEST];
+      oval(mx, my, 15, 15, [1, 0.9, 0.5], 0.6, 0);
+      oval(mx, my, 5, 5, [1, 0.98, 0.8], 0.95);
+    }
+    for (const b of state.bullets) {
+      oval(b.x, b.y, 4, 2, INK, 0.5);
+      line(b.x - b.vx * 2.6, b.y - b.vy * 2.6 - CHEST, b.x, b.y - CHEST, 5.6, RED, 0, 0.95);
+      oval(b.x, b.y - CHEST, 4.2, 4.2, [1, 0.92, 0.78], 1);
+    }
+    for (const t of state.tracers) {
+      const a = t.life / t.maxLife;
+      line(t.ax, t.ay - CHEST, t.bx, t.by - CHEST, 3.4 * a + 1, t.tone === "yellow" ? YELLOW : t.tone === "blue" ? BLUE : RED, a);
+    }
+
+    if (state.status !== "playing") return;
+    // The sight keeps its size however near the view is.
+    const k = 1.25 * unit;
+    if (p.fireCd > 0) {
+      arc(ax, ay, 14 * k, 3 * k, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - p.fireCd / FIRE_CD_MAX), tone, 0.95);
+      if (p.fireBuffer > 0) oval(ax, ay, 3.4 * k, 3.4 * k, YELLOW, 0.95);
+    } else if (lock === "enemy" || lock === "camera") {
+      bracket(ax, ay, 12 * k, 12 * k, 5 * k, 2.6 * k, tone, 1);
+      oval(ax, ay, 2.6 * k, 2.6 * k, tone, 1);
+    } else if (lock === "hostile-feed") {
+      for (const s of [-1, 1]) line(ax - 7 * k, ay - 7 * k * s, ax + 7 * k, ay + 7 * k * s, 2.6 * k, RED, 1);
+    } else {
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) line(ax + dx * 4 * k, ay + dy * 4 * k, ax + dx * 11 * k, ay + dy * 11 * k, 2.2 * k, PALE, 0.9);
+    }
+  }
 }

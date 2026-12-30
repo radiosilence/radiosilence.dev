@@ -16,7 +16,7 @@ const LOCK_DECAY = 1 / 24;
 // The dark hides the player as it hides the guards: out of every beam, they have to be this near to see anybody.
 const DARK_SIGHT = 95;
 // Nobody looks for the player until they first act, and for this long after.
-const ENTRY_STEPS = 75;
+export const ENTRY_STEPS = 75;
 const CELL = 40;
 const GRID_W = WORLD_W / CELL;
 
@@ -360,6 +360,10 @@ export function createState(levelIndex, dice, triageBag = null) {
     dice,
     triageBag: triageBag ?? createTriageDeck(dice),
     step: 0,
+    // How long it has been over for, and how long people have been about in all.
+    after: 0,
+    clock: 0,
+    kept: { fire: false, dash: false, use: false },
     status: "playing",
     player: {
       x: def.spawn[0],
@@ -378,6 +382,10 @@ export function createState(levelIndex, dice, triageBag = null) {
       fireBuffer: 0,
       recoil: 0,
       stride: 0,
+      moving: 0,
+      side: 1,
+      swayX: 0,
+      swayY: 0,
       footTimer: 0,
       redLock: 0,
     },
@@ -403,6 +411,10 @@ export function createState(levelIndex, dice, triageBag = null) {
       windup: 0,
       windupMax: e.kind === "enforcer" ? 44 : 36,
       shootCd: 20,
+      cooled: e.kind === "enforcer" ? 54 : 34,
+      face: i + idx * 2,
+      fell: 0,
+      side: 1,
       aimAngle: 0,
       investigate: null,
       investigateTimer: 0,
@@ -451,8 +463,8 @@ function setTag(state, x, y, text, tone = "yellow", life = 110) {
   state.activeTag = { x, y, text, tone, life, maxLife: life };
 }
 
-function addRing(state, x, y, maxR, tone, life = 34) {
-  state.rings.push({ x, y, r: 4, maxR, tone, life, maxLife: life });
+function addRing(state, x, y, maxR, tone, life = 34, step = {}) {
+  state.rings.push({ x, y, r: 4, maxR, tone, life, maxLife: life, ...step });
 }
 
 function alertNearby(state, x, y, radius, reason = "noise") {
@@ -469,6 +481,7 @@ function alertNearby(state, x, y, radius, reason = "noise") {
       if (reason === "phone" && attracted >= 2) break;
     }
   }
+  return attracted;
 }
 
 function pointToRayDist(px, py, ox, oy, dx, dy, maxDist) {
@@ -560,16 +573,72 @@ function findNearbyInteract(state) {
       return { kind: "phone", target: ph, label: "Press E to ring payphone" };
     }
   }
+  for (let i = 0; i < state.props.length; i += 1) {
+    const cup = state.props[i];
+    if (!cup.broken && !cup.drunk && dist(p.x, p.y, cup.x, cup.y) <= 46) return { kind: "coffee", target: cup, label: "Press E for an espresso" };
+  }
   return null;
+}
+
+/** What goes on moving when the rules have stopped: people falling over, and rings and flashes dying away. */
+function settle(state) {
+  state.clock += 1;
+  for (let i = 0; i < state.enemies.length; i += 1) {
+    const e = state.enemies[i];
+    if (e.alive) continue;
+    e.fell += 1;
+    e.prevX = e.x;
+    e.prevY = e.y;
+  }
+  for (let i = state.rings.length - 1; i >= 0; i -= 1) {
+    const r = state.rings[i];
+    r.life -= 1;
+    r.r = r.maxR * (1 - r.life / r.maxLife);
+    if (r.life <= 0) state.rings.splice(i, 1);
+  }
+  for (let i = state.tracers.length - 1; i >= 0; i -= 1) {
+    state.tracers[i].life -= 1;
+    if (state.tracers[i].life <= 0) state.tracers.splice(i, 1);
+  }
+  if (state.activeTag) {
+    state.activeTag.life -= 1;
+    if (state.activeTag.life <= 0) state.activeTag = null;
+  }
+}
+
+/** Nobody is between two places while the rules are stopped. */
+function holdStill(state) {
+  for (const who of [state.player, ...state.enemies]) {
+    who.prevX = who.x;
+    who.prevY = who.y;
+  }
 }
 
 export function stepState(state, ctrl) {
   state.events.length = 0;
-  if (state.status !== "playing") return;
+  if (state.status !== "playing") {
+    state.after += 1;
+    state.shake = Math.max(0, state.shake - 0.55);
+    if (state.after === 1) holdStill(state);
+    for (const e of state.enemies) { e.vx = 0; e.vy = 0; }
+    state.player.moving = 0;
+    settle(state);
+    return;
+  }
 
+  const { kept } = state;
   if (state.hitstop > 0) {
+    // Whatever is pressed in the stopped steps after a hit is done as soon as they are over.
+    kept.fire ||= Boolean(ctrl.fire);
+    kept.dash ||= Boolean(ctrl.dash);
+    kept.use ||= Boolean(ctrl.use);
+    holdStill(state);
     state.hitstop -= 1;
     return;
+  }
+  if (kept.fire || kept.dash || kept.use) {
+    ctrl = { ...ctrl, fire: ctrl.fire || kept.fire, dash: ctrl.dash || kept.dash, use: ctrl.use || kept.use };
+    kept.fire = kept.dash = kept.use = false;
   }
 
   state.step += 1;
@@ -678,7 +747,7 @@ export function stepState(state, ctrl) {
   } else if (mLen > 0.01) {
     nextX += mx * PLAYER_SPEED;
     nextY += my * PLAYER_SPEED;
-    p.stride += 0.28;
+    p.stride += 0.3;
     p.footTimer += 1;
     if (p.footTimer >= 22) {
       p.footTimer = 0;
@@ -686,6 +755,10 @@ export function stepState(state, ctrl) {
     }
   }
   [p.x, p.y] = resolveCircleWalls(nextX, nextY, PLAYER_R, state.walls);
+  // Her coat and scarf come after her.
+  p.swayX += (p.x - p.prevX - p.swayX) * 0.18;
+  p.swayY += (p.y - p.prevY - p.swayY) * 0.18;
+  p.moving += ((mLen > 0.01 ? 1 : 0) - p.moving) * 0.28;
 
   // Player red-cone lock-on check
   const pVis = visionAt(state, p.x, p.y);
@@ -750,10 +823,16 @@ export function stepState(state, ctrl) {
       ph.cd = PHONE_CD;
       ph.ringTimer = 95;
       state.phonesRung += 1;
-      setTag(state, ph.x, ph.y - 24, "INCOMING CALL", "blue", 85);
       addRing(state, ph.x, ph.y, ph.range, "blue", 44);
-      state.events.push({ kind: "phone", x: ph.x });
-      alertNearby(state, ph.x, ph.y, ph.range, "phone");
+      const heard = alertNearby(state, ph.x, ph.y, ph.range, "phone");
+      setTag(state, ph.x, ph.y - 24, heard ? `INCOMING CALL: ${heard === 1 ? "ONE" : "TWO"} COMING` : "NOBODY NEAR ENOUGH TO HEAR", heard ? "blue" : "dim", 95);
+      state.events.push({ kind: "phone", x: ph.x, heard });
+    } else if (state.nearbyInteract.kind === "coffee") {
+      state.nearbyInteract.target.drunk = true;
+      p.dashCd = 0;
+      state.score += 50;
+      setTag(state, p.x, p.y - 26, "ESPRESSO: ADMINISTERED", "yellow", 95);
+      state.events.push({ kind: "coffee", x: p.x });
     }
   }
 
@@ -766,6 +845,8 @@ export function stepState(state, ctrl) {
     if (state.aimLock && state.aimLock.kind === "enemy") {
       const e = state.aimLock.target;
       e.alive = false;
+      e.vx = 0;
+      e.vy = 0;
       state.shotsTaken += 1;
       state.combo += 1;
       state.comboTimer = 210;
@@ -797,7 +878,6 @@ export function stepState(state, ctrl) {
       const prop = state.aimLock.target;
       prop.broken = true;
       state.shotsTaken += 1;
-      state.score = Math.max(0, state.score - 100);
       const tag = "ESPRESSO MACHINE: NON-RECOVERABLE";
       state.triageLog.push(tag);
       setTag(state, prop.x, prop.y - 20, tag, "red", 125);
@@ -967,7 +1047,8 @@ export function stepState(state, ctrl) {
       e.footTimer += 1;
       if (e.footTimer >= 22) {
         e.footTimer = 0;
-        addRing(state, e.x, e.y, 46, e.seenYellow ? "yellow" : e.seenRed ? "red" : "foot", 42);
+        e.side = -e.side;
+        addRing(state, e.x, e.y, 46, e.seenYellow ? "yellow" : e.seenRed ? "red" : "foot", 42, { angle: e.facing, side: e.side });
         if (!e.seenYellow && !e.seenRed && dist(e.x, e.y, p.x, p.y) < 340) {
           state.events.push({ kind: "footstep", x: e.x, loud: 1 - dist(e.x, e.y, p.x, p.y) / 380 });
         }
@@ -1002,22 +1083,7 @@ export function stepState(state, ctrl) {
     }
   }
 
-  // Decay rings, tracers, single active tag
-  for (let i = state.rings.length - 1; i >= 0; i -= 1) {
-    const r = state.rings[i];
-    r.life -= 1;
-    r.r = r.maxR * (1 - r.life / r.maxLife);
-    if (r.life <= 0) state.rings.splice(i, 1);
-  }
-  for (let i = state.tracers.length - 1; i >= 0; i -= 1) {
-    state.tracers[i].life -= 1;
-    if (state.tracers[i].life <= 0) state.tracers.splice(i, 1);
-  }
-  if (state.activeTag) {
-    state.activeTag.life -= 1;
-    state.activeTag.y -= 0.14;
-    if (state.activeTag.life <= 0) state.activeTag = null;
-  }
+  settle(state);
 
   if (aliveCount === 0 && state.status === "playing") {
     state.status = "cleared";

@@ -1,8 +1,10 @@
-import { LEVELS, WORLD_W } from "./levels.js";
+import { LEVELS, WORLD_H, WORLD_W } from "./levels.js";
+import { CHEST } from "./people.js";
 import { createRenderer } from "./render.js";
-import { createState, createTriageDeck, makeRobot, stepState } from "./sim.js";
+import { ENTRY_STEPS, createState, createTriageDeck, makeRobot, stepState } from "./sim.js";
 
 const SAVE_VERSION = 2;
+const IDLE = { mx: 0, my: 0, fire: false, dash: false, use: false };
 
 function panFor(x) {
   if (typeof x !== "number") return 0;
@@ -143,7 +145,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
   promptEl.className = "da-prompt";
   const hintsEl = document.createElement("div");
   hintsEl.className = "da-hints";
-  hintsEl.textContent = "LMB fire · Shift/RMB dash · E flip/ring · R retry";
+  hintsEl.textContent = "Shift dash · Q whole floor · R again";
   botbar.append(promptEl, hintsEl);
 
   const modal = document.createElement("div");
@@ -165,6 +167,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     use: ["KeyE", "KeyF"],
     restart: ["KeyR"],
     next: ["Enter"],
+    whole: ["KeyQ"],
   });
 
   function readProgress() {
@@ -193,6 +196,31 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
   let fieldW = 960;
   let fieldH = 476;
   let lastRatio = 1;
+
+  // Where the room is looked at from: all of it until somebody moves, and then close by.
+  let view;
+  const seat = () => {
+    const at = { x: WORLD_W / 2, y: WORLD_H / 2, near: 0 };
+    view = { now: at, was: at };
+  };
+  seat();
+  const moveView = () => {
+    const { now } = view;
+    const p = state.player;
+    const isWhole = state.entry === ENTRY_STEPS || (!robot && input.held("whole"));
+    const ahead = Math.min(1, Math.hypot(state.aimWorld[0] - p.x, state.aimWorld[1] - p.y) / 240) * 62;
+    const x = p.x + Math.cos(p.aim) * ahead;
+    const y = p.y - 16 + Math.sin(p.aim) * ahead;
+    const near = Math.max(0, Math.min(1, now.near + (isWhole ? -1 : 1) / (settings.calm ? 1 : 34)));
+    const pull = settings.calm || now.near < 0.5 ? 1 : 0.085;
+    view = { was: now, now: { x: now.x + (x - now.x) * pull, y: now.y + (y - now.y) * pull, near } };
+  };
+  const smooth = (t) => t * t * (3 - 2 * t);
+  const lookFrom = (between) => {
+    const { was, now } = view;
+    const part = (name) => was[name] + (now[name] - was[name]) * between;
+    renderer.look(part("x"), part("y"), smooth(part("near")));
+  };
 
   const levelButtons = LEVELS.map((lvl, idx) => {
     const btn = document.createElement("button");
@@ -224,6 +252,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     levelIndex = idx;
     state = createState(levelIndex, dice, triageBag);
     robot = robotStyle ? makeRobot(robotStyle) : null;
+    seat();
     modalStatus = "playing";
     modal.hidden = true;
     modal.replaceChildren();
@@ -374,14 +403,15 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     tagsEl.replaceChildren();
     if (state.activeTag) {
       const t = state.activeTag;
-      let [tx, ty] = renderer.worldToScreen(t.x, t.y);
-      const [px, py] = renderer.worldToScreen(state.player.x, state.player.y);
-      // It is wide and low, so it goes over or under the operative, and never beside them.
-      if (Math.abs(tx - px) < 130 && Math.abs(ty - py) < 62) {
-        tx = px;
-        ty = py < 84 ? py + 62 : py - 62;
-      }
-      const padX = Math.min(130, fieldW * 0.24);
+      let [tx, ty] = renderer.worldToScreen(t.x, t.y - 44);
+      // It goes over what it is about, or clear above or below if there is somebody there.
+      const people = [state.player, ...state.enemies.filter((e) => e.alive && (e.seenYellow || e.seenRed || e.windup > 0))];
+      const isClear = (y) => people.every((who) => {
+        const [wx, wy] = renderer.worldToScreen(who.x, who.y - 26);
+        return Math.abs(wx - tx) > 116 || Math.abs(wy - y) > 62;
+      });
+      ty = [ty, ty - 58, ty + 96, ty - 104, ty + 140].find(isClear) ?? ty - 58;
+      const padX = Math.min(170, fieldW * 0.3);
       const sx = Math.max(padX, Math.min(fieldW - padX, tx));
       const sy = Math.max(18, Math.min(fieldH - 18, ty));
       const el = document.createElement("div");
@@ -408,6 +438,8 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
         return;
       }
       if (state.status !== "playing") {
+        stepState(state, IDLE);
+        moveView();
         if (state.status === "cleared" && input.pressed("next") && levelIndex < LEVELS.length - 1) {
           loadLevel(levelIndex + 1);
         }
@@ -419,9 +451,11 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
         ctrl = robot(state);
       } else {
         const hasPointer = input.pointer.x !== 0 || input.pointer.y !== 0;
-        const [aimX, aimY] = hasPointer
+        lookFrom(1);
+        const [aimX, chestY] = hasPointer
           ? renderer.screenToWorld(input.pointer.x - playfield.offsetLeft, input.pointer.y - playfield.offsetTop)
-          : [480, 270];
+          : [480, 270 - CHEST];
+        const aimY = chestY + CHEST;
         ctrl = {
           mx: (input.held("right") ? 1 : 0) - (input.held("left") ? 1 : 0),
           my: (input.held("down") ? 1 : 0) - (input.held("up") ? 1 : 0),
@@ -434,6 +468,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       }
 
       stepState(state, ctrl);
+      moveView();
       if (settings.calm) {
         state.hitstop = 0;
         state.shake = 0;
@@ -461,6 +496,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       }
     },
     draw(between) {
+      lookFrom(between);
       renderer.draw(state, between, settings.calm);
       updateHud();
     },

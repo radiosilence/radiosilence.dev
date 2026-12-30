@@ -30,6 +30,9 @@ export const LEVELS = [
       [710, 155, 26, 145],
       [635, 395, 130, 26],
     ],
+    pieces: ["hedge", "plinth", "wall", "hedge", "desk"],
+    back: [["window", 110], ["window", 200], ["plant", 285], ["window", 370], ["picture", 440], ["plant", 520], ["lift", 590], ["lift", 650], ["clock", 710], ["window", 780], ["plant", 850], ["door", 900]],
+    carpets: [["runner", 128, 120, 210, 190], ["round", 480, 270, 118, "#3b3a42", "#d9ae5d"], ["runner", 560, 440, 300, 54, "#5b2a30"], ["papers", 700, 372, 5]],
     cameras: [
       { id: "c1", x: 52, y: 52, side: "yellow", base: 36 * D, sweep: 14 * D, speed: 0.45, fov: 56 * D, range: 395, phase: 0 },
       { id: "c2", x: 520, y: 44, side: "red", base: 82 * D, sweep: 38 * D, speed: 0.65, fov: 46 * D, range: 430, phase: 0.4, junction: "j1" },
