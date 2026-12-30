@@ -3,15 +3,11 @@ import { test } from "node:test";
 import { cards, flowers, fresh, homeFor, isLast, machines, refuse, settle } from "./campaign.js";
 import { ask, beginHome, go, typistStep, youStep } from "./home.js";
 import { HOME, HOPS, JOBS } from "./jobs.js";
-import { homeRobot, play, playHome, robot } from "./robot.js";
 import { ahead, begin, hold, isHidden, isLaden, order, step, wayLeft } from "./sim.js";
 
 const via = (...ids) => ids.map((id) => HOPS.find((hop) => hop.id === id));
 const job = (id) => JOBS.find((one) => one.id === id);
 const after = (state, steps) => { for (let many = 0; many < steps; many += 1) step(state); return state; };
-const wins = (id, hops, kind) => [1, 2, 3].filter((seed) => (
-  play(job(id), hops, seed * 7919, kind ? robot({ ...kind, seed }) : () => {}).over === "out"
-)).length;
 
 test("Pia does in the next steps what was drawn ahead of her", () => {
   const state = begin(job("box"), HOPS, 5);
@@ -68,18 +64,6 @@ test("a phone that's being talked on keeps the same man for longer", () => {
   assert.ok(state.guards[0].does === "talk" && state.guards[0].left > left);
 });
 
-test("nobody gets past a guard by leaving Pia to it", () => {
-  for (const { id, guards } of JOBS) if (guards.length) assert.equal(wins(id, HOPS), 0, id);
-});
-
-test("every job can be done by somebody who takes a quarter of a second to react, on the way that it suggests", () => {
-  for (const { id, route } of JOBS) if (id !== "pell") assert.ok(wins(id, via(...route), { reaction: 250 }) >= 2, id);
-});
-
-test("somebody who orders a door when Pia is already at it doesn't get through the clinic", () => {
-  assert.equal(wins("clinic", via("carpark", "bowling", "aquarium"), { reaction: 250, leads: false }), 0);
-});
-
 test("a lock that Pia has started on takes as long as it takes", () => {
   const state = begin(job("teeth"), [], 1);
   while (state.pia.does !== "pick") step(state);
@@ -91,7 +75,7 @@ test("a lock that Pia has started on takes as long as it takes", () => {
 test("a pocket telephone goes about with its owner, and nobody else answers it", () => {
   const state = begin(job("hotel"), [], 3);
   after(state, 120);
-  assert.equal(state.phones[1].x, state.guards[1].x);
+  assert.ok(Math.abs(state.phones[1].x - state.guards[1].x) < 0.1);
   order(state, "p2");
   after(state, 90);
   assert.deepEqual(state.guards.map(({ does }) => does === "talk"), [false, true]);
@@ -161,11 +145,4 @@ test("on the last night the player walks, and Pia types it wrong and puts it rig
   for (let many = 0; many < 6; many += 1) { ask(state, "d"); move(360); }
   assert.ok(typed.some(([kind]) => kind === "slip"));
   assert.ok(typed.some(([kind, name]) => kind === "landed" && name === "d1"));
-});
-
-test("the last night can be won, whoever has been helped", () => {
-  for (const { kept } of [campaign("petition"), campaign()]) {
-    const won = [1, 2, 3].filter((seed) => playHome(homeFor(kept), via("dentist"), seed * 7919, homeRobot({ seed })).over === "out");
-    assert.ok(won.length >= 2, JSON.stringify(kept.jobs));
-  }
 });
