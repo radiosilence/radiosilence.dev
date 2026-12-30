@@ -7,6 +7,16 @@ export const FLOWERS = 60;
 const COMES = { teeth: 0, umbrella: 1, overdue: 1, piano: 2, petition: 3, clinic: 4, hotel: 4, brass: 5, box: 6, pell: 6 };
 
 export const fresh = () => ({ nights: 0, word: 0, money: 0, jobs: {}, due: {}, shut: {}, isOver: false });
+/** What was saved, without whatever in it isn't what a campaign is made of. */
+export const restored = (record) => {
+  const was = record ?? {}, kept = fresh(), ids = (all) => all.map(({ id }) => id);
+  const only = (of, all, may) => Object.fromEntries(ids(all).filter((id) => may(was[of]?.[id])).map((id) => [id, was[of][id]]));
+  for (const many of ["nights", "word", "money"]) if (Number.isFinite(was[many])) kept[many] = was[many];
+  return {
+    ...kept, isOver: was.isOver === true,
+    jobs: only("jobs", JOBS, (is) => is === "done" || is === "refused"), due: only("due", HOPS, Number.isFinite), shut: only("shut", HOPS, (is) => is === true),
+  };
+};
 const settled = ({ jobs }) => Object.keys(jobs).length;
 const isWilling = (kept, { needs }) => !needs || needs(kept);
 

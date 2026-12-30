@@ -58,6 +58,8 @@ const set = (now, says, does) => {
   // One exact moment stays the one that was asked for.
   play.hidden = button("forget").disabled = isStill;
   button("again").disabled = !game || isStill;
+  // What's under the plate can't be reached with the Tab key, or it could be played while it's paused.
+  host.inert = now !== "playing";
   keys.live(now === "playing");
   heard.hold(now !== "playing");
 };

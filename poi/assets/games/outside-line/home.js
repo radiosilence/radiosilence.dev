@@ -23,6 +23,14 @@ export const onward = ({ path, pia }) => {
 };
 /** Walks to the right or the left, or stands still. */
 export const go = (state, way) => { state.wish = way && way * onward(state); };
+/** Does what the arrows say when that changes, since a landing or a button may have said something else meanwhile. `was` is what
+ * they said a step ago, and the answer is what they say now. */
+export const steer = (state, { held, pressed }, was) => {
+  const isNew = pressed("left") || pressed("right");
+  const way = isNew ? (pressed("left") ? -1 : 1) : held("left") && held("right") ? was : held("right") - held("left");
+  if (isNew || way !== was) go(state, way);
+  return way;
+};
 
 /** What somebody would mean by "door!", standing here. */
 const meant = (state, kind) => {
