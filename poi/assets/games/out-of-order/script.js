@@ -36,9 +36,9 @@ export const LOOKS = {
     ["", "The drawing of the silver car, and a new one. In the new one the car is parked outside a house."],
   ],
   3: [
-    ["n1 fight", "A folding chair, a torch, a jar of coins. Three men walking this way."],
+    ["n1 fight", "A folding chair, a torch, and a note: IF IT RINGS, SHOUT. Three men walking this way."],
     ["n1 rung3", "A folding chair, a torch, a jar of coins. She's put her shoes by it, ready."],
-    ["n1", "A folding chair, a torch, a jar of coins. A note: IF IT RINGS, SHOUT. It doesn't say who for."],
+    ["n1", "A folding chair, a torch, a jar of coins. The note says IF IT RINGS, SHOUT. It doesn't say who for."],
     ["nellTold", "The chair's folded up. There's a yoghurt pot on it."],
     ["n2", "The folding chair has a blanket on it now. The coins are sorted by size."],
     ["", "The folding chair. She's asleep in it, sitting up, with one hand on the box."],
@@ -262,15 +262,15 @@ a Nobody
 b Asha
 A: (ringing)
 B: It's just ringing.
-B~ Then let it ring, he'll be with a customer.
+B~ (her mother) Then let it ring, he'll be with a customer.
 B: He always gets it. He has to run.
 A: (ringing)
 B: Is it still night there? #asha
-B~ It's always night there, darling, put your shoes on.
+B~ (her mother) It's always night there, darling, put your shoes on.
 B: He's got glasses and a silver car. Somebody might have seen him. #asha
 A: (ringing)
 B: I'm the manager. #asha
-B~ One more minute.
+B~ (her mother) One more minute.
 A: (ringing)
 B: Hello? #asha
 `),
@@ -296,7 +296,8 @@ A: Same time tomorrow?
 `),
   ward2: call(`
 line Box 3, from Ward 9
-a Nell, from the boat
+{box3} a Nell, off the boat
+{!box3} a The lock
 b The ward sister
 {box3} A: Yes? I'm here. I'm here.
 {!box3} A: (no such number)
@@ -631,11 +632,14 @@ Kit: That's a mile and a half.
 
 /** Bridie, on the radio in the van. */
 export const RADIO = {
-  sheet: [
-    "HALLORAN & DAUGHTER, RECLAMATION\nThursday\n\nSeven boxes left in the city, all yours.\nTwo tonight. Any two, he's not fussy.\n\nB.",
-    "HALLORAN & DAUGHTER, RECLAMATION\nFriday\n\nTwo more.\nSomebody has rung the office to say thank you.\nWhat did you do?\n\nB.",
-    "HALLORAN & DAUGHTER, RECLAMATION\nSaturday\n\nThree on the books, two in the van, and call it a week.\nThe last one's on your way home.\n\nB.",
-  ],
+  sheet: {
+    1: [["", "HALLORAN & DAUGHTER, RECLAMATION\nThursday\n\nSeven boxes left in the city, all yours.\nTwo tonight. Any two, he's not fussy.\n\nB."]],
+    2: [
+      ["robbed", "HALLORAN & DAUGHTER, RECLAMATION\nFriday\n\nTwo more.\nThe police rang about a cab at Barge Lock.\nI said you'd have been miles off. Were you?\n\nB."],
+      ["", "HALLORAN & DAUGHTER, RECLAMATION\nFriday\n\nTwo more.\nSomebody has rung the office to say thank you.\nWhat did you do?\n\nB."],
+    ],
+    3: [["", "HALLORAN & DAUGHTER, RECLAMATION\nSaturday\n\nThree on the books, two in the van, and call it a week.\nThe last one's on your way home.\n\nB."]],
+  },
   drive: [
     ["Bridie: He wants to know why you're always so long.", "Wren: Tell him I'm thorough.", "Bridie: He's been dead two years, Wren. He's mostly the sign."],
     ["Bridie: What do they want with old boxes, anyway?", "Wren: Showers. People have them put in as showers.", "Bridie: God help us."],
@@ -731,6 +735,36 @@ Wren: Go on, then.` }],
     ["", { looks: "The glass is spotless. LAST INSPECTED 14.3.87, W.A. The weeds are wet. You give it a minute." }],
   ],
 };
+
+/** What Bridie wrote down on the Sunday. The first of each that holds, in the order they rang. */
+export const MESSAGES = [
+  [
+    ["!robbed", "10.10. A little girl, for the manager. I said speaking."],
+    ["ashaFound", "10.10. A little girl, for the manager. She says never mind, she's got him."],
+    ["", "10.10. A little girl, for the manager. She'll try again."],
+  ],
+  [
+    ["mended", "11.30. The launderette, about a parka. It fits. She thought somebody might want to know."],
+    ["noBo", "11.30. The launderette. Have we a phone going spare. She wouldn't say what for."],
+    ["", "11.30. A small boy. How do you spell Cleethorpes."],
+  ],
+  [
+    ["nellTold", "12.15. A Miss Tansy, at the hospital. Nothing the matter. There's a phone by the bed and they're having a go on it."],
+    ["", "12.15. Ward 9, for the lock. I said there's nobody there now."],
+  ],
+  [
+    ["veraUp", "2.00. A lady at Marlow Court, to complain about a lift. It's too quick."],
+    ["", "2.00. Marlow Court. They'll not be wanting the line on the fifth floor. No hurry, they said."],
+  ],
+  [
+    ["lenVera", ""],
+    ["", "10.21 at night. A man, wanting the time. I gave it him."],
+  ],
+  [
+    ["oneLeft", "You're one short on the sheet. I've put it down as out of order.\n\nB."],
+    ["", "That's all seven. I thought I'd be gladder.\n\nB."],
+  ],
+];
 
 /** What comes of a call whether or not anybody was listening. */
 export const AFTER = [

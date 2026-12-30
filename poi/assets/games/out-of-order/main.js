@@ -83,7 +83,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       act.hidden = !spot || ["bolts", "thing"].includes(spot.kind);
       const label = isPhone ? (bolts === 4 ? "Hold to cut the cable" : bolts ? `Hold to unscrew. ${bolts} of 4` : "Hold to unscrew") : spot?.kind === "van" ? (s.isLast ? "Drive home" : "Get in") : "Open";
       if (act.textContent !== label) act.textContent = label;
-      hint.textContent = spot ? "" : s.isLast ? "" : `${STREETS[s.street].name}. A and D to walk, E to do things.`;
+      hint.textContent = spot ? "" : s.isLast ? "" : `${STREETS[s.street].name}. ${matchMedia("(pointer: coarse)").matches ? "Tap where to go." : "A and D to walk, E to do things."}`;
     });
   };
   const drawSay = () => {
@@ -99,7 +99,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
   const drawCard = () => {
     const { title, text, button: label } = s.card;
     say(`${title} ${text}`);
-    put(make("div", { className: "panel card" }, ...(title ? [make("h2", {}, title)] : []), ...(text ? [make("p", {}, text)] : []), button(label, () => press("use"))));
+    put(make("div", { className: `panel card${s.card.isList ? " list" : ""}` }, ...(title ? [make("h2", {}, title)] : []), ...(text ? [make("p", {}, text)] : []), button(label, () => press("use"))));
   };
   const drawMenu = () => {
     const title = { cabinet: "The street cabinet", ring: "Ring who?", van: "Where to?" }[s.mode];
@@ -122,8 +122,9 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       a: button(`▲ ${call.a}`, () => press("up")), b: button(`▼ ${call.b}`, () => press("down")), off: button("Off both", () => press("use")),
     };
     const done = button("They have gone. Go on", () => press("use"));
+    const hint = make("p", { className: "hint" });
     const rows = new Map();
-    put(make("div", { className: "panel" }, make("p", { className: "who" }, call.line), paper, lanes, make("div", { className: "keys" }, keys.a, keys.off, keys.b, offer, cut, done)), () => {
+    put(make("div", { className: "panel" }, make("p", { className: "who" }, call.line), paper, hint, lanes, make("div", { className: "keys" }, keys.a, keys.off, keys.b, offer, cut, done)), () => {
       call.lines.forEach((line, index) => {
         if (wire.now < line.from) return;
         const text = written(line, line.words.map((word, at) => wire.heard[index][at] || wire.now < word.to && !wire.heard[index][at] && "wait")
@@ -141,6 +142,8 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
         if (row.lastChild.textContent !== wanted) row.lastChild.textContent = wanted;
         row.classList.toggle("lost", isLost);
       });
+      const teach = wire.isOver ? "" : wire.guest?.isOn && s.known.length < 5 ? "They hear what you hear, from here on. Take the clip off and neither of you hears a thing." : s.known.length > 1 ? "" : !wire.want ? "Two wires, one clip, one good ear. W for the top one, S for the bottom." : wire.turns < 3 ? "You only get the end you're clipped to. It takes a moment to swap, so look along the wire." : "";
+      if (hint.textContent !== teach) hint.textContent = teach;
       for (const [name, key] of Object.entries(keys)) key.classList.toggle("on", (wire.want ?? "off") === name);
       for (const key of [keys.a, keys.b, keys.off, offer, cut]) key.hidden = wire.isOver;
       done.hidden = !wire.isOver;
@@ -228,12 +231,12 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     box("#0d0f1a", 0, 0, 320, 180);
     const seen = Math.round((s.x - 160) * 4) / 4, camera = Math.max(0, Math.min(WIDE - 320, seen));
     on.save();
-    on.translate(-camera, 0);
+    on.translate(-camera, -14);
     HOUSES[s.street].forEach(([x, wide, name], index) => {
       const top = 40 + ((index * 37) % 23);
       box(GREY[index % 4], x, top, wide, 130 - top);
       for (let at = x + 8; at < x + wide - 10; at += 16) box((at * 7 + index) % 5 === 0 ? "#6d6247" : "#0f1322", at, top + 10, 8, 10);
-      word(name, x + wide / 2, 98, "#a9b2ca");
+      word(name, x + wide / 2, 78, "#a9b2ca");
     });
     box("#2b3350", 0, 130, WIDE, 50);
     box("#3a4560", 0, 130, WIDE, 2);
@@ -249,8 +252,8 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       if (isNear) box("#ffd98a", x - 6, 134, 12, 1);
     }
     // Whoever is waiting where a phone is, or was.
-    const waits = { cutler: [[1, 372, "n1"], [1, 372, "!n1 !lenVera"]], basin: [[4, 96, "!mended"], [3, 408, "!n1 !nellTold"]], approach: [[5, 304, ""], [5, 316, ""], [6, 404, "!veraUp"], [6, 404, "n2"]] }[s.street];
-    for (const [, x, when] of waits) if (when.split(" ").filter(Boolean).every(game.has)) person(x, "#4b577a", 32);
+    const waits = { cutler: [[1, 372, "n1"], [1, 372, "!n1 !lenVera"]], basin: [[4, 96, "!mended"], [3, 408, "!n1 !nellTold"]], approach: [[5, 304, ""], [5, 316, ""], [6, 404, "!veraUp"]] }[s.street];
+    for (const [id, x, when] of waits) if ((!s.isLast || id === 5) && when.split(" ").filter(Boolean).every(game.has)) person(x, "#4b577a", 32);
     if (s.fight) {
       const close = 1 - s.fight / FIGHT;
       box("#b7bfd3", 342, 112, 34, 14); box("#ffd98a", 356, 108, 6, 4);

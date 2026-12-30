@@ -8,14 +8,15 @@ const RINGS = 100;
 const spoken = (word) => 12 + Math.min(word.length, 11) * 2 + (/[.?!]$/.test(word) ? 16 : /[,:]$/.test(word) ? 7 : 0);
 
 /** Turns the text of a call into lines with a time for every word. */
-export const parse = (text, has = () => false) => {
+export const parse = (script, has = () => false) => {
   const call = { a: "", b: "", line: "", lines: [], length: 0 };
   let last = null, free = 40, slow = false;
-  for (const raw of text.trim().split("\n")) {
-    const head = raw.match(/^(line|a|b|slow)(?: (.*))?$/);
-    if (head) { if (head[1] === "slow") slow = true; else call[head[1]] = head[2]; continue; }
-    const [, when, side, how, rest] = raw.match(/^(?:\{(.+?)\} )?([AB])([:~]) (.*)$/);
+  for (const raw of script.trim().split("\n")) {
+    const [, when, text] = raw.match(/^(?:\{(.+?)\} )?(.*)$/);
     if (when && (when[0] === "!" ? has(when.slice(1)) : !has(when))) continue;
+    const head = text.match(/^(line|a|b|slow)(?: (.*))?$/);
+    if (head) { if (head[1] === "slow") slow = true; else call[head[1]] = head[2]; continue; }
+    const [, side, how, rest] = text.match(/^([AB])([:~]) (.*)$/);
     const tags = [...rest.matchAll(/ #(\w+)/g)].map((found) => found[1]);
     const said = rest.replace(/ #\w+/g, "").trim();
     const isAside = how === "~", isNoise = said.startsWith("(") && said.endsWith(")");

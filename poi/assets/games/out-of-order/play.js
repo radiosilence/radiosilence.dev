@@ -1,10 +1,10 @@
 // The rules, with no page and no pictures: three nights, seven phones, and what comes of what Wren does.
 
-import { AFTER, ASKED, BOLTS, CALLS, HEARD, LAST, LOCK, LOOKS, PEOPLE, PHONES, RADIO, STREETS, THINGS } from "./script.js";
+import { AFTER, ASKED, BOLTS, CALLS, HEARD, LAST, LOCK, LOOKS, MESSAGES, PEOPLE, PHONES, RADIO, STREETS, THINGS } from "./script.js";
 import { listen, parse } from "./wire.js";
 
 export const WIDE = 480, VAN = 40;
-const PACE = 1.15, NEAR = 15;
+const PACE = 1.15, NEAR = 18;
 /** Steps to turn one bolt, and to cut the cable once all four are out. */
 export const BOLT = 42, CUT = 66;
 /** How long the three men take to reach the cab. */
@@ -29,7 +29,7 @@ const LINES = {
   len3: { street: "cutler", box: 1, when: "n3 box1 !lenVera" },
   bo3: { street: "basin", box: 4, when: "n3 box4 !mended !noBo" },
   vera3: { street: "approach", box: 6, when: "n3 box6 veraUp" },
-  self3: { street: "approach", box: null, when: "n3" },
+  self3: { street: "approach", box: null, when: "n3 box7" },
 };
 
 /** Reads `Name: words`, `* what happens` and `> pieces / of / a voice`. */
@@ -55,6 +55,7 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
     if (/^n\d$/.test(name)) return s.night === Number(name[1]);
     if (/^box\d$/.test(name)) return !s.taken.includes(Number(name[3]));
     if (name === "fight") return s.fight > 0;
+    if (name === "oneLeft") return s.taken.length < 7;
     if (name === "helped") return !flags.has("robbed") || flags.has("veraUp");
     return flags.has(name);
   };
@@ -111,7 +112,7 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
     if (s.night === 3) { if (!flags.has("robbed")) flags.add("sunnyDays"); if (!flags.has("veraUp")) flags.add("veraDark"); }
     s.flags = [...flags];
     keep({ night: s.night, taken: s.taken, flags: s.flags, known: s.known });
-    s.card = { title: "", text: RADIO.sheet[s.night - 1], button: "Get in the van" };
+    s.card = { title: "", text: first(RADIO.sheet[s.night]), button: "Get in the van" };
     s.mode = "card";
   };
   const arrive = (street) => {
@@ -137,7 +138,7 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
     if (s.night === 1 && !flags.has("lockDone")) flags.add("lockDone").add("robbed");
     if (s.night === 2 && flags.has("lenVera")) flags.add("veraUp");
     if (s.night < 3) {
-      s.card = { title: `${LEFT[left()]} left.`, text: "", button: NIGHTS[s.night] };
+      s.card = { title: `${LEFT[left()]} left.`, text: "", button: "Go home" };
       s.mode = "card";
       s.night += 1;
       s.then = sheet;
@@ -153,11 +154,16 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
   };
   const finish = () => {
     s.isOver = true;
-    s.card = { title: `${LEFT[left()]} left.`, text: "", button: "Thursday" };
+    s.card = { title: `${LEFT[left()]} left.`, text: "", button: "Sunday" };
     s.mode = "card";
-    s.then = () => { Object.assign(s, fresh(), { isOver: false, putBack: 0 }); flags.clear(); sheet(); };
+    s.then = () => {
+      s.card = { title: "", text: ["While you were out", ...MESSAGES.map(first)].filter(Boolean).join("\n\n"), button: "Thursday, again", isList: true };
+      s.mode = "card";
+      s.then = again;
+    };
     keep(null);
   };
+  const again = () => { Object.assign(s, fresh(), { isOver: false, putBack: 0 }); flags.clear(); sheet(); };
 
   /* The cabinet and the wires. */
 
@@ -166,7 +172,7 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
   const cabinet = () => {
     const live = calls();
     open("cabinet", [
-      ...live.map((id) => ({ id: `call ${id}`, label: parse(CALLS[id], has).line, note: "somebody's on it", isLive: true })),
+      ...live.map((id) => ({ id: `call ${id}`, label: parse(CALLS[id], has).line, note: "", isLive: true })),
       { id: "ring", label: "Ring a number", note: "" },
       { id: "back", label: "Close it up", note: "" },
     ]);
@@ -296,12 +302,12 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
       s.fight -= 1;
       if (!s.fight) { settle("robbed"); return; }
     }
-    if (controls.goto !== undefined && controls.goto !== null) s.goal = Math.max(20, Math.min(WIDE - 20, controls.goto));
+    if (controls.goto !== undefined && controls.goto !== null) s.goal = Math.max(28, Math.min(WIDE - 20, controls.goto));
     const way = (controls.right ? 1 : 0) - (controls.left ? 1 : 0);
     if (way) s.goal = null;
     const to = way || (s.goal === null || Math.abs(s.goal - s.x) < 1.2 ? 0 : Math.sign(s.goal - s.x));
     if (!to) s.goal = null;
-    if (to) { s.faces = to; s.x = Math.max(20, Math.min(WIDE - 20, s.x + to * PACE)); }
+    if (to) { s.faces = to; s.x = Math.max(28, Math.min(WIDE - 20, s.x + to * PACE)); }
     s.isWalking = Boolean(to);
     const spot = near();
     if (s.bolts && (spot?.kind !== "phone" || spot.id !== s.at)) {
