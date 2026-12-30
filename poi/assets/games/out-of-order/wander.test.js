@@ -14,7 +14,8 @@ test("whatever anybody does they get home, and every line outside a call is said
   const seen = new Set(), ends = {};
   let backs = 0, longest = 0;
   for (let seed = 1; seed <= 220; seed += 1) {
-    const game = play(), { s } = game;
+    // Some begin on the second night after a bad first one, because what is left to do for Sunny is easy to miss.
+    const game = play(seed % 4 ? {} : { was: { night: 2, taken: [3, 6], flags: ["lockDone", "robbed"], known: [] } }), { s } = game;
     const robot = wanderer({ dice: dice(seed), ear: STYLES[seed % STYLES.length](), rings: 0.9, takes: 0.3 });
     let step = 0, last = null;
     for (; step < 200000 && !s.isOver; step += 1) {
