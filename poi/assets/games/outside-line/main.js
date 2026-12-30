@@ -118,9 +118,10 @@ export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) 
     const cones = state.guards.map(() => { const is = svg("path", { fill: "#e5382b", opacity: 0.32 }); root.append(is); return is; });
     const lights = state.lights.map(({ floor, from, to }, at) => {
       const shade = svg("rect", { x: from * 10, y: down(floor) - HIGH + 3, width: (to - from) * 10, height: HIGH - 4, fill: "#050706", opacity: 0 });
-      const lamp = svg("path", { d: `M${from * 10} ${down(floor) - HIGH + 5}H${to * 10}`, stroke: "#fff3d6", "stroke-width": 2.5 });
+      const line = (share) => `M${from * 10} ${down(floor) - HIGH + 5}h${(to - from) * 10 * share}`;
+      const lamp = svg("path", { stroke: "#fff3d6", "stroke-width": 2.5 });
       root.append(shade, lamp);
-      return { shade, lamp, at };
+      return { shade, lamp, line, at };
     });
     const trail = svg("path", { fill: "none", stroke: "#eee93c", "stroke-width": 2, "stroke-dasharray": "1 4", "stroke-linecap": "round" });
     const there = svg("g", { opacity: 0.75 }, svg("circle", { cx: 0, cy: -24, r: 4.5, fill: "none", stroke: "#eee93c" }), svg("path", { d: "M-4 -18h8v18h-8z", fill: "none", stroke: "#eee93c" }));
@@ -160,7 +161,7 @@ export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) 
     const nodes = ["You", ...state.wire.slice(0, -1).map(({ id }) => HOPS.find((hop) => hop.id === id).name), "Building"].map((is, at) => {
       const name = at && at < many ? `W${at} ${is}` : is;
       const dot = svg("circle", { cx: 20 + at * wide, cy: 38, r: 6, fill: "#101312", stroke: "#c9cfbf", "stroke-width": 2 });
-      const label = svg("text", { x: 20 + at * wide, y: 62, "text-anchor": at ? (at === many ? "end" : "middle") : "start" }, name);
+      const label = svg("text", { x: 20 + at * wide, y: many > 4 && at % 2 ? 72 : 60, "text-anchor": at ? (at === many ? "end" : "middle") : "start" }, name);
       if (at === many) label.setAttribute("x", 492);
       if (!at) label.setAttribute("x", 8);
       const group = svg("g", { "data-hop": at }, svg("rect", { x: 20 + at * wide - 30, y: 24, width: 60, height: 46, fill: "transparent" }), dot, label);
@@ -248,6 +249,8 @@ export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) 
     if (kind === "landed" && about[0] === "p") for (const at of [0, 0.25, 0.9, 1.15]) sound.tone({ from: 440, length: 0.2, at, loud: 0.05 });
   };
 
+  // `?script=45:d1,252:hold` gives those orders at those steps, to show a job that somebody has played.
+  const script = new Map((asked.get("script") ?? "").split(",").filter(Boolean).map((one) => one.split(":")));
   if (asked.has("job")) job = JOBS[Math.min(Math.max(Number(asked.get("job")) || 1, 1), JOBS.length) - 1];
   else job = JOBS[Math.min(kept.done, JOBS.length - 1)];
   if (asked.has("hops")) { picked = asked.get("hops").split(",").filter((id) => HOPS.some((hop) => hop.id === id)); enter(); } else brief();
@@ -256,6 +259,8 @@ export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) 
     step() {
       if (screen === "job" && !isFrozen) {
         bot?.(state);
+        const told = script.get(String(state.tick));
+        if (told === "hold") hold(state); else if (told) order(state, told);
         step(state);
         state.events.splice(0).forEach(hear);
         if (state.tick % 4 === 0) path = ahead(state, Math.max(3 * RATE, state.lag));
@@ -263,10 +268,10 @@ export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) 
       }
     },
     draw() {
-      if (screen === "brief" || screen === "end" || !view) return;
+      if (screen === "brief" || !view) return;
       const { down } = view, { pia } = state;
-      state.lights.forEach((light, at) => { move(view.lights[at].shade, { opacity: light.dark ? 0.78 : 0 }); move(view.lights[at].lamp, { opacity: light.dark ? 0.15 : 1 }); });
-      state.doors.forEach((door, at) => { const { leaf, high } = view.doors[at]; move(leaf, { height: door.open ? 6 : high, opacity: door.open && door.open < 40 && !settings.calm && door.open % 16 < 8 ? 0.6 : 1 }); });
+      state.lights.forEach((light, at) => { move(view.lights[at].shade, { opacity: light.dark ? 0.78 : 0 }); move(view.lights[at].lamp, { d: view.lights[at].line(1 - light.dark / RULES.dark) }); });
+      state.doors.forEach((door, at) => { const { leaf, high } = view.doors[at]; move(leaf, { height: door.open ? 6 + (1 - Math.min(1, door.open / RULES.open)) * (high - 36) : high, opacity: door.open ? 0.6 : 1 }); });
       state.phones.forEach((phone, at) => {
         view.phones[at].calls.textContent = "•".repeat(RULES.calls - phone.calls);
         const shake = phone.ring && !settings.calm ? Math.sin(state.tick * 1.3) * 2 : 0;
@@ -280,10 +285,11 @@ export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) 
       }
       const place = (is, { floor, x }) => move(is, { transform: `translate(${x * 10} ${down(floor)})` });
       state.guards.forEach((guard, at) => {
-        const { all, body, mark } = view.guards[at], far = reach(state, guard) * 10, y = down(guard.floor);
+        const { all, body, mark, rest } = view.guards[at], far = reach(state, guard) * 10, y = down(guard.floor);
         place(all, guard);
         move(body, { transform: `scale(${guard.way} 1)` });
         mark.textContent = guard.sees ? "?!" : { talk: "blah", answer: "phone", idle: "…", heard: "?", excuse: "?" }[guard.does] ?? (guard.fooled ? "ah" : "");
+        move(rest, { width: guard.does === "talk" ? (guard.left / RULES.talk) * 24 : 0 });
         move(view.cones[at], { d: far ? `M${guard.x * 10} ${y - 24}h${far * guard.way}v23h${-far * guard.way}z` : "" });
       });
       if (pia.does === "stairs") {

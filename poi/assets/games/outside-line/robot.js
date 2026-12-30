@@ -25,15 +25,16 @@ const worth = (state, was) => {
 };
 
 /**
- * `reaction` is in milliseconds, `far` is how many seconds it thinks ahead beyond the wire, and `leads` whether it knows
- * that an order takes time.
+ * `reaction` is in milliseconds and `far` is how many seconds it thinks ahead beyond the wire. One that doesn't lead orders
+ * a door when Pia is standing at it, and expects every order to work at once.
  */
-export const robot = ({ reaction = 250, far = 5, leads = true, seed = 1 } = {}) => {
+export const robot = ({ reaction = 250, far = 6.5, leads = true, seed = 1 } = {}) => {
   const later = [];
   let dice = seed;
   return (state) => {
     while (later.length && later[0].at <= state.tick) later.shift().act();
-    if (state.tick % EVERY || state.over) return;
+    // A hand that's already on its way isn't given something else to do.
+    if (later.length || state.tick % EVERY || state.over) return;
     const { pia } = state;
     const options = [["nothing"]];
     if (pia.held) options.push(["go"]); else if (pia.does === "walk") options.push(["hold", 60], ["hold", 150]);
@@ -42,7 +43,8 @@ export const robot = ({ reaction = 250, far = 5, leads = true, seed = 1 } = {}) 
         const name = `${letter}${at + 1}`;
         const isBusy = it.open > 60 || it.dark || it.ring || it.calls >= 2 || state.orders.some((one) => one.name === name);
         const isNear = it.floor === pia.floor || state.path[pia.leg + 1]?.floor === it.floor;
-        if (!isBusy && isNear) options.push(["order", name]);
+        const isLate = leads || letter !== "d" || (isNear && Math.abs(it.x - pia.x) < 1.5);
+        if (!isBusy && isNear && isLate) options.push(["order", name]);
       });
     }
     const horizon = Math.round((far * 60) + state.lag);

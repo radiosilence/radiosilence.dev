@@ -224,7 +224,8 @@ const piaStep = (state) => {
   }
   const way = Math.sign(next.x - pia.x) || pia.way;
   pia.way = way;
-  const door = state.doors.find((one) => one.floor === pia.floor && !one.open && (one.x - pia.x) * way > 0 && Math.abs(one.x - pia.x) < 0.7
+  // Once she has her picks out she finishes, whatever the door does.
+  const door = state.doors.find((one) => one.floor === pia.floor && (!one.open || pia.does === "pick") && (one.x - pia.x) * way > 0 && Math.abs(one.x - pia.x) < 0.7
     && (next.x - one.x) * way > 0);
   if (door) {
     if (pia.does !== "wait" && pia.does !== "pick") {
@@ -311,9 +312,10 @@ export const step = (state) => {
   for (const light of state.lights) if (light.dark) light.dark -= 1;
   for (const phone of state.phones) {
     if (!phone.ring) continue;
+    // It rings for as long as somebody is on his way to it.
+    if (phone.by >= 0) continue;
     phone.ring -= 1;
-    if (!phone.ring) phone.by = -1;
-    if (!phone.ring || phone.by >= 0) continue;
+    if (!phone.ring) continue;
     // Whoever on that floor is nearest, and isn't busy.
     const near = state.guards.map((guard, index) => [Math.abs(guard.x - phone.x), index, guard])
       .filter(([, , guard]) => guard.floor === phone.floor && !["talk", "answer", "excuse"].includes(guard.does));

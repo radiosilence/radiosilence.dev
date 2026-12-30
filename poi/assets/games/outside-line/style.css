@@ -11,7 +11,7 @@ button:focus-visible { outline: 3px solid #fff3d6; outline-offset: 2px; }
 .typed { font: 700 20px var(--mono); min-width: 3.2em; color: #ff8a1f; }
 .says { flex: 1; font-size: 17px; }
 .panel { position: absolute; inset: 0; background: #101312; padding: 20px 26px; overflow: auto; }
-.panel.low { top: auto; height: 36%; padding: 12px 20px; }
+.panel.low { top: auto; height: calc(21% + 56px); padding: 10px 20px; }
 .panel h2 { margin: 0 0 6px; font-size: 24px; }
 .panel p { margin: 0 0 12px; max-width: 62ch; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
