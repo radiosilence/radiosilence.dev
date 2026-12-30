@@ -93,6 +93,6 @@ export const APART = 40;
 export const row = (taken) => {
   const on = canvas(), lights = [];
   on.sky(12, 0.3); on.box(0, 58, WIDE, 70, (x, y) => (y === 58 ? 0.9 : y % 3 === 0 || (x + (Math.floor(y / 3) & 1) * 3) % 6 === 0 ? 0.36 : 0.44 + hash(x >> 2, Math.floor(y / 3)) * 0.1)); on.ground();
-  for (let id = 1; id <= 7; id += 1) { const x = 240 + (id - 4) * APART; if (taken.includes(id)) on.gone(x); else lights.push(on.phone(x)); }
+  for (let id = 1; id <= 7; id += 1) { const x = 240 + (id - 4) * APART; if (taken.includes(id)) on.gone(x); else lights.push(on.phone(x, id)); }
   return on.light([...lights, { kind: "white", x: 240, y: 20, reach: 90, strong: 0.16, pool: 0.12, spread: 200 }]);
 };

@@ -35,6 +35,7 @@ test("a long gap isn't caught up with", () => {
 const stage = () => {
   const is = new EventTarget();
   is.style = {};
+  is.ownerDocument = new EventTarget();
   is.getBoundingClientRect = () => ({ left: 10, top: 20 });
   is.captured = [];
   is.setPointerCapture = (id) => is.captured.push(id);
@@ -90,6 +91,43 @@ test("a button let go of outside the stage isn't still held", () => {
   assert.deepEqual(is.captured, [4]);
   send("lostpointercapture", { pointerId: 4 });
   assert.ok(!on.held("aim"));
+});
+
+test("a button is let go of wherever the finger lifts, and when the button has gone", () => {
+  const { is, keys, on } = stage();
+  const button = () => {
+    const made = Object.assign(new EventTarget(), { style: {}, dataset: {}, isConnected: true, isShown: true });
+    made.checkVisibility = () => made.isConnected && made.isShown;
+    on.button(made, "left");
+    return made;
+  };
+  const tell = (whom, kind, pointerId) => whom.dispatchEvent(Object.assign(new Event(kind), { pointerId }));
+  const step = () => { const was = [on.pressed("left"), on.held("left")]; keys.stepped(); return was; };
+
+  // The finger lifts somewhere else, and nothing but the page is told.
+  for (const kind of ["pointerup", "pointercancel"]) {
+    tell(button(), "pointerdown", 1);
+    assert.deepEqual(step(), [true, true]);
+    tell(is.ownerDocument, kind, 2);
+    assert.ok(on.held("left"), "another finger");
+    tell(is.ownerDocument, kind, 1);
+    assert.ok(!on.held("left"), kind);
+  }
+  // The game takes the button away in answer to the press, and the finger is still down.
+  for (const does of [(made) => { made.isConnected = false; }, (made) => { made.isShown = false; }]) {
+    const first = button();
+    tell(first, "pointerdown", 3);
+    does(first);
+    assert.deepEqual(step(), [true, false]);
+    // A press on whatever is there next is a new one, though that finger never lifted.
+    const second = button();
+    tell(second, "pointerdown", 4);
+    assert.deepEqual(step(), [true, true]);
+    tell(is.ownerDocument, "pointerup", 3);
+    assert.ok(on.held("left"));
+    tell(second, "pointerleave", 4);
+    assert.ok(!on.held("left"));
+  }
 });
 
 test("the pointer is seen only by the game that's running", () => {

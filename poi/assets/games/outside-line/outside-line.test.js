@@ -160,7 +160,7 @@ test("a damaged save is a campaign with whatever was still good in it", () => {
 });
 
 test("whoever lets go of an arrow stands still, frozen or paused or not", () => {
-  const stage = Object.assign(new EventTarget(), { style: {} }), keys = input(stage), state = beginHome(HOME, [], 4);
+  const stage = Object.assign(new EventTarget(), { style: {}, ownerDocument: new EventTarget() }), keys = input(stage), state = beginHome(HOME, [], 4);
   const send = (kind, code) => stage.dispatchEvent(Object.assign(new Event(kind), { code }));
   let was = 0;
   const steps = (isFrozen = false) => { was = steer(state, keys.game, was); if (!isFrozen) step(state, { walks: youStep, types: typistStep }); keys.stepped(); };

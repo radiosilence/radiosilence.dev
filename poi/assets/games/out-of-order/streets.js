@@ -172,7 +172,7 @@ export const street = (name, { has, calls = 0, tonight = 0 }) => {
   for (const [id, x] of PLACES[name]) {
     const isThere = has(`box${id}`);
     on.front(true);
-    if (isThere) lights.push(on.phone(x)); else on.gone(x);
+    if (isThere) lights.push(on.phone(x, id)); else on.gone(x);
     LEFT[id](on, has, isThere);
     on.front(false);
   }

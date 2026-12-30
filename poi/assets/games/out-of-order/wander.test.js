@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { dice } from "../shared/loop.js";
 import { lines, play } from "./play.js";
 import { EARS, wanderer } from "./robot.js";
-import { ASKED, BOLTS, LOCK, LOOKS, THINGS } from "./script.js";
+import { ASKED, ASKED_AGAIN, BOLTS, BOOKED, LOCK, LOOKS, THINGS } from "./script.js";
 
 const STYLES = [
   () => EARS.chase(20), EARS.ahead, EARS.stay, () => () => "b",
@@ -31,7 +31,8 @@ test("whatever anybody does they get home, and every line outside a call is said
   const want = (name, text) => { if (!seen.has(text)) missing.push(`${name}: ${text}`); };
   for (const [what, all] of Object.entries({ look: LOOKS, bolts: BOLTS })) for (const [id, some] of Object.entries(all)) for (const [when, text] of some) want(`${what} ${id} ${when}`, text);
   for (const [id, thing] of Object.entries(THINGS)) for (const [when, text] of thing.looks) want(`${id} ${when}`, text);
-  for (const block of [...Object.values(ASKED), ...Object.values(LOCK)]) want("said", lines(block).findLast(({ pieces }) => !pieces).text);
+  const caller = [ASKED, ASKED_AGAIN].flatMap((all) => Object.values(all).flat().map(([, block]) => block));
+  for (const block of [...caller, ...Object.values(BOOKED), ...Object.values(LOCK)]) want("said", lines(block).findLast(({ pieces }) => !pieces).text);
   assert.equal(Object.keys(ends).length, 7, JSON.stringify(ends));
   assert.ok(backs > 0 && longest < 200000);
   assert.deepEqual(missing, []);

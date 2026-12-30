@@ -13,13 +13,24 @@ const TINT = {
   c: { wire: C["c23a3c"], under: C["3a141d"], to: C["7a2430"], past: C["3a141d"], heard: C.ec6a55 },
 };
 
-/** Where everything goes in a picture so wide and so high. */
-export const layout = (wide, high) => {
-  const isTall = high > wide, text = isTall ? Math.round(high * 0.41) : Math.round(high * 0.4), gap = isTall ? 13 : 14;
+/** Where everything goes in a picture so wide and so high. A `small` one hasn't the room for all of it at once, so it shows the
+ *  wires while there's a call on them ("wire", or "wires" with the third), the sockets while she chooses one ("ring"), and words
+ *  otherwise ("read"). */
+export const layout = (wide, high, small = "") => {
+  if (small) {
+    const many = { wire: 2, wires: 3 }[small] ?? 0, isRing = small === "ring", foot = isRing ? high : high - 46, gap = 24, text = many ? foot - gap * many - 2 : isRing ? 60 : foot - 32;
+    const wires = Object.fromEntries(["a", "b", "c"].map((side, index) => [side, isRing || (many && index >= many) ? -40 : many ? text + 14 + gap * index : text + 9 + index * 8]));
+    const each = 6, step = (wide - 4) / each, board = isRing ? text + 2 : foot, pitch = Math.floor((foot - board) / 2);
+    const sockets = Object.fromEntries(SOCKETS.map((id, index) => [id, { x: Math.round(2 + step * ((index % each) + 0.5)), y: board + 11 + Math.floor(index / each) * pitch }]));
+    // The twelfth place on the board is for whatever puts the plug back.
+    const keys = isRing ? { x: 2 + step * 5, y: board + pitch, wide: step, high: pitch } : { x: 0, y: foot, wide, high: high - foot };
+    return { isTall: true, small, wide, high, text, wires, gap, head: 86, board, sockets, step, pitch, foot, keys, splice: { x: isRing ? 13 : 24, y: foot - 5 } };
+  }
+  const isTall = high > wide, text = isTall ? Math.round(high * 0.41) - 5 : Math.round(high * 0.4), gap = isTall ? 13 : 14;
   const wires = { a: text + 10, b: text + 10 + gap, c: text + 10 + gap * 2 }, head = isTall ? 46 : 74;
-  const board = wires.c + 10, each = isTall ? 6 : 11, side = isTall ? 5 : 8, step = (wide - side * 2) / each;
-  const sockets = Object.fromEntries(SOCKETS.map((id, index) => [id, { x: Math.round(side + step * ((index % each) + 0.5)), y: board + 11 + Math.floor(index / each) * 31 }]));
-  return { isTall, wide, high, text, wires, head, board, sockets, step, foot: board + (isTall ? 64 : 35), splice: { x: isTall ? 13 : 24, y: wires.c + 4 } };
+  const board = wires.c + 10, each = isTall ? 6 : 11, pitch = isTall ? 37 : 31, side = isTall ? 5 : 8, step = (wide - side * 2) / each;
+  const sockets = Object.fromEntries(SOCKETS.map((id, index) => [id, { x: Math.round(side + step * ((index % each) + 0.5)), y: board + 11 + Math.floor(index / each) * pitch }])), foot = board + (isTall ? 76 : 35);
+  return { isTall, small, wide, high, text, wires, gap, head, board, sockets, step, pitch, foot, keys: { x: 0, y: foot, wide, high: high - foot }, splice: { x: isTall ? 13 : 24, y: wires.c + 4 } };
 };
 
 /** What stays still. `taken` are the boxes whose pairs have been cut, and `isLive` is whether the third pair is. */
@@ -33,7 +44,7 @@ export const paint = (plan, { taken, isLive, known }) => {
     for (let deep = 0; deep < 4; deep += 1) on.dot(x, sag + deep + up, x % 47 < 2 ? 0.2 : [0.75, 0.55, 0.4, 0.2][deep], bundle === 1 ? "paint" : "stone");
   }
   box(0, 0, wide, text - 14, 0.16); box(0, text - 14, wide, 1, 0.7);
-  box(0, text, wide, board - text, (x, y) => (y === text ? 0.16 : 0.24 + hash(x >> 3, y) * 0.04));
+  box(0, text, wide, board - text, (x, y) => (y === text + up ? 0.16 : 0.24 + hash(x >> 3, y) * 0.04));
   for (const side of ["a", "b", "c"]) {
     const y = wires[side], isDead = side === "c" && !isLive;
     for (let x = 2; x < wide; x += Math.max(24, plan.step)) { box(Math.round(x), y - 5, 5, 10, 0.5); lit(Math.round(x) + 1, y - 3, 3, 1, "93a1c4"); lit(Math.round(x) + 1, y + 2, 3, 1, "56638a"); }
@@ -41,9 +52,10 @@ export const paint = (plan, { taken, isLive, known }) => {
     lit(0, y + 1, wide, 1, "0d0f1a");
   }
   // The board: brown plate, brass sockets, and a card in a frame over each.
-  box(3, board, wide - 6, foot - board - (plan.isTall ? 0 : 14), (x, y) => (y === board ? 1.2 : y === foot - 1 ? 0.3 : 0.62 + hash(x, y >> 1) * 0.08), "wood");
-  if (plan.isTall) box(3, board + 31, wide - 6, 1, 0.3, "wood");
-  for (const [id, { x, y }] of Object.entries(sockets)) {
+  const isBare = plan.small && plan.small !== "ring";
+  box(3, board, wide - 6, foot - board - (plan.isTall ? 0 : 14), (x, y) => (y === board + up ? 1.2 : y === foot + up - 1 ? 0.3 : 0.62 + hash(x, y >> 1) * 0.08), "wood");
+  if (plan.isTall && !isBare) box(3, board + plan.pitch, wide - 6, 1, 0.3, "wood");
+  for (const [id, { x, y }] of isBare ? [] : Object.entries(sockets)) {
     const isCut = taken.includes(Number(id)), isBox = Number(id) > 0, isDead = id === "x" && !isLive;
     if (isCut) {
       box(x - 6, y - 6, 13, 13, 0.3, "wood");

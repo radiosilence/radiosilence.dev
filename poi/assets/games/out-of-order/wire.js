@@ -13,7 +13,7 @@ export const parse = (script, has = () => false) => {
   let last = null, free = 40, slow = false, cuts = 0;
   for (const raw of script.trim().split("\n")) {
     const [, when, text] = raw.match(/^(?:\{(.+?)\} )?(.*)$/);
-    if (when && (when[0] === "!" ? has(when.slice(1)) : !has(when))) continue;
+    if (when && !when.split(" ").every((flag) => (flag[0] === "!" ? !has(flag.slice(1)) : has(flag)))) continue;
     const head = text.match(/^(line|a|b|slow)(?: (.*))?$/);
     if (head) { if (head[1] === "slow") slow = true; else call[head[1]] = head[2]; continue; }
     const [, end, how, rest] = text.match(/^([ABC])([:~]) (.*)$/), which = end.toLowerCase();

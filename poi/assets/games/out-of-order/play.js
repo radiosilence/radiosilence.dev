@@ -1,6 +1,6 @@
 // The rules, with no page and no pictures: three nights, seven phones, and what comes of what Wren does.
 
-import { AFTER, ASKED, ASKED_AGAIN, BOLTS, CALLS, HEARD, LAST, LOCK, LOOKS, MESSAGES, PEOPLE, PHONES, RADIO, STREETS, THINGS } from "./script.js";
+import { AFTER, ASKED, ASKED_AGAIN, BOLTS, BOOKED, CALLS, HEARD, LAST, LOCK, LOOKS, MESSAGES, PENCIL, PEOPLE, PHONES, RADIO, SENT, STREETS, THINGS } from "./script.js";
 import { listen, parse } from "./wire.js";
 
 export const WIDE = 480, VAN = 40;
@@ -30,6 +30,10 @@ const LINES = {
   bo3: { street: "basin", box: 4, when: "n3 box4 !mended !noBo" },
   vera3: { street: "approach", box: 6, when: "n3 box6 veraUp" },
   self3: { street: "approach", box: null, when: "n3 box7" },
+  // One to a street that needs none of the seven, so that there's somebody to hear on the last night whichever have gone.
+  mags3: { street: "cutler", box: "apex", when: "n3" },
+  depot3: { street: "basin", box: null, when: "n3" },
+  ward3: { street: "approach", box: null, when: "n3" },
 };
 
 /** Reads `Name: words`, `* what happens` and `> pieces / of / a voice`. */
@@ -46,18 +50,31 @@ export const mend = (record) => {
   const names = (list) => (Array.isArray(list) ? [...new Set(list.filter((one) => typeof one === "string"))] : []);
   const night = [1, 2, 3].includes(record.night) ? record.night : 1;
   const taken = Array.isArray(record.taken) ? [...new Set(record.taken.filter((id) => Number.isInteger(id) && PHONES[id]))] : [];
-  return { night, taken: taken.slice(0, (night - 1) * 2), flags: names(record.flags), known: names(record.known).filter((id) => PEOPLE[id]) };
+  // How far through the last night it is: at the last phone, or home and reading what Bridie wrote down.
+  const at = night === 3 && taken.length >= 6 && ["last", "over"].includes(record.at) ? record.at : "";
+  return {
+    night, at, taken: taken.slice(0, at === "over" ? 7 : night * 2), flags: names(record.flags), known: names(record.known).filter((id) => PEOPLE[id]),
+    street: STREETS[record.street] ? record.street : "cutler", played: names(record.played).filter((id) => LINES[id]),
+    drives: Number.isInteger(record.drives) ? Math.max(0, record.drives) : 0, asked: [1, 2, 3].includes(record.asked) ? record.asked : 0,
+  };
 };
 
 export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
-  const fresh = () => ({ night: 1, taken: [], flags: [], known: [] });
+  const fresh = () => ({ night: 1, at: "", taken: [], flags: [], known: [], street: "cutler", played: [], drives: 0, asked: 0 });
   const s = {
     ...fresh(), ...was,
-    street: "cutler", x: 64, faces: 1, mode: "card",
-    tonight: [], played: [], bolts: 0, turning: 0, held: false, fight: 0, drives: 0, putBack: 0, looked: 0,
-    say: [], then: null, menu: [], wire: null, isLast: false, isOver: false, note: null, card: null, carries: null, ringing: null, show: null, asked: 0, goal: null,
+    x: 64, faces: 1, mode: "card",
+    bolts: 0, turning: 0, held: false, fight: 0, putBack: 0, looked: 0,
+    say: [], then: null, menu: [], wire: null, isLast: false, isOver: false, note: null, card: null, carries: null, ringing: null, show: null, goal: null,
+    /** Whether she has been rung and hasn't been to a cabinet since. */
+    isSent: false,
   };
+  s.tonight = s.taken.slice((s.night - 1) * 2);
   const flags = new Set(s.flags);
+  const store = () => {
+    s.flags = [...flags];
+    keep({ night: s.night, at: s.at, taken: s.taken, flags: s.flags, known: s.known, street: s.street, played: s.played, drives: s.drives, asked: s.asked });
+  };
 
   const has = (name) => {
     if (name[0] === "!") return !has(name.slice(1));
@@ -87,7 +104,7 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
     s.mode = "say";
     hear(s.say[0]);
   };
-  const walk = () => { s.mode = "street"; s.goal = null; s.held = true; s.show = null; };
+  const walk = () => { s.mode = "street"; s.goal = null; s.held = true; s.show = null; store(); };
   /** It rings until she answers it or walks off. */
   const ring = (block) => { s.ringing = block; s.held = true; hear({ who: "", kind: "told", text: "It's ringing." }); };
   const open = (mode, menu) => { s.mode = mode; s.menu = menu; };
@@ -121,13 +138,16 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
 
   /* The van, the nights and the streets. */
 
-  const sheet = () => {
-    s.x = 64; s.street = "cutler"; s.tonight = []; s.played = []; s.drives = 0; s.isLast = false;
+  const evening = () => {
+    s.x = 64; s.street = "cutler"; s.tonight = []; s.played = []; s.drives = 0; s.isLast = false; s.isSent = false; s.at = "";
     flags.delete("spotEmpty");
     if (s.night === 3) { if (!flags.has("robbed")) flags.add("sunnyDays"); if (!flags.has("veraUp")) flags.add("veraDark"); }
-    s.flags = [...flags];
-    keep({ night: s.night, taken: s.taken, flags: s.flags, known: s.known });
-    s.card = { title: "", text: first(RADIO.sheet[s.night]), button: "Get in the van" };
+  };
+  /** What she has written on the job sheet, for as long as it's any use. */
+  const pencil = () => (flags.has("booked") && !flags.has("lockDone") ? PENCIL : "");
+  const sheet = () => {
+    store();
+    s.card = { title: "", text: first(RADIO.sheet[s.night]), pencil: pencil(), button: "Get in the van" };
     s.mode = "card";
   };
   const arrive = (street) => {
@@ -157,11 +177,14 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
       s.card = { title: `${LEFT[left()]} left.`, text: "", button: "Go home" };
       s.mode = "card";
       s.night += 1;
+      evening();
+      store();
       s.then = sheet;
       return;
     }
     const last = Number(Object.keys(PHONES).find((id) => has(`box${id}`)));
     s.isLast = true;
+    s.at = "last";
     s.last = last;
     s.lastly = first(LAST[last]);
     s.lastDone = false;
@@ -177,15 +200,18 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
       s.mode = "card";
       s.then = again;
     };
-    keep({ ...fresh(), flags: ["again"] });
+    // Kept until they start again, so that the note can be read another day.
+    s.at = "over";
+    store();
   };
-  const again = () => { Object.assign(s, fresh(), { isOver: false, putBack: 0 }); flags.clear(); flags.add("again"); sheet(); };
+  const again = () => { Object.assign(s, fresh(), { isOver: false, putBack: 0 }); flags.clear(); flags.add("again"); evening(); sheet(); };
 
   /* The cabinet and the wires. */
 
   const calls = () => Object.entries(LINES)
     .filter(([id, line]) => line.street === s.street && !s.played.includes(id) && holds(line.when)).map(([id]) => id);
   const cabinet = () => {
+    s.isSent = false;
     const live = calls();
     open("cabinet", [
       ...live.map((id) => ({ id: `call ${id}`, label: parse(CALLS[id], has).line, note: "", isLive: true })),
@@ -205,6 +231,12 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
       if (line.tags.includes("collar") && heard[index].filter(Boolean).length / line.words.length > 0.7) flags.add("collar");
     });
     s.wire = null;
+    if (id === "book1" && !["warned", "recorded", "lockDone"].some((how) => flags.has(how))) {
+      flags.add("booked");
+      const isCaught = call.lines.some(({ tags }, index) => tags.includes("where") && heard[index].filter(Boolean).length / heard[index].length > 0.7);
+      tell(BOOKED[isCaught ? "heard" : "missed"], cabinet);
+      return;
+    }
     const after = AFTER.find((one) => one.call === id && holds(one.if));
     if (after) flags.add(after.set);
     if (after?.says) tell(after.says, cabinet); else cabinet();
@@ -280,6 +312,7 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
     s.bolts = 0;
     if (s.isLast) { finish(); return; }
     s.carries = id;
+    store();
     if (s.fight && id === 3) { settle("grinder"); return; }
     note(`${LEFT[left()]} left.`);
   };
@@ -296,6 +329,8 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
     s.turning = 0;
     if (s.bolts === 4) { take(id); return; }
     s.bolts += 1;
+    // The cable wants a press of its own, so that nobody cuts one by holding on too long.
+    if (s.bolts === 4) s.held = true;
     if (s.bolts !== 3) return;
     if (s.isLast) {
       if (s.lastDone) return;
@@ -304,7 +339,8 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
       else if (s.lastly.after) tell(s.lastly.after, walk);
     } else if (s.asked < s.night) {
       s.asked = s.night;
-      ring((flags.has("again") ? ASKED_AGAIN : ASKED)[s.night]);
+      s.isSent = true;
+      ring(first((flags.has("again") ? ASKED_AGAIN : ASKED)[s.night]) + (s.night === 1 && !flags.has("again") && calls().length ? SENT : ""));
     }
   };
   const vanMenu = () => {
@@ -358,7 +394,7 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
     if (s.mode === "card") {
       const { then } = s;
       s.then = null;
-      if (then) then(); else { s.card = null; arrive("cutler"); }
+      if (then) then(); else { s.card = null; arrive(s.street); }
     } else if (s.mode === "say") {
       s.say.shift();
       if (s.say.length) hear(s.say[0]);
@@ -366,9 +402,10 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
     }
   };
 
-  sheet();
+  if (s.at === "over") finish(); else if (s.at === "last") home(); else { if (!was) evening(); sheet(); }
   return {
-    s, has, near, looks, spots, calls, pick, go, numbers,
+    s, has, near, looks, spots, calls, pick, go, numbers, pencil,
+    streetOf: (id) => LINES[id].street,
     /** Which box a call is on. */
     boxOf: (id) => LINES[id].box,
     /** Goes straight to somewhere, for whoever wants to look at it. */

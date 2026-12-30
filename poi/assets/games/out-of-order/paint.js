@@ -6,7 +6,7 @@ import { at, cloud, dither, hash, KINDS, shade, WARM } from "./light.js";
 export const WIDE = 480, HIGH = 270, TOP = 45, GROUND = 128, KERB = 150;
 const LAST = HIGH - TOP;
 const kinds = Object.fromEntries(KINDS.map((name, index) => [name, index]));
-const FONT = { A: "25755", B: "65656", C: "34443", D: "65556", E: "74647", F: "74644", G: "34553", H: "55755", I: "72227", K: "55655", L: "44447", M: "57755", N: "65555", O: "25552", P: "65644", R: "65655", S: "34216", T: "72222", U: "55557", W: "55775", V: "55552", X: "55255", Y: "55222", "&": "25257", 1: "26227", 2: "61247", 4: "55711", 5: "74616", " ": "00000", ".": "00002" };
+const FONT = { A: "25755", B: "65656", C: "34443", D: "65556", E: "74647", F: "74644", G: "34553", H: "55755", I: "72227", K: "55655", L: "44447", M: "57755", N: "65555", O: "25552", P: "65644", R: "65655", S: "34216", T: "72222", U: "55557", W: "55775", V: "55552", X: "55255", Y: "55222", "&": "25257", 1: "26227", 2: "61247", 3: "61216", 4: "55711", 5: "74616", 6: "34652", 7: "71222", " ": "00000", ".": "00002" };
 
 export const canvas = () => {
   const kind = new Uint8Array(WIDE * HIGH), pale = new Float32Array(WIDE * HIGH), fixed = new Int16Array(WIDE * HIGH).fill(-1);
@@ -76,10 +76,10 @@ export const canvas = () => {
     return { kind: "lamp", x: head + 10, y: y + 3, reach: 32, strong: 0.8, cone: 0.5, pool: 0.85 };
   };
   /** One of the seven, 29 wide about `x`. What is on its ledge, or taped to its glass, is up to whoever calls. */
-  const phone = (x) => {
+  const phone = (x, number) => {
     const [bx, by] = [x - 14, 64];
     box(bx + 2, by - 2, 25, 1, 0.8, "paint"); box(bx, by - 1, 29, 3, (a, b) => (b === by - 1 ? 1.25 : 0.7), "paint"); box(bx + 1, by + 2, 27, 7, 0.55, "paint");
-    lit(bx + 4, by + 3, 21, 5, "a9e6dc"); lit(bx + 11, by + 4, 8, 1, "17393f"); lit(bx + 10, by + 5, 2, 2, "17393f"); lit(bx + 18, by + 5, 2, 2, "17393f");
+    lit(bx + 4, by + 3, 21, 5, "a9e6dc"); lit(bx + 8, by + 4, 8, 1, "17393f"); lit(bx + 7, by + 5, 2, 2, "17393f"); lit(bx + 15, by + 5, 2, 2, "17393f"); words(String(number), bx + 20, by + 3, (a, b) => glow(a, b, "0d0f1a"));
     lit(bx + 4, by + 10, 21, 52, (a, b) => {
       const fall = (b - by) / 62 + Math.abs(a - bx - 14) / 46 + (dither(a, b) - 0.5) * 0.28;
       return fall < 0.36 ? "a9e6dc" : fall < 0.72 ? "5dbbb2" : fall < 1.04 ? "2f8f8a" : "1f5e5e";
@@ -103,7 +103,13 @@ export const canvas = () => {
   const cabinet = (x, lamps) => {
     box(x - 11, 102, 22, 28, (a, b) => (b === 102 ? 1.5 : a === x - 11 ? 1.3 : 0.95)); box(x - 12, 100, 24, 2, 1.2); box(x, 104, 1, 24, 0.25); box(x + 3, 115, 1, 3, 1.9);
     box(x - 9, 121, 7, 5, (_, b) => (b % 2 ? 0.3 : 0.9)); box(x + 2, 121, 7, 5, (_, b) => (b % 2 ? 0.3 : 0.9)); box(x - 12, 129, 24, 2, 0.5);
-    for (let lampAt = 0; lampAt < 3; lampAt += 1) lit(x - 8 + lampAt * 3, 106, 2, 2, lampAt < lamps ? "ffd98a" : "35222a");
+    // They're on a dark strip, or a street lamp would drown them.
+    lit(x - 10, 103, 20, 7, "0d0f1a");
+    for (let lampAt = 0; lampAt < 3; lampAt += 1) {
+      const isLit = lampAt < lamps, left = x - 9 + lampAt * 6;
+      if (isLit) lit(left, 104, 5, 5, (a, b) => (Math.abs(a - left - 2) + Math.abs(b - 106) < 4 ? "9c5426" : null));
+      lit(left + 1, 105, 3, 3, isLit ? "fff3cf" : "35222a");
+    }
   };
   const van = (left, taken) => {
     const body = (_, y) => (y < 90 ? 0.95 : y === 107 ? 0.35 : y > 120 ? 0.42 : 0.72);

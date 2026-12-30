@@ -2,7 +2,7 @@
 //
 //   A: said into the phone          B~ said away from the phone, while the line before it is still going
 //   C: / C~ on the third pair, which is dead until the second playing, in pieces cut out of other people's recordings
-//   {flag} or {!flag} before a line keeps it for when that holds, and #tag after it names what it gives away.
+//   {flag}, {!flag} or {flag !other} before a line keeps it for when that holds, and #tag after it names what it gives away.
 
 export const PHONES = {
   1: { street: "cutler", x: 356, name: "Box 1", place: "outside the Bright Spot" },
@@ -158,13 +158,13 @@ line Apex Cars, office
 a Mags, at Apex
 b A man
 A: Apex. Where from, where to, and is anybody going to be sick?
-B: Barge Lock, love, quarter past eleven. Just the one of us.
+B: Barge Lock, love, quarter past eleven. Just the one of us. #where
 A: Going where?
 B: Station. Is Sunny on? He's good, Sunny.
 A: They're all good. Some of them are even awake. Let me look at the board, it's all over the place, somebody's leant on it.
 B~ He's on. It's Thursday, he'll have the week on him. Get the others. #plot
 C~ The party / of / one / is / three.
-A: Right. I can do you Sunny at quarter past.
+A: Right. I can do you Sunny, Barge Lock, quarter past. #where
 B: Lovely. What's he drive?
 A: Silver thing. Smells of mints. Hang on, I've got a man here wants to know if we do airports, and we do not do airports.
 B~ Silver. No, he never locks it. #plot
@@ -477,11 +477,112 @@ B: nothing further. #rest
 A: Help #plea
 B: has arrived. #rest
 `),
+  mags3: call(`
+line Apex Cars, office
+a Mags, at Apex
+b Sunny, at home
+A: It's only me. Are you asleep?
+{!robbed} B: No. It's dark out. I don't know what I'm supposed to do with it.
+{!robbed} A: Most people lie down.
+{!robbed} B: I've been lying down since nine.
+{!robbed} A~ Eleven years on nights, and now he wants a medal for going to bed.
+{!robbed} B: She caught me sat in the car. In the drive. With the light on.
+{!robbed} C~ He / is / available / for / hire.
+{!robbed} A: Had you locked the doors?
+{!robbed} B: All four.
+{!robbed} A: Well, then. Nobody's getting in without a booking.
+{!robbed} B~ She's asking who it is. I said it's the office. She says tell the office he's in a meeting.
+{!robbed} A: Go to bed, Sunny.
+{!robbed} B: Goodnight, manager.
+{robbed} B: I can't lie on that side.
+{robbed} A: How is it?
+{robbed} B: It's very big. It's like holding somebody else's.
+{robbed} A~ He'll not hold a wheel this side of Easter. I've not said.
+{robbed} B: Is the car all right?
+{robbed} A: It's got a leaf on it. I've left the leaf.
+{robbed} C~ That / vehicle / is / still / waiting.
+{robbed} B: Did the box go? At ten past ten?
+{robbed ashaFound} A: Not tonight. She knows where you are now, love.
+{robbed ashaFound} B~ She does. She's drawn it. It takes up two sheets.
+{robbed !ashaFound} A: It's a phone box, love. They go all the time.
+{robbed !ashaFound} B~ I ought to have rung her. I keep getting as far as the code.
+{robbed} A: Get some sleep.
+{robbed} B: Is it busy?
+{robbed} A: No. It's no good without you. Don't let it go to your head.
+`),
+  depot3: call(`
+line Night Buses, depot
+a The depot
+b The driver of the 14
+B: It's the 14. I'm at the Infirmary, and I'm two minutes up.
+A: You can't be up. Nobody's ever up.
+B: Nobody got on.
+{lenVera} B: One old boy, at Cutler Row, with a tin of soup. He told me the time. I hadn't asked.
+{lenVera} A: Was he right?
+{lenVera} B: To the second.
+A~ Has anybody seen the card for the 14?
+A: Here. Barge Lock, wait for it, two minutes. It's on the card.
+B: What am I waiting for?
+C~ This / service / is / waiting / for / you.
+A: It doesn't say. Len put it in. He did all the times.
+{nellTold} B: There used to be a boat along there with a light on.
+{nellTold} A: There did. It's round by the hospital now.
+{!nellTold} B: There's a woman sat out on that bank with a torch. I thought she wanted the bus.
+{!nellTold} A: Did she?
+{!nellTold} B: No.
+A~ Thirty-one years, and nobody's asked.
+B: So I just stop there. With the doors open. In the rain.
+A: Two minutes.
+B: There won't be anybody.
+A: No. But they like to see it waiting.
+`),
+  ward3: call(`
+line Infirmary, porters' desk
+a Gil, a porter
+b Ward 9
+A: Porters.
+B: It's Ward Nine. Have you got a telephone?
+A: You're on it, Sister.
+B: One with wheels. For by a bed.
+{box5} A: I've got one outside with a queue on it. I can't put wheels on a queue.
+{!box5} A: I had one outside. Somebody's had it away in a van.
+A~ Has anyone seen the trolley phone? No. The other trolley.
+B: It's for Joan. She's sat up.
+A: Joan's sat up? Our Joan?
+C~ That / patient / is / now / receiving / calls.
+{nellTold} B: She's got a visitor in wellingtons, and between them they want to ring up the consultant.
+{nellTold} A: At this time of night?
+{nellTold} B: That's what they like about it.
+{!nellTold} B: She wants to ring a boat.
+{!nellTold} A: Has a boat got a number?
+{!nellTold} B: There's a box on the bank by it. She says there's somebody sat out there who'll pick up. #boat
+{!nellTold} B~ She says it'll be the first ring, and then there'll be language. #boat
+A: I'll bring it up. It only goes left.
+B: Everything here only goes left.
+A: Give me five minutes. I'll have to go round by Maternity.
+`),
 };
 
-/** The one who rings Wren. It has no voice, so it borrows: every piece is off some other recording. */
+/** The one who rings Wren, by what has already come of the night. It has no voice, so it borrows: every piece is off some other recording. */
 export const ASKED = {
-  1: `
+  1: [
+    ["lockDone !robbed", `
+> Thank you / for / holding.
+Wren: I wasn't.
+> The / eleven / fifteen / has been / cancelled.
+Wren: Was that you?
+> No. / That / was / a / telephone / engineer.
+Wren: Who is this?
+> All / of our / agents / are / busy. / You / are / one / of our / agents.
+* It hangs up. You've got three bolts in your hand.`],
+    ["lockDone", `
+> Thank you / for / holding.
+Wren: I wasn't.
+> The / eleven / fifteen / has / departed. / The driver / was / disconnected.
+Wren: You could have rung sooner.
+> We / are / sorry. / You / were / next / in the queue.
+* It hangs up. You've got three bolts in your hand.`],
+    ["", `
 > Thank you / for / holding.
 Wren: I wasn't.
 > At / eleven / fifteen / precisely / the driver / will be / disconnected.
@@ -489,8 +590,18 @@ Wren: What driver?
 > Please check / the line / and try again.
 Wren: Who is this?
 > All / of our / agents / are / busy. / You / are / next / in the queue.
-* It hangs up. You've got three bolts in your hand.`,
-  2: `
+* It hangs up. You've got three bolts in your hand.`],
+  ],
+  2: [
+    ["veraUp", `
+> Thank you / for / holding.
+Wren: You rang me.
+> The / caller / at / five / B / has / replaced / the handset.
+Wren: Is she all right?
+> Doors / closing. / Going / down.
+Wren: I'll take that as a yes.
+* It hangs up. It sounded pleased, or one of it did.`],
+    ["", `
 > Thank you / for / holding.
 Wren: You rang me.
 > The / caller / at / five / B / has not / replaced / the handset.
@@ -498,8 +609,9 @@ Wren: Then somebody wants to go up and see.
 > That / is / correct.
 Wren: I'm fifty-eight. I've got a knee.
 > Please / connect / somebody. / You / are / the only / operator / available.
-* It hangs up.`,
-  3: `
+* It hangs up.`],
+  ],
+  3: [["", `
 > This / service / will be / withdrawn.
 Wren: I know. It's me that's withdrawing it.
 > If you / require / assistance, / please / speak / now.
@@ -507,12 +619,29 @@ Wren: Me?
 > The / operator / has been / on the line / since / nineteen / eighty / seven.
 * You look at the bolt in your hand for a bit.
 Wren: I'm all right.
-> Thank you. / That / is / not / a recognised / option.`,
+> Thank you. / That / is / not / a recognised / option.`]],
 };
 
 /** The same three nights to somebody who has done them before. */
 export const ASKED_AGAIN = {
-  1: `
+  1: [
+    ["lockDone !robbed", `
+> Welcome / back.
+Wren: I've not been anywhere.
+> The driver / will / not / be / disconnected. / This / time.
+Wren: What do you mean, this time?
+> One / additional / line / is now / in service.
+Wren: Whose?
+> Please / listen / to all / of the / options.
+* It hangs up. In the cabinet there was always a third pair. You'd have sworn it was dead.`],
+    ["lockDone", `
+> Welcome / back.
+Wren: I've not been anywhere.
+> The driver / has been / disconnected.
+Wren: You said he would be.
+> I / say / it / every / time. / One / additional / line / is now / in service.
+* It hangs up. In the cabinet there was always a third pair. You'd have sworn it was dead.`],
+    ["", `
 > Welcome / back.
 Wren: I've not been anywhere.
 > At / eleven / fifteen / precisely / the driver / will be / disconnected.
@@ -520,21 +649,48 @@ Wren: You said.
 > One / additional / line / is now / in service.
 Wren: Whose?
 > Please / listen / to all / of the / options.
-* It hangs up. In the cabinet there was always a third pair. You'd have sworn it was dead.`,
-  2: `
+* It hangs up. In the cabinet there was always a third pair. You'd have sworn it was dead.`],
+  ],
+  2: [
+    ["veraUp", `
+> Your call / is / important / to us.
+Wren: Who's us?
+> The / caller / at / five / B / has / replaced / the handset.
+Wren: Then what do you want me for?
+> To / say / so.
+* Neither of you hangs up for a bit.`],
+    ["", `
 > Your call / is / important / to us.
 Wren: Who's us?
 > The / caller / at / five / B / has not / replaced / the handset.
 Wren: I know. I've got a knee, I know.
 > I / have / no / knees.
-* It thinks about that. So do you.`,
-  3: `
+* It thinks about that. So do you.`],
+  ],
+  3: [["", `
 > This / service / will be / withdrawn.
 Wren: Which one?
 > You / have / connected / everybody / else.
 Wren: Is that what you've been ringing about?
-> Please / replace / the handset / and / try / somebody.`,
+> Please / replace / the handset / and / try / somebody.`]],
 };
+
+/** What she sees when it has hung up for the first time, if there's anybody to hear on that street. */
+export const SENT = `
+* There's a lamp lit on the street cabinet. That means somebody's talking.
+Wren: Let's have a listen, then.`;
+
+/** What she does about the man who sent for Sunny. */
+export const BOOKED = {
+  heard: `
+* You turn the job sheet over and write it on the back, in pencil: Barge Lock, 11.15, Sunny.
+Wren: That's Basin Street.`,
+  missed: `
+* You didn't get where. There's a board in the window at Apex, and you can read it from here: Barge Lock, 11.15, Sunny.
+* You write that on the back of the job sheet, in pencil.
+Wren: That's Basin Street.`,
+};
+export const PENCIL = "In pencil: Barge Lock, 11.15, Sunny.";
 
 /** The three men at the lock, and what stops them. */
 export const LOCK = {
@@ -647,6 +803,17 @@ Kit: Who's that?
 Vera: Is that you doing that?
 Ray: It's not me.
 Vera: Well, it wants to mind its own business.` },
+  { call: "mags3", to: "spot", if: (c) => c.a + c.b >= 2, says: `
+Dolores: Is that Sunny? You've two shirts here from the week you started.
+* Neither of them says anything about the shirts.` },
+  { call: "depot3", to: "1", if: (c) => c.a + c.b >= 2, says: `
+Len: Barge Lock? That's mine, that is. That's for anybody running.
+The driver: There's nobody running.
+Len: You don't know that till you've waited.` },
+  { call: "ward3", to: "3", if: (c) => c.boat >= 1, set: "nellTold", says: `
+Nell: I'm here. I'm here. What's she say?
+Ward 9: Miss Tansy? How did you... she says what time do you call this.
+* You hear the chair go over. You don't hear anybody hang up.` },
   { call: "self3", to: "1", needs: "again", if: (c) => c.plea + c.rest >= 1, set: "lenCaller", says: `
 Len: Hello? Is it about midnight?
 > No. / It / is / about / Len.
