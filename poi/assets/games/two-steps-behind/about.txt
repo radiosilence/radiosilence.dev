@@ -1,7 +1,7 @@
 title: Two Steps Behind
 teaser: The porter follows in your footsteps. Run them backwards to get him out.
 about: A number came up at the Bellow Street fish auction. It belongs to a porter carrying a birthday cake. Clear the way to the freight lift.
-about: You wear white. The porter follows your steps a second and a half later. Cross a red ring to lure a guard. He charges when his lamps have gone out. When the ring turns white, press Space to sweep back along the line. The porter must never reach a guard or the ice.
+about: You wear white. The porter follows your steps a second and a half later. Cross a red ring to lure a guard. He charges when his lamps have gone out. When the ring turns white, press Space to sweep back along the line. The porter must never reach a guard or the ice, so pull before he gets to the part of the line that is red.
 needs: Keyboard or touch
 about: Work through 24 rooms on six floors. Linked guards need a single pull. Pull a trolley when the porter is on its pad, lead his boots over bells and collect all numbered slips in one return, starting with 1. Take the line all the way round a winch to lift its shutter. A lift needs both of you inside before the doors close.
 control: Arrows or WASD | Walk

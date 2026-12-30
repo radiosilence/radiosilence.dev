@@ -1,14 +1,19 @@
 // The winch and the shutter that it lifts.
 const ink = "#091725", blue = "#9cecff", white = "#f2faf6", gold = "#ffda5f";
 
-/** The chain runs over the floor to the ceiling and along it, so that it can be seen which shutter is whose. */
-export function chain(c, { x, y }, gate, isTurned) {
+/** The chain runs over the floor to the ceiling and along it, so that it can be seen which shutter is whose. `taut` is how
+ *  much of it has been pulled tight, from 0 at the winch to 1 at the shutter. */
+export function chain(c, { x, y }, gate, isTurned, taut = 0) {
   const over = gate.x + gate.w / 2, side = Math.sign(over - x);
+  const rise = Math.ceil((y - 74) / 5), tight = taut * (rise + Math.abs(over - x) / 5);
+  let n = 0;
   const link = (left, top, i, isUpright) => {
     c.fillStyle = ink;
     c.fillRect(left - 2, top - 2, 6, 6);
-    c.fillStyle = isTurned ? gold : i % 2 ? "#7fa3ad" : "#4f7280";
-    c.fillRect(left, isUpright ? top : top + 1, 2, isUpright ? 3 : 1);
+    const isTight = n++ < tight;
+    c.fillStyle = isTurned ? gold : isTight ? (taut === 1 ? white : blue) : i % 2 ? "#7fa3ad" : "#4f7280";
+    if (isUpright) c.fillRect(left, top, 2, isTight ? 4 : 3);
+    else c.fillRect(left, isTight ? top : top + 1, isTight ? 4 : 2, isTight ? 2 : 1);
   };
   for (let i = 0; y - 14 - i * 5 > 60; i++) link(x - 1, y - 14 - i * 5, i, true);
   for (let i = 0; i * 5 < Math.abs(over - x); i++) link(x - 1 + side * i * 5, 59, i, false);

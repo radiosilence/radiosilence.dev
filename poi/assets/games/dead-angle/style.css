@@ -132,7 +132,8 @@
 
 .da-tag {
   position: absolute;
-  transform: translate(-50%, -50%);
+  top: 0;
+  left: 0;
   background: rgba(9, 12, 17, 0.92);
   border-left: 2px solid #f0ea42;
   color: #eef2f5;
@@ -187,6 +188,10 @@
   color: #7c8b99;
   font-size: 14px;
   white-space: nowrap;
+}
+
+.da-hints .on {
+  color: #f0ea42;
 }
 
 .da-modal {
@@ -352,5 +357,32 @@
     margin-bottom: 10px;
     padding: 6px 0;
     font-size: 13px;
+  }
+}
+
+/* The floors get a row of their own. */
+@container (max-width: 600px) {
+  .da-topbar {
+    flex-wrap: wrap;
+    gap: 5px 8px;
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+
+  .da-group {
+    gap: 8px;
+  }
+
+  .da-levels {
+    order: 1;
+    flex: 1 0 100%;
+  }
+
+  .da-lvl {
+    flex: 1;
+  }
+
+  .da-modal.whole {
+    padding-top: 64px;
   }
 }
