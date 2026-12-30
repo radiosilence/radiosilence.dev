@@ -327,7 +327,7 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
       plan();
       w.isTold = false;
       for (const one of w.riders) one.stays -= 1;
-      if (w.next.isTop) say(w.number.last);
+      if (w.next.isTop) say(w.number.last[0]);
       else if (!w.riders.length) {
         const word = w.number.word(w.floor, w.from);
         if (word) say(word);
@@ -335,6 +335,7 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
         if (w.stow) { if (!word) say(STOWS.gun.say); } else if (w.floor === 1 || !word) board(w.did.rides + w.past.length < 3 ? "balloon" : ["balloon", "parcel", "pigeon"][dice.below(3)]);
       } else say(w.riders.some((is) => is.isNumber || is.isOther) ? "" : line(HABITS.lines));
     }
+    if (w.t === 210 && w.next.isTop) say(w.number.last[1]);
     for (const one of w.riders) one.habit?.(one, w, pose);
     const acts = w.riders.find((is) => is.acts);
     if (w.t === 26 && !acts) {
@@ -362,7 +363,7 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
     // Somebody new gets as long as they need with the first thing in the mirror. Anybody else gets long enough to read.
     const isFirst = isNew && !scene && w.floor === 1 && w.past.length === 1;
     if (isFirst && w.t > 60 && !w.stow && !w.taught) w.taught = w.t;
-    const long = w.next.isTop ? 330 : isFirst ? (w.taught ? w.taught + 45 : 600) : w.riders.some((is) => is.isNumber) ? 150 : w.riders.length ? 108 : w.isTold ? 210 : 100;
+    const long = w.next.isTop ? 400 : isFirst ? (w.taught ? w.taught + 45 : 600) : w.riders.some((is) => is.isNumber) ? 150 : w.riders.length ? 108 : w.isTold ? 210 : 100;
     if (w.t > long && !w.riders.some((is) => is.acts)) arrive();
   };
 

@@ -58,7 +58,8 @@ export const meetNumber = (d, from = 1) => {
       return "";
     },
   };
-  number.last = `Number ${id} is up there with somebody: ${known(3).join(", ")}. Stop the one who was watching. You have one bag.`;
+  const [first, second, third] = known(3);
+  number.last = [`Number ${id} is on the roof with somebody. ${id} ${first}, ${second} and ${third}.`, "One of those two was always watching the other. Stop that one. You have one bag."];
   return number;
 };
 
