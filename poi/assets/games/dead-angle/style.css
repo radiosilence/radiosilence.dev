@@ -2,64 +2,56 @@
   position: relative;
   width: 100%;
   height: 100%;
-  background: #0b0e12;
-  color: #f1f4f3;
+  background: #080b10;
+  color: #eef2f5;
   font-family: var(--mono, ui-monospace, monospace);
-  overflow: hidden;
-}
-
-.da-canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  cursor: crosshair;
-}
-
-.da-hud {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  padding: 10px 14px;
+  overflow: hidden;
+  user-select: none;
 }
 
-.da-top {
+.da-topbar {
+  flex: 0 0 auto;
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  font-size: 12px;
-  line-height: 1.35;
-}
-
-.da-pill {
-  background: rgba(11, 14, 18, 0.84);
-  border: 1px solid #2b3642;
-  padding: 5px 9px;
-  display: flex;
-  gap: 12px;
   align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 12px;
+  background: #0a0e14;
+  border-bottom: 1px solid #1d2631;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.da-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
 }
 
 .da-sector {
-  color: #eee93c;
+  color: #f0ea42;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .da-dim {
-  color: #93a1ad;
+  color: #8c9aa7;
+  white-space: nowrap;
 }
 
 .da-warn {
   color: #ff5a4f;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .da-ok {
-  color: #8fd0a8;
+  color: #93d6ac;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .da-hp {
@@ -69,39 +61,70 @@
 }
 
 .da-pip {
-  width: 10px;
-  height: 10px;
-  border: 1px solid #f1f4f3;
-  background: #eee93c;
+  width: 9px;
+  height: 9px;
+  border: 1px solid #eef2f5;
+  background: #f0ea42;
 }
 
 .da-pip.off {
   background: transparent;
-  border-color: #465361;
+  border-color: #3f4c5a;
 }
 
-.da-bottom {
+.da-levels {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 12px;
-  font-size: 12px;
+  align-items: center;
+  gap: 4px;
 }
 
-.da-prompt {
-  background: rgba(11, 14, 18, 0.88);
-  border-left: 3px solid #eee93c;
-  padding: 4px 8px;
-  color: #f1f4f3;
-  max-width: 58%;
-  white-space: nowrap;
+.da-lvl {
+  appearance: none;
+  position: relative;
+  background: #0f151d;
+  border: 1px solid #26313d;
+  color: #8c9aa7;
+  font: 700 11px/1 var(--mono, ui-monospace, monospace);
+  min-width: 24px;
+  height: 22px;
+  padding: 0 5px;
+  cursor: pointer;
+}
+
+.da-lvl:hover {
+  border-color: #8c9aa7;
+  color: #eef2f5;
+}
+
+.da-lvl.done {
+  border-color: #4f8c6a;
+  color: #93d6ac;
+}
+
+.da-lvl.par {
+  border-color: #d6cc38;
+  color: #f0ea42;
+}
+
+.da-lvl.now {
+  background: #1b222c;
+  border-color: #f0ea42;
+  color: #f0ea42;
+}
+
+.da-playfield {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  background: #06090e;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.da-prompt.warn {
-  border-left-color: #ff5a4f;
-  color: #ffb8b2;
+.da-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: none;
 }
 
 .da-tags {
@@ -113,13 +136,13 @@
 
 .da-tag {
   position: absolute;
-  transform: translate(-50%, -100%);
-  background: rgba(10, 12, 16, 0.9);
-  border-left: 2px solid #eee93c;
-  color: #f1f4f3;
+  transform: translate(-50%, -50%);
+  background: rgba(9, 12, 17, 0.92);
+  border-left: 2px solid #f0ea42;
+  color: #eef2f5;
   font-size: 11px;
   line-height: 1.25;
-  padding: 3px 6px;
+  padding: 3px 7px;
   white-space: nowrap;
 }
 
@@ -134,32 +157,64 @@
 }
 
 .da-tag.dim {
-  border-left-color: #7c8a96;
-  color: #b7c3cd;
+  border-left-color: #6f7d89;
+  color: #b4c0ca;
+}
+
+.da-botbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 5px 12px;
+  background: #0a0e14;
+  border-top: 1px solid #1d2631;
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.da-prompt {
+  border-left: 3px solid #f0ea42;
+  padding-left: 8px;
+  color: #e4eaef;
+  min-width: 0;
+}
+
+.da-prompt.warn {
+  border-left-color: #ff5a4f;
+  color: #ffc1bc;
+}
+
+.da-hints {
+  color: #7c8b99;
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 .da-modal {
   position: absolute;
   inset: 0;
-  background: rgba(8, 10, 13, 0.78);
+  background: rgba(7, 10, 14, 0.82);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
   pointer-events: auto;
+  z-index: 4;
 }
 
 .da-card {
-  width: min(460px, 100%);
-  background: #10151b;
-  border: 1px solid #384654;
+  width: min(470px, 100%);
+  background: #0e1319;
+  border: 1px solid #303d4b;
   padding: 18px 20px;
 }
 
 .da-card h2 {
   margin: 0 0 6px;
   font-size: 20px;
-  color: #eee93c;
+  color: #f0ea42;
   font-family: var(--face, system-ui, sans-serif);
 }
 
@@ -171,7 +226,7 @@
   margin: 0 0 12px;
   font-size: 13px;
   line-height: 1.45;
-  color: #cfd8df;
+  color: #ccd6de;
   font-family: var(--face, system-ui, sans-serif);
 }
 
@@ -181,13 +236,17 @@
   gap: 6px 14px;
   margin: 0 0 14px;
   font-size: 12px;
-  border-top: 1px solid #26313c;
-  border-bottom: 1px solid #26313c;
+  border-top: 1px solid #242f3b;
+  border-bottom: 1px solid #242f3b;
   padding: 10px 0;
 }
 
 .da-stats b {
-  color: #f1f4f3;
+  color: #eef2f5;
+}
+
+.da-stats .da-par-hit {
+  color: #f0ea42;
 }
 
 .da-log {
@@ -195,7 +254,7 @@
   padding: 0;
   list-style: none;
   font-size: 11px;
-  color: #aebbc6;
+  color: #a9b6c2;
   max-height: 82px;
   overflow: hidden;
 }
@@ -212,52 +271,26 @@
 
 .da-btn {
   appearance: none;
-  border: 2px solid #eee93c;
-  background: #eee93c;
-  color: #0a0b0c;
+  border: 2px solid #f0ea42;
+  background: #f0ea42;
+  color: #090b0e;
   font: 700 13px/1 var(--mono, ui-monospace, monospace);
   padding: 9px 14px;
   cursor: pointer;
 }
 
 .da-btn:hover {
-  background: #f1f4f3;
-  border-color: #f1f4f3;
+  background: #eef2f5;
+  border-color: #eef2f5;
 }
 
 .da-btn.quiet {
   background: transparent;
-  color: #f1f4f3;
-  border-color: #41505e;
+  color: #eef2f5;
+  border-color: #3f4e5d;
 }
 
 .da-btn.quiet:hover {
-  border-color: #eee93c;
-  color: #eee93c;
-}
-
-.da-levels {
-  display: flex;
-  gap: 5px;
-  pointer-events: auto;
-}
-
-.da-lvl {
-  appearance: none;
-  background: rgba(11, 14, 18, 0.84);
-  border: 1px solid #2b3642;
-  color: #93a1ad;
-  font: 700 11px/1 var(--mono, ui-monospace, monospace);
-  padding: 5px 8px;
-  cursor: pointer;
-}
-
-.da-lvl.now {
-  border-color: #eee93c;
-  color: #eee93c;
-}
-
-.da-lvl.done {
-  border-color: #8fd0a8;
-  color: #8fd0a8;
+  border-color: #f0ea42;
+  color: #f0ea42;
 }

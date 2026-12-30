@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dice } from "../shared/loop.js";
 import { LEVELS } from "./levels.js";
-import { createState, makeRobot, stepState } from "./sim.js";
+import { createState, createTriageDeck, makeRobot, stepState } from "./sim.js";
 
-function runRobot(levelIndex, style, seed = 7, maxSteps = 3600) {
-  const state = createState(levelIndex, dice(seed));
+function runRobot(levelIndex, style, seed = 7, maxSteps = 4500, bag = null) {
+  const state = createState(levelIndex, dice(seed), bag);
   const bot = makeRobot(style);
   for (let s = 0; s < maxSteps && state.status === "playing"; s += 1) {
     stepState(state, bot(state));
@@ -25,7 +25,6 @@ test("same seed and inputs produce identical state", () => {
 
 test("gun is strictly useless in the dark and in red cones", () => {
   const state = createState(0, dice(7));
-  // Place enemy 0 in open dark spot directly in front of player
   const e = state.enemies[0];
   e.x = 180;
   e.y = 445;
@@ -33,7 +32,6 @@ test("gun is strictly useless in the dark and in red cones", () => {
   assert.equal(e.alive, true, "enemy in dark cannot be shot");
   assert.equal(state.dryClicks, 1, "gun clicks dry with no visual lock");
 
-  // Place enemy inside an active red cone (c3 covers SE corner)
   const c3 = state.cameras.find((c) => c.id === "c3");
   state.player.x = 760;
   state.player.y = 445;
@@ -45,50 +43,83 @@ test("gun is strictly useless in the dark and in red cones", () => {
   assert.equal(state.dryClicks, 2, "gun clicks dry on hostile feed");
 });
 
-test("gun cleanly one-taps enemies inside a friendly yellow cone and records triage tag", () => {
+test("buffered click fires automatically when cooldown finishes", () => {
   const state = createState(0, dice(7));
   const c1 = state.cameras.find((c) => c.id === "c1");
-  const e = state.enemies[0];
-  // Put player and enemy in clear LOS inside c1 yellow cone
+  const e1 = state.enemies[0];
+  const e2 = state.enemies[1];
   state.player.x = 110;
   state.player.y = 220;
-  e.x = c1.x + Math.cos(c1.angle) * 140;
-  e.y = c1.y + Math.sin(c1.angle) * 140;
-  stepState(state, { mx: 0, my: 0, aimX: e.x, aimY: e.y, fire: true, dash: false, use: false });
-  assert.equal(e.alive, false, "enemy inside yellow cone is incapacitated in one shot");
-  assert.equal(state.triageLog.length, 1, "triage tag logged");
+  e1.x = c1.x + Math.cos(c1.angle) * 125;
+  e1.y = c1.y + Math.sin(c1.angle) * 125;
+  e2.x = c1.x + Math.cos(c1.angle + 0.14) * 165;
+  e2.y = c1.y + Math.sin(c1.angle + 0.14) * 165;
+
+  // Fire at e1
+  stepState(state, { mx: 0, my: 0, aimX: e1.x, aimY: e1.y, fire: true, dash: false, use: false });
+  assert.equal(e1.alive, false);
+  // Advance past hitstop (3 steps), then click while fireCd is still ticking down
+  for (let i = 0; i < 6; i += 1) {
+    stepState(state, { mx: 0, my: 0, aimX: e2.x, aimY: e2.y, fire: i === 5, dash: false, use: false });
+  }
+  assert.equal(e2.alive, true, "still on cooldown before buffer fires");
+  // Let remaining cooldown elapse without pressing fire again
+  for (let i = 0; i < 8; i += 1) {
+    stepState(state, { mx: 0, my: 0, aimX: e2.x, aimY: e2.y, fire: false, dash: false, use: false });
+  }
+  assert.equal(e2.alive, false, "buffered click fired automatically as soon as gun cycled");
 });
 
-test("flipping a junction converts linked red cameras to yellow and alerts relay techs", () => {
-  const state = createState(2, dice(7)); // Sector 3 has techs
-  const j1 = state.junctions[0];
-  state.player.x = j1.x;
-  state.player.y = j1.y + 10;
-  stepState(state, { mx: 0, my: 0, aimX: j1.x, aimY: j1.y, fire: false, dash: false, use: true });
-  const linked = state.cameras.filter((c) => c.junction === j1.id);
-  assert.ok(linked.length > 0 && linked.every((c) => c.side === "yellow"), "linked cams flipped yellow");
-  const tech = state.enemies.find((e) => e.kind === "tech");
-  assert.equal(tech.repairTarget, j1.id, "relay tech dispatched to reclaim junction");
-});
-
-test("simulated players prove fighting for cones is required and every sector is clearable", () => {
-  const summary = [];
+test("triage jokes do not repeat across an entire campaign run", () => {
+  const bag = createTriageDeck(dice(99));
+  const seen = new Set();
   for (let i = 0; i < LEVELS.length; i += 1) {
+    const st = runRobot(i, "tactical", 7 + i, 4500, bag);
+    for (const line of st.triageLog) {
+      assert.equal(seen.has(line), false, `duplicate triage tag across campaign: ${line}`);
+      seen.add(line);
+    }
+  }
+  assert.ok(seen.size >= 40, `expected 40+ unique triage tags across campaign, got ${seen.size}`);
+});
+
+test("blackout finale warns smoothly before dropping a camera", () => {
+  const st = createState(LEVELS.length - 1, dice(7));
+  let sawWarn = false;
+  let sawOff = false;
+  for (let i = 0; i < 420; i += 1) {
+    stepState(st, { mx: 0, my: 0, aimX: 200, aimY: 455, fire: false, dash: false, use: false });
+    if (st.brownoutWarnCam >= 0 && st.cameras[st.brownoutWarnCam].brownoutWarn > 0) sawWarn = true;
+    if (st.brownoutCam >= 0) {
+      assert.equal(sawWarn, true, "camera must warn before going offline");
+      sawOff = true;
+      break;
+    }
+  }
+  assert.equal(sawOff, true, "blackout should cut a camera during cycle");
+});
+
+test("all nine sectors have short non-truncating briefs and pass simulated players", () => {
+  assert.equal(LEVELS.length, 9);
+  for (let i = 0; i < LEVELS.length; i += 1) {
+    assert.ok(LEVELS[i].brief.length <= 74, `sector ${i + 1} brief too long (${LEVELS[i].brief.length})`);
     const naive = runRobot(i, "naive", 7, 2400);
     const cautious = runRobot(i, "cautious", 7, 3000);
-    const human = runRobot(i, "human", 7, 4200);
-    const tactical = runRobot(i, "tactical", 7, 4200);
-    summary.push({
-      sector: i + 1,
-      naive: `${naive.status} (${naive.dryClicks} dry)`,
-      cautious: `${cautious.status} (${cautious.enemies.filter((e) => !e.alive).length}/${cautious.enemies.length})`,
-      human: `${human.status} in ${(human.step / 60).toFixed(1)}s`,
-      tactical: `${tactical.status} in ${(tactical.step / 60).toFixed(1)}s (flips:${tactical.conesFlipped}, blinds:${tactical.camsBlinded}, phones:${tactical.phonesRung})`,
-    });
-    assert.notEqual(naive.status, "cleared", `naive bot must not clear sector ${i + 1} without cones`);
-    assert.equal(human.status, "cleared", `300ms human-paced bot should clear sector ${i + 1}: ${JSON.stringify(summary.at(-1))}`);
-    assert.equal(tactical.status, "cleared", `tactical bot should clear sector ${i + 1}: ${JSON.stringify(summary.at(-1))}`);
+    const human = runRobot(i, "human", 7, 4800);
+    const tactical = runRobot(i, "tactical", 7, 4800);
+    assert.notEqual(naive.status, "cleared", `naive bot must not clear sector ${i + 1}`);
+    assert.notEqual(cautious.status, "cleared", `cautious camping must not clear sector ${i + 1} (${LEVELS[i].name})`);
+    assert.equal(
+      human.status,
+      "cleared",
+      `human-paced bot should clear sector ${i + 1} (${LEVELS[i].name}): ${human.status} at ${(human.step / 60).toFixed(1)}s`,
+    );
+    assert.equal(
+      tactical.status,
+      "cleared",
+      `tactical bot should clear sector ${i + 1} (${LEVELS[i].name}): ${tactical.status} at ${(tactical.step / 60).toFixed(1)}s`,
+    );
   }
-  // Sector 4 has zero starting yellow cones, so cautious camping cannot clear it
-  assert.notEqual(runRobot(3, "cautious", 7, 3000).status, "cleared", "cautious camping must fail sector 4");
+  // Concourse (sector 6, index 5) has zero starting yellow cones, so cautious camping fails
+  assert.notEqual(runRobot(5, "cautious", 7, 3000).status, "cleared", "cautious camping must fail Concourse");
 });

@@ -1,53 +1,132 @@
-import { LEVELS } from "./levels.js";
+import { LEVELS, WORLD_W } from "./levels.js";
 import { createRenderer } from "./render.js";
-import { createState, makeRobot, stepState } from "./sim.js";
+import { createState, createTriageDeck, makeRobot, stepState } from "./sim.js";
 
-const SAVE_VERSION = 1;
+const SAVE_VERSION = 2;
+
+function panFor(x) {
+  if (typeof x !== "number") return 0;
+  return Math.max(-0.82, Math.min(0.82, (x / WORLD_W) * 2 - 1));
+}
 
 function playEvents(state, sound) {
   for (let i = 0; i < state.events.length; i += 1) {
     const ev = state.events[i];
+    const pan = panFor(ev.x);
     if (ev.kind === "kneecap") {
-      const pitch = 520 * Math.pow(1.12, Math.min(ev.combo - 1, 6));
-      sound.noise({ filter: "bandpass", from: 1600, to: 420, length: 0.08, loud: 0.22 });
-      sound.tone({ from: pitch, to: pitch * 1.25, shape: "triangle", length: 0.11, loud: 0.18, at: 0.02 });
+      const pitch = 510 * Math.pow(1.11, Math.min(ev.combo - 1, 6));
+      sound.noise({ filter: "bandpass", from: 1750, to: 380, length: 0.085, loud: 0.22, pan });
+      sound.tone({ from: pitch, to: pitch * 1.26, shape: "triangle", length: 0.11, loud: 0.17, at: 0.02, pan });
     } else if (ev.kind === "dry") {
-      sound.tone({ from: ev.red ? 175 : 220, to: 120, shape: "square", length: 0.04, loud: 0.10 });
+      sound.tone({ from: ev.red ? 175 : 230, to: 115, shape: "square", length: 0.038, loud: 0.11, pan });
     } else if (ev.kind === "blind") {
-      sound.noise({ filter: "highpass", from: 2200, to: 900, length: 0.14, loud: 0.18 });
-      sound.tone({ from: 880, to: 260, shape: "sawtooth", length: 0.13, loud: 0.12 });
+      sound.noise({ filter: "highpass", from: 2500, to: 900, length: 0.14, loud: 0.18, pan });
+      sound.tone({ from: 920, to: 240, shape: "sawtooth", length: 0.14, loud: 0.11, pan });
     } else if (ev.kind === "flip") {
-      sound.tone({ from: 380, to: 570, shape: "triangle", length: 0.12, loud: 0.16 });
-      sound.tone({ from: 570, to: 760, shape: "triangle", length: 0.14, loud: 0.16, at: 0.08 });
+      sound.tone({ from: 360, to: 540, shape: "triangle", length: 0.11, loud: 0.16, pan });
+      sound.tone({ from: 540, to: 760, shape: "triangle", length: 0.15, loud: 0.16, at: 0.075, pan });
     } else if (ev.kind === "phone") {
-      sound.tone({ from: 440, to: 440, shape: "sine", length: 0.16, loud: 0.14 });
-      sound.tone({ from: 480, to: 480, shape: "sine", length: 0.16, loud: 0.14 });
-      sound.tone({ from: 440, to: 440, shape: "sine", length: 0.16, loud: 0.12, at: 0.22 });
-      sound.tone({ from: 480, to: 480, shape: "sine", length: 0.16, loud: 0.12, at: 0.22 });
+      sound.tone({ from: 440, to: 440, shape: "sine", length: 0.15, loud: 0.13, pan });
+      sound.tone({ from: 480, to: 480, shape: "sine", length: 0.15, loud: 0.13, pan });
+      sound.tone({ from: 440, to: 440, shape: "sine", length: 0.15, loud: 0.11, at: 0.21, pan });
+      sound.tone({ from: 480, to: 480, shape: "sine", length: 0.15, loud: 0.11, at: 0.21, pan });
     } else if (ev.kind === "dash") {
-      sound.noise({ filter: "bandpass", from: 900, to: 260, length: 0.12, loud: 0.15 });
+      sound.noise({ filter: "bandpass", from: 880, to: 240, length: 0.12, loud: 0.14, pan });
     } else if (ev.kind === "red-tick") {
-      sound.tone({ from: 540 + ev.level * 360, shape: "sine", length: 0.045, loud: 0.09 });
+      sound.tone({ from: 520 + ev.level * 380, shape: "sine", length: 0.042, loud: 0.085, pan });
     } else if (ev.kind === "alarm") {
-      sound.tone({ from: 310, to: 220, shape: "sawtooth", length: 0.24, loud: 0.18 });
+      sound.tone({ from: 320, to: 215, shape: "sawtooth", length: 0.24, loud: 0.17, pan });
     } else if (ev.kind === "enemy-shot") {
-      sound.noise({ filter: "lowpass", from: 950, to: 180, length: 0.09, loud: 0.18 });
+      sound.noise({
+        filter: "lowpass",
+        from: ev.heavy ? 640 : 980,
+        to: 140,
+        length: ev.heavy ? 0.15 : 0.09,
+        loud: ev.heavy ? 0.22 : 0.16,
+        pan,
+      });
+    } else if (ev.kind === "footstep") {
+      sound.noise({ filter: "lowpass", from: 380, to: 120, length: 0.032, loud: 0.055 * (ev.loud ?? 0.6), pan });
+    } else if (ev.kind === "brownout-warn") {
+      sound.tone({ from: 138, to: 72, shape: "triangle", length: 0.42, loud: 0.13, pan });
     } else if (ev.kind === "player-hit") {
-      sound.tone({ from: 150, to: 55, shape: "sawtooth", length: 0.2, loud: 0.24 });
+      sound.tone({ from: 155, to: 52, shape: "sawtooth", length: 0.21, loud: 0.23, pan });
     } else if (ev.kind === "reclaimed") {
-      sound.tone({ from: 420, to: 210, shape: "square", length: 0.16, loud: 0.14 });
+      sound.tone({ from: 430, to: 205, shape: "square", length: 0.16, loud: 0.13, pan });
     } else if (ev.kind === "prop") {
-      sound.noise({ filter: "highpass", from: 1800, to: 600, length: 0.18, loud: 0.2 });
+      sound.noise({ filter: "highpass", from: 1900, to: 580, length: 0.19, loud: 0.19, pan });
     } else if (ev.kind === "cleared") {
-      sound.tone({ from: 440, to: 660, shape: "triangle", length: 0.14, loud: 0.16 });
-      sound.tone({ from: 660, to: 880, shape: "triangle", length: 0.22, loud: 0.18, at: 0.11 });
+      sound.tone({ from: 440, to: 660, shape: "triangle", length: 0.14, loud: 0.15 });
+      sound.tone({ from: 660, to: 880, shape: "triangle", length: 0.24, loud: 0.17, at: 0.11 });
     }
   }
 }
 
 export const mount = ({ stage, dice, input, sound, save, settings, asked, say }) => {
+  // Subtle nocturnal building room tone, only while sound is enabled and unpaused.
+  sound.always((ctx, out) => {
+    const hum = ctx.createOscillator();
+    hum.type = "sine";
+    hum.frequency.value = 58;
+    const humGain = ctx.createGain();
+    humGain.gain.value = 0.024;
+    hum.connect(humGain).connect(out);
+    hum.start();
+
+    const len = ctx.sampleRate * 2;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < len; i += 1) ch[i] = (Math.random() * 2 - 1) * 0.4;
+    const air = ctx.createBufferSource();
+    air.buffer = buf;
+    air.loop = true;
+    const filt = ctx.createBiquadFilter();
+    filt.type = "lowpass";
+    filt.frequency.value = 210;
+    const airGain = ctx.createGain();
+    airGain.gain.value = 0.022;
+    air.connect(filt).connect(airGain).connect(out);
+    air.start();
+
+    return () => {
+      try { hum.stop(); } catch {}
+      try { air.stop(); } catch {}
+    };
+  });
+
   const wrap = document.createElement("div");
   wrap.className = "da-wrap";
+
+  // Top telemetry bar — strictly outside the playable floor
+  const topbar = document.createElement("div");
+  topbar.className = "da-topbar";
+
+  const leftGroup = document.createElement("div");
+  leftGroup.className = "da-group";
+  const sectorEl = document.createElement("span");
+  sectorEl.className = "da-sector";
+  const targetsEl = document.createElement("span");
+  const conesEl = document.createElement("span");
+  const hpEl = document.createElement("span");
+  hpEl.className = "da-hp";
+  leftGroup.append(sectorEl, targetsEl, conesEl, hpEl);
+
+  const levelBar = document.createElement("div");
+  levelBar.className = "da-levels";
+
+  const rightGroup = document.createElement("div");
+  rightGroup.className = "da-group";
+  const lockEl = document.createElement("span");
+  const comboEl = document.createElement("span");
+  const timeEl = document.createElement("span");
+  timeEl.className = "da-dim";
+  rightGroup.append(lockEl, comboEl, timeEl);
+
+  topbar.append(leftGroup, levelBar, rightGroup);
+
+  // Unobstructed playfield canvas + single non-overlapping tag layer
+  const playfield = document.createElement("div");
+  playfield.className = "da-playfield";
 
   const canvas = document.createElement("canvas");
   canvas.className = "da-canvas";
@@ -55,51 +134,23 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
   const tagsEl = document.createElement("div");
   tagsEl.className = "da-tags";
 
-  const hud = document.createElement("div");
-  hud.className = "da-hud";
+  playfield.append(canvas, tagsEl);
 
-  const top = document.createElement("div");
-  top.className = "da-top";
-
-  const leftPill = document.createElement("div");
-  leftPill.className = "da-pill";
-  const sectorEl = document.createElement("span");
-  sectorEl.className = "da-sector";
-  const targetsEl = document.createElement("span");
-  const conesEl = document.createElement("span");
-  const hpEl = document.createElement("span");
-  hpEl.className = "da-hp";
-  leftPill.append(sectorEl, targetsEl, conesEl, hpEl);
-
-  const levelBar = document.createElement("div");
-  levelBar.className = "da-levels";
-
-  const rightPill = document.createElement("div");
-  rightPill.className = "da-pill";
-  const lockEl = document.createElement("span");
-  const comboEl = document.createElement("span");
-  const timeEl = document.createElement("span");
-  timeEl.className = "da-dim";
-  rightPill.append(lockEl, comboEl, timeEl);
-
-  top.append(leftPill, levelBar, rightPill);
-
-  const bottom = document.createElement("div");
-  bottom.className = "da-bottom";
+  // Bottom status bar — strictly outside the playable floor
+  const botbar = document.createElement("div");
+  botbar.className = "da-botbar";
   const promptEl = document.createElement("div");
   promptEl.className = "da-prompt";
-  const hintEl = document.createElement("div");
-  hintEl.className = "da-pill da-dim";
-  hintEl.textContent = "LMB shoot · SHIFT/RMB dash · E flip/ring · R retry";
-  bottom.append(promptEl, hintEl);
-
-  hud.append(top, bottom);
+  const hintsEl = document.createElement("div");
+  hintsEl.className = "da-hints";
+  hintsEl.textContent = "LMB fire · Shift/RMB dash · E flip/ring · R retry";
+  botbar.append(promptEl, hintsEl);
 
   const modal = document.createElement("div");
   modal.className = "da-modal";
   modal.hidden = true;
 
-  wrap.append(canvas, tagsEl, hud, modal);
+  wrap.append(topbar, playfield, botbar, modal);
   stage.append(wrap);
 
   const renderer = createRenderer(canvas);
@@ -116,23 +167,39 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     next: ["Enter"],
   });
 
-  const progress = save.read(SAVE_VERSION) ?? { cleared: [] };
+  function readProgress() {
+    const raw = save.read(SAVE_VERSION);
+    const best = {};
+    if (raw && raw.best && typeof raw.best === "object" && !Array.isArray(raw.best)) {
+      for (const [k, v] of Object.entries(raw.best)) {
+        if (v && typeof v === "object" && Number.isFinite(v.time) && Number.isFinite(v.score)) {
+          best[k] = { time: Math.max(0, v.time), score: Math.max(0, v.score) };
+        }
+      }
+    }
+    return { best };
+  }
+
+  const progress = readProgress();
+  const triageBag = createTriageDeck(dice);
+
   const askedLevel = Number.parseInt(asked.get("level"), 10);
   let levelIndex = Number.isInteger(askedLevel) && askedLevel >= 1 && askedLevel <= LEVELS.length ? askedLevel - 1 : 0;
 
   const robotStyle = asked.get("robot");
   let robot = robotStyle ? makeRobot(robotStyle) : null;
-  let state = createState(levelIndex, dice);
+  let state = createState(levelIndex, dice, triageBag);
   let modalStatus = "playing";
-  let stageW = 960;
-  let stageH = 540;
+  let fieldW = 960;
+  let fieldH = 476;
+  let lastRatio = 1;
 
   const levelButtons = LEVELS.map((lvl, idx) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "da-lvl";
-    btn.textContent = `0${lvl.id}`;
-    btn.title = lvl.name;
+    btn.textContent = `${lvl.id}`;
+    btn.addEventListener("mousedown", (e) => e.preventDefault());
     btn.addEventListener("click", () => loadLevel(idx));
     levelBar.append(btn);
     return btn;
@@ -140,21 +207,34 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
 
   function updateLevelButtons() {
     levelButtons.forEach((btn, idx) => {
+      const lvl = LEVELS[idx];
+      const rec = progress.best[lvl.id];
       btn.className = "da-lvl";
-      if (progress.cleared.includes(idx)) btn.classList.add("done");
+      if (rec) {
+        btn.classList.add(rec.time <= lvl.par ? "par" : "done");
+        btn.title = `${lvl.id} · ${lvl.name} — Best ${rec.time.toFixed(1)}s (Par ${lvl.par}s), Score ${rec.score}`;
+      } else {
+        btn.title = `${lvl.id} · ${lvl.name} — Par ${lvl.par}s`;
+      }
       if (idx === levelIndex) btn.classList.add("now");
     });
   }
 
   function loadLevel(idx) {
     levelIndex = idx;
-    state = createState(levelIndex, dice);
+    state = createState(levelIndex, dice, triageBag);
     robot = robotStyle ? makeRobot(robotStyle) : null;
     modalStatus = "playing";
     modal.hidden = true;
     modal.replaceChildren();
     updateLevelButtons();
-    say(`${state.level.name}. ${state.level.brief}`);
+    say(`Sector ${state.level.id}, ${state.level.name}. ${state.level.brief}`);
+  }
+
+  function syncPlayfieldSize() {
+    fieldW = Math.max(1, playfield.clientWidth || 960);
+    fieldH = Math.max(1, playfield.clientHeight || 476);
+    renderer.resize(fieldW, fieldH, lastRatio);
   }
 
   function renderModal() {
@@ -165,32 +245,41 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
 
     const h2 = document.createElement("h2");
     const lead = document.createElement("p");
+    const secs = state.step / 60;
+    const underPar = secs <= state.level.par;
+    const rec = progress.best[state.level.id];
+
     if (state.status === "cleared") {
-      h2.textContent = `${state.level.name} CLEARED`;
-      lead.textContent =
-        levelIndex === LEVELS.length - 1
-          ? "All five sectors cleared. Every camera accounted for."
-          : "All hostiles incapacitated cleanly inside friendly vision.";
+      h2.textContent = `${state.level.id} · ${state.level.name} cleared`;
+      if (levelIndex === LEVELS.length - 1) {
+        lead.textContent = underPar
+          ? "All nine sectors cleared under par. Every camera accounted for."
+          : "All nine sectors cleared. Replay any sector to beat its par time.";
+      } else {
+        lead.textContent = underPar
+          ? `Clean sweep under ${state.level.par}s par (+500 bonus).`
+          : `All hostiles incapacitated inside friendly vision. Beat ${state.level.par}s for par.`;
+      }
     } else {
-      h2.textContent = "ASSET COMPROMISED";
+      h2.textContent = "Asset compromised";
       lead.textContent = "Caught out of position. Press R to restart immediately.";
     }
 
     const stats = document.createElement("div");
     stats.className = "da-stats";
-    const secs = (state.step / 60).toFixed(1);
     const items = [
-      ["TIME", `${secs}s`],
-      ["SCORE", `${state.score}`],
-      ["CONES FLIPPED", `${state.conesFlipped}`],
-      ["MAX COMBO", `${state.maxCombo}x`],
-      ["CAMS BLINDED", `${state.camsBlinded}`],
-      ["DRY CLICKS", `${state.dryClicks}`],
+      ["TIME", `${secs.toFixed(1)}s / ${state.level.par}s par`, state.status === "cleared" && underPar],
+      ["SCORE", `${state.score}`, false],
+      ["BEST TIME", rec ? `${rec.time.toFixed(1)}s` : "—", false],
+      ["BEST SCORE", rec ? `${rec.score}` : "—", false],
+      ["CONES FLIPPED", `${state.conesFlipped}`, false],
+      ["MAX COMBO", `${state.maxCombo}x`, false],
     ];
-    for (const [k, v] of items) {
+    for (const [k, v, hi] of items) {
       const cell = document.createElement("div");
       const b = document.createElement("b");
       b.textContent = v;
+      if (hi) b.className = "da-par-hit";
       cell.append(`${k}: `, b);
       stats.append(cell);
     }
@@ -199,7 +288,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     log.className = "da-log";
     for (const line of state.triageLog.slice(-4)) {
       const li = document.createElement("li");
-      li.textContent = `> ${line}`;
+      li.textContent = line;
       log.append(li);
     }
 
@@ -232,10 +321,11 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     const alive = state.enemies.filter((e) => e.alive).length;
     const yellowCams = state.cameras.filter((c) => c.side === "yellow" && c.blind <= 0 && !c.brownout).length;
     const totalCams = state.cameras.length;
+    const rec = progress.best[state.level.id];
 
-    sectorEl.textContent = state.level.name;
-    targetsEl.textContent = `HOSTILES ${alive}/${state.enemies.length}`;
-    conesEl.textContent = `YELLOW CAMS ${yellowCams}/${totalCams}`;
+    sectorEl.textContent = `${state.level.id} · ${state.level.name}`;
+    targetsEl.textContent = `Hostiles ${alive}/${state.enemies.length}`;
+    conesEl.textContent = `Yellow ${yellowCams}/${totalCams}`;
 
     hpEl.replaceChildren();
     for (let i = 0; i < state.player.maxHp; i += 1) {
@@ -246,65 +336,75 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
 
     if (state.aimLock && state.aimLock.kind === "enemy") {
       lockEl.className = "da-ok";
-      lockEl.textContent = "LOCK // KNEECAP";
+      lockEl.textContent = state.player.fireCd > 0 ? "Cycling" : "Lock: kneecap";
     } else if (state.aimLock && state.aimLock.kind === "camera") {
       lockEl.className = "da-ok";
-      lockEl.textContent = "LOCK // BLIND CAM";
+      lockEl.textContent = "Lock: blind lens";
     } else if (state.aimLock && state.aimLock.kind === "hostile-feed") {
       lockEl.className = "da-warn";
-      lockEl.textContent = "HOSTILE FEED";
+      lockEl.textContent = "Hostile feed";
     } else {
       lockEl.className = "da-dim";
-      lockEl.textContent = "NO VISUAL LOCK";
+      lockEl.textContent = "No lock";
     }
 
     comboEl.className = state.combo > 1 ? "da-sector" : "da-dim";
-    comboEl.textContent = state.combo > 1 ? `${state.combo}x CHAIN` : `SCORE ${state.score}`;
-    timeEl.textContent = `${(state.step / 60).toFixed(1)}s`;
+    comboEl.textContent = state.combo > 1 ? `${state.combo}x chain` : `Score ${state.score}`;
+    const bestLabel = rec ? ` · Best ${rec.time.toFixed(1)}s` : "";
+    timeEl.textContent = `${(state.step / 60).toFixed(1)}s / ${state.level.par}s${bestLabel}`;
 
     if (state.alarmTimer > 0) {
       promptEl.className = "da-prompt warn";
-      promptEl.textContent = `RED LOCK ALARM ${(state.alarmTimer / 60).toFixed(1)}s — BREAK SIGHTLINE`;
+      promptEl.textContent = `Red lock alarm ${(state.alarmTimer / 60).toFixed(1)}s — break sightline`;
     } else if (state.nearbyInteract) {
       promptEl.className = "da-prompt";
       promptEl.textContent = state.nearbyInteract.label;
+    } else if (state.level.brownout && state.brownoutWarnCam >= 0) {
+      promptEl.className = "da-prompt warn";
+      promptEl.textContent = `Power dip on camera ${state.brownoutWarnCam + 1} — offline in ${(state.brownoutCountdown / 60).toFixed(1)}s`;
     } else if (state.level.brownout && state.brownoutCam >= 0) {
       promptEl.className = "da-prompt warn";
-      promptEl.textContent = `BROWNOUT: CAM ${state.brownoutCam + 1} OFFLINE (${(state.brownoutCountdown / 60).toFixed(1)}s)`;
-    } else if (state.step < 240) {
-      promptEl.className = "da-prompt";
-      promptEl.textContent = state.level.brief;
+      promptEl.textContent = `Camera ${state.brownoutCam + 1} offline (${(state.brownoutCountdown / 60).toFixed(1)}s)`;
     } else {
       promptEl.className = "da-prompt";
-      promptEl.textContent = "GUN LOCKS ONLY INSIDE YELLOW CONES. FLIP JUNCTIONS OR RING PAYPHONES.";
+      promptEl.textContent = state.level.brief;
     }
 
-    // Sync floating triage tags (clamped inside stage edges so nothing clips)
+    // Single floating tag at a time, pushed clear of the operative so it never blocks vision
     tagsEl.replaceChildren();
-    const padX = Math.min(115, stageW * 0.22);
-    for (let i = 0; i < state.tags.length; i += 1) {
-      const t = state.tags[i];
-      const [rawX, rawY] = renderer.worldToScreen(t.x, t.y);
-      const sx = Math.max(padX, Math.min(stageW - padX, rawX));
-      const sy = Math.max(46, Math.min(stageH - 40, rawY));
+    if (state.activeTag) {
+      const t = state.activeTag;
+      let [tx, ty] = renderer.worldToScreen(t.x, t.y);
+      const [px, py] = renderer.worldToScreen(state.player.x, state.player.y);
+      const dx = tx - px;
+      const dy = ty - py;
+      const d = Math.hypot(dx, dy);
+      if (d < 78) {
+        const pushX = d > 1 ? dx / d : 0;
+        const pushY = d > 1 ? dy / d : -1;
+        tx = px + pushX * 82;
+        ty = py + pushY * 54 - 22;
+      }
+      const padX = Math.min(130, fieldW * 0.24);
+      const sx = Math.max(padX, Math.min(fieldW - padX, tx));
+      const sy = Math.max(18, Math.min(fieldH - 18, ty));
       const el = document.createElement("div");
       el.className = `da-tag ${t.tone}`;
       el.textContent = t.text;
       el.style.left = `${Math.round(sx)}px`;
       el.style.top = `${Math.round(sy)}px`;
-      el.style.opacity = `${Math.min(1, t.life / 25).toFixed(2)}`;
+      el.style.opacity = `${Math.min(1, t.life / 24).toFixed(2)}`;
       tagsEl.append(el);
     }
   }
 
   updateLevelButtons();
-  say(`${state.level.name}. ${state.level.brief}`);
+  say(`Sector ${state.level.id}, ${state.level.name}. ${state.level.brief}`);
 
   return {
-    resize(width, height, ratio) {
-      stageW = Math.max(1, width);
-      stageH = Math.max(1, height);
-      renderer.resize(width, height, ratio);
+    resize(_width, _height, ratio) {
+      lastRatio = ratio;
+      syncPlayfieldSize();
     },
     step() {
       if (input.pressed("restart")) {
@@ -322,7 +422,10 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       if (robot) {
         ctrl = robot(state);
       } else {
-        const [aimX, aimY] = renderer.screenToWorld(input.pointer.x, input.pointer.y);
+        const hasPointer = input.pointer.x !== 0 || input.pointer.y !== 0;
+        const [aimX, aimY] = hasPointer
+          ? renderer.screenToWorld(input.pointer.x - playfield.offsetLeft, input.pointer.y - playfield.offsetTop)
+          : [480, 270];
         ctrl = {
           mx: (input.held("right") ? 1 : 0) - (input.held("left") ? 1 : 0),
           my: (input.held("down") ? 1 : 0) - (input.held("up") ? 1 : 0),
@@ -344,12 +447,17 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       if (state.status !== modalStatus) {
         modalStatus = state.status;
         if (state.status === "cleared") {
-          if (!progress.cleared.includes(levelIndex)) {
-            progress.cleared.push(levelIndex);
+          const secs = Number((state.step / 60).toFixed(2));
+          if (!robot) {
+            const prev = progress.best[state.level.id];
+            progress.best[state.level.id] = {
+              time: prev ? Math.min(prev.time, secs) : secs,
+              score: prev ? Math.max(prev.score, state.score) : state.score,
+            };
             save.write(SAVE_VERSION, progress);
             updateLevelButtons();
           }
-          say(`${state.level.name} cleared in ${(state.step / 60).toFixed(1)} seconds.`);
+          say(`${state.level.name} cleared in ${secs.toFixed(1)} seconds.`);
         } else if (state.status === "downed") {
           say("Asset compromised. Press R to restart.");
         }
