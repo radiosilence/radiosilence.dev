@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dice } from "../shared/loop.js";
 import { LEVELS } from "./levels.js";
-import { createState, createTriageDeck, makeRobot, stepState } from "./sim.js";
+import { SIZES } from "./paint.js";
+import { createState, createTriageDeck, makeRobot, seconds, stepState } from "./sim.js";
+import { ENDING, TOLD } from "./story.js";
 
 const still = (state) => ({ mx: 0, my: 0, aimX: state.player.x + 80, aimY: state.player.y, fire: false, dash: false, use: false });
 
@@ -144,5 +146,77 @@ test("every sector can be cleared by playing it, and by nothing less", () => {
     assert.ok(human >= 3, `a human pace cleared ${name} ${human} times in 5`);
     const tactical = clears(i, "tactical", 2400);
     assert.ok(tactical >= 3, `a quick player cleared ${name} ${tactical} times in 5`);
+  }
+});
+
+test("a click in the frozen steps after a hit is kept, and nothing shakes in them", () => {
+  const state = createState(0, dice(7));
+  state.entry = 0;
+  state.hitstop = 3;
+  const { x, y } = state.player;
+  stepState(state, { ...still(state), fire: true });
+  assert.equal(state.dryClicks, 0);
+  assert.deepEqual([state.player.x, state.player.y], [x, y]);
+  for (let i = 0; i < 6; i += 1) stepState(state, still(state));
+  assert.equal(state.dryClicks, 1);
+});
+
+test("a payphone says whether anybody heard it", () => {
+  for (const isNear of [true, false]) {
+    const state = createState(0, dice(7));
+    const phone = state.phones[0];
+    [state.player.x, state.player.y] = [phone.x + 10, phone.y + 20];
+    for (const [i, e] of state.enemies.entries()) [e.x, e.y] = isNear ? [phone.x + 60 + i * 20, phone.y + 60] : [phone.x, phone.y + 5000];
+    stepState(state, { ...still(state), use: true });
+    const call = state.events.find((ev) => ev.kind === "phone");
+    assert.equal(call.heard > 0, isNear);
+    assert.equal(/NOBODY/.test(state.activeTag.text), !isNear);
+  }
+});
+
+test("every floor has its furniture, its windows and its words", () => {
+  for (const level of LEVELS) {
+    for (const [kind] of level.pieces.map((piece) => [piece].flat())) assert.ok(SIZES[kind], `${level.name}: ${kind}`);
+    assert.ok(level.back.filter(([kind]) => kind === "window").length <= 8, level.name);
+    assert.ok(TOLD[level.id].length > 0, level.name);
+  }
+  assert.equal(TOLD.length, LEVELS.length + 1);
+  const count = (name) => LEVELS.reduce((sum, level) => sum + level[name].length, 0);
+  assert.equal(count("cameras"), 38);
+  assert.match(ENDING[0], /thirty-eight cameras on nine floors/);
+});
+
+test("the clock starts when the player does", () => {
+  const state = createState(0, dice(7));
+  for (let i = 0; i < 120; i += 1) stepState(state, still(state));
+  assert.equal(seconds(state), 0);
+  for (let i = 0; i < 60; i += 1) stepState(state, { ...still(state), mx: 1 });
+  assert.equal(seconds(state), 1);
+});
+
+test("nobody walks at a wall that stands between two cells of the grid", () => {
+  for (let level = 0; level < LEVELS.length; level += 1) {
+    for (const style of ["human", "tactical", "cautious"]) {
+      const state = createState(level, dice(7));
+      const bot = makeRobot(style);
+      const pushing = new Map();
+      for (let i = 0; i < 2400 && state.status === "playing"; i += 1) {
+        const ctrl = bot(state);
+        const { x, y } = state.player;
+        const isFrozen = state.hitstop > 0;
+        stepState(state, ctrl);
+        if (isFrozen) continue;
+        const isPushing = (who, isTrying, moved) => {
+          pushing.set(who, isTrying && moved < 0.3 ? (pushing.get(who) ?? 0) + 1 : 0);
+          return pushing.get(who) >= 60;
+        };
+        for (const e of state.enemies) {
+          const isStuck = isPushing(e, e.alive && (e.vx || e.vy), Math.hypot(e.x - e.prevX, e.y - e.prevY));
+          assert.ok(!isStuck, `${LEVELS[level].name}, ${style}: a guard at ${e.x | 0}, ${e.y | 0}`);
+        }
+        const isStuck = isPushing(state.player, ctrl.mx || ctrl.my, Math.hypot(state.player.x - x, state.player.y - y));
+        assert.ok(!isStuck, `${LEVELS[level].name}, ${style}: the player at ${x | 0}, ${y | 0}`);
+      }
+    }
   }
 });
