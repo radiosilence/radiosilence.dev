@@ -1,329 +1,249 @@
-import { HOPS, JOBS } from "./jobs.js";
-import { robot } from "./robot.js";
-import { RATE, RULES, ahead, begin, hold, isHidden, isRead, order, orderAt, pull, reach, step, traceAt } from "./sim.js";
-import { SAYS } from "./words.js";
+import { cards, fresh, homeFor, isLast, machines, settle } from "./campaign.js";
+import { ending, letter, rack, route } from "./desk.js";
+import { html, move } from "./draw.js";
+import { ask, beginHome, go, typistStep, youStep } from "./home.js";
+import { HOME, HOPS, JOBS } from "./jobs.js";
+import { homeRobot, robot } from "./robot.js";
+import { house, strip } from "./scene.js";
+import { RATE, RULES, ahead, begin, hold, isHidden, isLaden, order, pull, step, traceAt } from "./sim.js";
+import { tune } from "./tune.js";
+import { LOST, SAYS, TYPES } from "./words.js";
 
-const SVG = "http://www.w3.org/2000/svg";
-const HIGH = 62;
-
-/** How long a job takes when every door is open and nobody's in. */
-const walk = (job) => {
-  const state = begin({ ...job, doors: [], guards: [] }, [], 1);
-  while (!state.over) step(state);
-  return Math.round(state.tick / RATE);
-};
-
-/** An element, with its attributes and what goes in it. */
-const svg = (kind, of = {}, ...within) => {
-  const is = document.createElementNS(SVG, kind);
-  for (const [name, value] of Object.entries(of)) is.setAttribute(name, value);
-  is.append(...within);
-  return is;
-};
-const html = (kind, of = {}, ...within) => {
-  const is = Object.assign(document.createElement(kind), of);
-  is.append(...within);
-  return is;
-};
-const move = (is, of) => { for (const [name, value] of Object.entries(of)) is.setAttribute(name, value); };
-const plural = (seconds) => `${seconds.toFixed(1)} s`;
+const VERSION = 2;
+const at = (all, one) => all[Math.min(Math.max(one, 0), all.length - 1)];
 
 export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) => {
-  const host = stage.getRootNode().host;
-  const kept = { done: 0, count: 0, due: {}, ...save.read(1) };
-  const house = html("div", { className: "house" }), wire = html("div", { className: "wire" });
-  const typed = html("div", { className: "typed" }), says = html("div", { className: "says" });
-  const stop = html("button", { type: "button", textContent: "Hold" }), ice = html("button", { type: "button", textContent: "Freeze" });
-  const desk = html("div", { className: "desk" }, typed, says, ice, stop);
-  const panel = html("div", { className: "panel" });
-  stage.append(house, wire, desk, panel);
+  const host = stage.getRootNode().host, music = tune(sound);
+  let kept = { ...fresh(), ...save.read(VERSION) }, screen = "rack", chosen, job, picked = [], state, view, letters = "", isFrozen = false, plays = 0, path = [], bot, shape = [1, 1, false];
+  let speech = { text: "", until: 0 }, told = new Set(), backs = [], feet = 0, after, shown;
+  const keep = () => save.write(VERSION, kept);
 
-  let screen = "brief", job = JOBS[0], picked = ["dentist", "library"], state, view, letter = "", isFrozen = false, plays = 0, saidAt = 0, path = [], bot;
+  // --- What's always on the stage during a job.
 
-  const speak = (kind) => {
-    const all = SAYS[kind];
-    if (!all) return;
-    says.textContent = all[dice.below(all.length)];
-    saidAt = state.tick;
-    say(says.textContent);
+  const typed = html("output", { className: "typed" }), left = html("p", { className: "left" }, html("b"), html("span"));
+  const press = (text, does, of = {}) => html("button", { type: "button", className: "key", textContent: text, onclick: (event) => { does(); event.currentTarget.blur(); host.focus({ preventScroll: true }); }, ...of });
+  const stop = press("Stop", () => stay()), ice = press("Freeze", () => { isFrozen = !isFrozen; });
+  const orders = html("div", { className: "orders" }), glass = html("div", { className: "glass" }), wire = html("div", { className: "glass wire" });
+  const board = html("div", { className: "board" }, glass, html("div", { className: "low" }, html("div", { className: "city" }, wire, left), html("div", { className: "hand" }, typed, stop, ice), orders));
+  const over = html("div", { className: "over" });
+  stage.append(board, over);
+
+  const show = (is) => { shown = is; over.replaceChildren(...(is ? [is] : [])); board.hidden = !view; over.classList.toggle("low", Boolean(is?.classList.contains("letter"))); };
+  const talk = (all, long = 3.500) => {
+    const text = Array.isArray(all) ? all[dice.below(all.length)] : all;
+    if (!text) return;
+    speech = { text, until: state.tick + Math.max(long, text.length * 0.062) * RATE };
+    say(text);
   };
 
   // --- Before a job.
 
-  const isAudited = (id) => kept.due[id] === kept.count;
-  const hops = () => picked.map((id) => HOPS.find((hop) => hop.id === id))
-    .map((hop) => (isAudited(hop.id) ? { ...hop, hold: hop.hold / 2 } : hop));
-  const brief = () => {
-    screen = "brief";
-    panel.hidden = false;
-    panel.classList.remove("low");
-    const open = JOBS.slice(0, Math.min(Math.max(kept.done, JOBS.indexOf(job)), JOBS.length - 1) + 1);
-    const lag = hops().reduce((sum, hop) => sum + hop.lag, 0.2), long = hops().reduce((sum, hop) => sum + hop.hold, 18);
-    const audited = HOPS.filter((hop) => isAudited(hop.id)).map((hop) => hop.name);
-    panel.replaceChildren(
-      html("div", { className: "row" }, ...open.map((one) => {
-        const is = html("button", { type: "button", textContent: one.name, onclick: () => { job = one; brief(); } });
-        is.setAttribute("aria-pressed", one === job);
-        return is;
-      })),
-      html("h2", { textContent: job.name }),
-      html("p", { textContent: job.wants }),
-      html("p", { textContent: job.how }),
-      html("p", { textContent: "Go through other people's machines, in the order that you pick them:" }),
-      html("div", { className: "row hops" }, ...HOPS.map((hop, at) => {
-        const now = isAudited(hop.id) ? hop.hold / 2 : hop.hold, place = picked.indexOf(hop.id);
-        const is = html("button", { type: "button", onclick: () => pick(hop.id) }, `${at + 1} ${hop.name}${place < 0 ? "" : ` · ${place + 1}`}`,
-          html("small", { textContent: `+${hop.lag} s late` }), html("small", { textContent: `+${now} s to trace${isAudited(hop.id) ? " (audited)" : ""}` }));
-        is.setAttribute("aria-pressed", place >= 0);
-        return is;
-      })),
-      html("p", { className: "sum", textContent: `An order takes ${plural(lag)} to arrive. The trace takes ${long} s to find you, less ${RULES.gain / RATE} s for every order that it meets. Pia's walk takes ${walk(job)} s if nothing holds her up.` }),
-      ...(audited.length ? [html("p", { textContent: `Somebody has read the logs you left at: ${audited.join(", ")}.` })] : []),
-      html("div", { className: "row" }, html("button", { type: "button", textContent: "Ring Pia", onclick: enter })),
-    );
+  const toRack = () => {
+    view = undefined;
+    screen = "rack";
+    if (kept.isOver) { screen = "ending"; show(ending(kept, () => { kept = fresh(); keep(); toRack(); })); return; }
+    if (isLast(kept)) { job = homeFor(kept); picked = HOME.route; enter(); return; }
+    const all = cards(kept);
+    if (!chosen || (!chosen.isDone && !all.some((one) => one.job === chosen.job && one.isLost === chosen.isLost))) chosen = all.find((one) => !one.isLost);
+    show(rack(kept, {
+      chosen, choose: (one) => { chosen = one; toRack(); }, take: (one) => { job = one; picked = []; toRoute(); },
+      changed: (one) => { keep(); chosen = undefined; screen = "said"; show(html("div", { className: "desk" }, letter("You said no", [one.refused, one.id === "petition" && "He's had a word with the car park. It won't have you, unless somebody sends flowers."], [["Back to the cards", toRack]]))); },
+    }));
   };
-  const pick = (id) => {
-    picked = picked.includes(id) ? picked.filter((one) => one !== id) : [...picked, id];
-    brief();
+  const toRoute = () => {
+    view = undefined;
+    screen = "route";
+    const all = machines(kept, job);
+    if (!picked.length) picked = job.route.filter((id) => all.some((one) => one.id === id && !one.isShut));
+    const made = route(kept, job, { picked, change: (now) => { picked = now; toRoute(); }, ring: enter, back: toRack, spent: () => { keep(); toRoute(); } });
+    show(made.is);
+    view = { route: made.sky };
+    board.hidden = true;
+    fit();
   };
 
   // --- During it.
 
-  const build = () => {
-    const floors = job.floors, tall = floors * HIGH;
-    const root = svg("svg", { viewBox: `0 0 480 ${tall + 4}` });
-    const down = (floor) => tall - floor * HIGH;
-    const tag = (name, x, y) => {
-      const ring = svg("circle", { cx: x, cy: y, r: 0, fill: "none", stroke: "#ff8a1f", "stroke-width": 2 });
-      const box = svg("rect", { x: x - 10, y: y - 7, width: 20, height: 14, fill: "#101312", stroke: "#ff8a1f" });
-      root.append(svg("g", { "data-tag": name }, svg("rect", { x: x - 16, y: y - 12, width: 32, height: 26, fill: "transparent" }),
-        ring, box, svg("text", { x, y: y + 3.4, "text-anchor": "middle" }, name.toUpperCase())));
-      return { ring, box };
-    };
-    for (let floor = 0; floor < floors; floor += 1) {
-      root.append(svg("rect", { x: 1, y: down(floor) - HIGH + 2, width: 478, height: HIGH - 2, fill: "#39443f", stroke: "#7e8c82" }));
-    }
-    const nooks = state.nooks.map(({ floor, x }) => {
-      const is = svg("rect", { x: x * 10 - 9, y: down(floor) - 36, width: 18, height: 36, fill: "#1c2320", stroke: "#7e8c82", "stroke-dasharray": "3 2" });
-      root.append(is);
-      return is;
-    });
-    job.path.forEach(([floor, x], at) => {
-      const next = job.path[at + 1];
-      if (next && next[0] !== floor) {
-        for (const one of [floor, next[0]]) root.append(svg("path", { d: `M${x * 10 - 8} ${down(one)}h5v-6h5v-6h5v-6h5v-6`, fill: "none", stroke: "#7e8c82", "stroke-width": 2 }));
-      }
-      if (job.path[at][2]) root.append(svg("text", { x: x * 10, y: down(floor) - 3, "text-anchor": "middle", fill: "#fff3d6", style: "" }, "✕"));
-    });
-    const cones = state.guards.map(() => { const is = svg("path", { fill: "#e5382b", opacity: 0.32 }); root.append(is); return is; });
-    const lights = state.lights.map(({ floor, from, to }, at) => {
-      const shade = svg("rect", { x: from * 10, y: down(floor) - HIGH + 3, width: (to - from) * 10, height: HIGH - 4, fill: "#050706", opacity: 0 });
-      const line = (share) => `M${from * 10} ${down(floor) - HIGH + 5}h${(to - from) * 10 * share}`;
-      const lamp = svg("path", { stroke: "#fff3d6", "stroke-width": 2.5 });
-      root.append(shade, lamp);
-      return { shade, lamp, line, at };
-    });
-    const trail = svg("path", { fill: "none", stroke: "#eee93c", "stroke-width": 2, "stroke-dasharray": "1 4", "stroke-linecap": "round" });
-    const there = svg("g", { opacity: 0.75 }, svg("circle", { cx: 0, cy: -24, r: 4.5, fill: "none", stroke: "#eee93c" }), svg("path", { d: "M-4 -18h8v18h-8z", fill: "none", stroke: "#eee93c" }));
-    root.append(trail, there);
-    const doors = state.doors.map(({ floor, x }, at) => {
-      const leaf = svg("rect", { x: x * 10 - 2.5, y: down(floor) - HIGH + 18, width: 5, height: HIGH - 18, fill: "#c9cfbf" });
-      root.append(leaf);
-      return { leaf, high: HIGH - 18, y: down(floor) - HIGH + 18, ...tag(`d${at + 1}`, x * 10, down(floor) - HIGH + 11) };
-    });
-    const phones = state.phones.map(({ floor, x }, at) => {
-      const is = svg("rect", { x: x * 10 - 4, y: down(floor) - 30, width: 8, height: 11, fill: "#c9cfbf" });
-      const calls = svg("text", { x: x * 10, y: down(floor) - 12, "text-anchor": "middle" });
-      root.append(is, calls);
-      return { is, calls, ...tag(`p${at + 1}`, x * 10, down(floor) - HIGH + 11) };
-    });
-    lights.forEach((light) => {
-      const { floor, from, to } = state.lights[light.at];
-      Object.assign(light, tag(`l${light.at + 1}`, (from + to) * 5, down(floor) - HIGH + 14));
-    });
-    const person = (fill) => {
-      const mark = svg("text", { x: 0, y: -33, "text-anchor": "middle" });
-      const rest = svg("rect", { x: -12, y: -46, width: 0, height: 3, fill });
-      const body = svg("g", {}, svg("circle", { cx: 0, cy: -24, r: 4.5, fill }), svg("path", { d: "M-4 -18h8l1 18h-10z", fill }), svg("path", { d: "M2 -26l6 2l-6 2z", fill }));
-      const all = svg("g", {}, body, mark, rest);
-      root.append(all);
-      return { all, body, mark, rest };
-    };
-    const guards = state.guards.map(() => person("#ff6a5c")), pia = person("#eee93c");
-    root.addEventListener("click", (event) => { const name = event.target.closest("[data-tag]")?.dataset.tag; if (name) give(name); });
-    house.replaceChildren(root);
-
-    const many = state.wire.length, wide = 460 / many;
-    const line = svg("svg", { viewBox: "0 0 500 74", preserveAspectRatio: "xMidYMid meet" });
-    line.append(svg("path", { d: "M20 38H480", stroke: "#7e8c82", "stroke-width": 2 }));
-    const hot = svg("path", { stroke: "#e5382b", "stroke-width": 4 });
-    line.append(hot);
-    const nodes = ["You", ...state.wire.slice(0, -1).map(({ id }) => HOPS.find((hop) => hop.id === id).name), "Building"].map((is, at) => {
-      const name = at && at < many ? `W${at} ${is}` : is;
-      const dot = svg("circle", { cx: 20 + at * wide, cy: 38, r: 6, fill: "#101312", stroke: "#c9cfbf", "stroke-width": 2 });
-      const label = svg("text", { x: 20 + at * wide, y: many > 4 && at % 2 ? 72 : 60, "text-anchor": at ? (at === many ? "end" : "middle") : "start" }, name);
-      if (at === many) label.setAttribute("x", 492);
-      if (!at) label.setAttribute("x", 8);
-      const group = svg("g", { "data-hop": at }, svg("rect", { x: 20 + at * wide - 30, y: 24, width: 60, height: 46, fill: "transparent" }), dot, label);
-      line.append(group);
-      return dot;
-    });
-    const tracer = svg("path", { fill: "#e5382b", d: "M-9 0L7 -9V9z" }), lamps = svg("g"), left = svg("text", { x: 492, y: 12, "text-anchor": "end" });
-    line.append(tracer, lamps, left);
-    line.addEventListener("click", (event) => {
-      const id = event.target.closest("[data-order]")?.dataset.order, hop = event.target.closest("[data-hop]")?.dataset.hop;
-      if (id && !isFrozen) pull(state, Number(id)); else if (hop) give(`w${hop}`);
-    });
-    wire.replaceChildren(line);
-    view = { down, nooks, lights, cones, trail, there, doors, phones, guards, pia, hot, nodes, tracer, lamps, left, wide, many };
-  };
-
-  const enter = () => {
-    plays += 1;
-    state = begin(job, hops(), (seed + plays * 7919) >>> 0);
-    [screen, letter, isFrozen] = ["job", "", false];
-    bot = asked.has("robot") ? robot({ reaction: Number(asked.get("robot")) || 300, leads: !asked.has("late"), seed }) : undefined;
-    path = ahead(state, Math.max(3 * RATE, state.lag));
-    says.textContent = "I'm in.";
-    saidAt = 0;
-    panel.hidden = true;
-    build();
+  const hops = () => { const all = machines(kept, job); return picked.map((id) => all.find((one) => one.id === id) ?? HOPS.find((one) => one.id === id)); };
+  const start = (now) => {
+    state = now;
+    [screen, letters, isFrozen, path] = ["job", "", false, []];
+    speech = { text: "", until: 0 };
+    const isHome = Boolean(job.isHome);
+    view = { isHome, house: house(job, { isHome }), strip: strip(job, hops(), { isHome }) };
+    glass.replaceChildren(view.house.is);
+    wire.replaceChildren(view.strip.is);
+    layOrders();
+    show();
+    fit();
+    look();
     host.focus({ preventScroll: true });
   };
-  const give = (name) => { if (screen === "job" && !isFrozen) order(state, name); };
-  const button = (does) => (event) => { does(); event.currentTarget.blur(); host.focus({ preventScroll: true }); };
-  stop.onclick = button(() => { if (screen === "job" && !isFrozen) hold(state); });
-  ice.onclick = button(() => { if (screen === "job") isFrozen = !isFrozen; });
+  const enter = () => {
+    plays += 1;
+    [told, backs, feet] = [new Set(), [], 0];
+    const isHome = Boolean(job.isHome), from = (seed + plays * 7919) >>> 0;
+    bot = !asked.has("robot") ? undefined : isHome ? homeRobot({ seed }) : robot({ reaction: Number(asked.get("robot")) || 300, seed });
+    start(isHome ? beginHome(job, hops(), from) : begin(job, hops(), from));
+  };
+  const look = () => { path = view.isHome ? [] : ahead(state, Math.max(3 * RATE, state.lag)); };
+  const isOn = () => screen === "job" && !isFrozen;
+  const give = (name) => { if (isOn() && !view.isHome) order(state, name); };
+  const shout = (kind) => { if (isOn() && view.isHome) ask(state, kind); };
+  const stay = () => { if (!isOn()) return; if (view.isHome) go(state, 0); else hold(state); };
 
-  // The page's own bindings go by where a key is, and these go by what is printed on it.
-  const key = (event) => {
-    if (event.metaKey || event.ctrlKey || event.altKey) return;
-    const is = event.key.toLowerCase();
-    if (screen === "brief") {
-      if (/^[1-5]$/.test(is)) pick(HOPS[is - 1].id);
-      if (is === "enter" && event.composedPath()[0] === host) enter();
+  /** The same orders as buttons, for a hand that hasn't a keyboard under it. */
+  const layOrders = () => {
+    if (view.isHome) {
+      const legs = (text, way, name) => press(text, () => { if (isOn()) go(state, way); }, { ariaLabel: name });
+      orders.replaceChildren(legs("◀", -1, "Walk left"), legs("▶", 1, "Walk right"), press("Door!", () => shout("d")), press("Phone!", () => shout("p")), press("Lights!", () => shout("l")));
+      orders.dataset.floor = "home";
       return;
     }
-    if (screen === "end") { if (is === "enter" && event.composedPath()[0] === host) panel.querySelector("button")?.click(); return; }
+    const next = state.pia.does === "stairs" ? state.path[state.pia.leg].floor : state.pia.floor, on = (all, letter) => all.map((one, many) => [one, `${letter}${many + 1}`]).filter(([one]) => one.floor === next).map(([one, name]) => [one.x ?? (one.from + one.to) / 2, name]);
+    if (orders.dataset.floor === `${job.id} ${next}`) return;
+    orders.dataset.floor = `${job.id} ${next}`;
+    orders.replaceChildren(...[...on(state.doors, "d"), ...on(state.phones, "p"), ...on(state.lights, "l")].sort((a, b) => a[0] - b[0]).map(([, name]) => press({ d: "Door ", p: "Phone ", l: "Lights " }[name[0]] + name[1], () => give(name))));
+  };
+  glass.addEventListener("click", (event) => {
+    const name = event.target.closest("[data-tag]")?.dataset.tag;
+    if (name && view?.isHome) shout(name[0]); else if (name) give(name);
+  });
+  wire.addEventListener("click", (event) => {
+    if (!isOn() || view.isHome) return;
+    const id = event.target.closest("[data-order]")?.dataset.order, hop = event.target.closest("[data-hop]")?.dataset.hop;
+    if (id) pull(state, Number(id)); else if (hop) give(`w${hop}`);
+  });
+
+  // The page's own bindings go by where a key is, and these go by what is printed on it.
+  const down = new Set();
+  const key = (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    const is = event.key.toLowerCase(), isButton = event.composedPath()[0] !== host, take = () => event.preventDefault();
+    if (screen !== "job") {
+      if (/^[1-9]$/.test(is) && screen === "route") over.querySelectorAll(".machine > button:first-child")[is - 1]?.click();
+      else if (/^[1-9]$/.test(is) && screen === "rack") over.querySelectorAll("button.slot")[is - 1]?.click();
+      else if (is === "enter" && !isButton) over.querySelector(".go")?.click();
+      return;
+    }
+    if (is === "f" && !event.repeat) { isFrozen = !isFrozen; return; }
+    if (view.isHome) {
+      if (is === "arrowleft" || is === "arrowright") { take(); if (!event.repeat) { down.add(is); if (isOn()) go(state, is === "arrowleft" ? -1 : 1); } } else if (is === " ") { if (!isButton) { take(); stay(); } } else if (!event.repeat && "dpl".includes(is)) shout(is);
+      return;
+    }
     if (event.repeat) return;
-    if (is === " ") { event.preventDefault(); if (!isFrozen) hold(state); }
-    else if (is === "backspace") { event.preventDefault(); if (letter) letter = ""; else if (!isFrozen) pull(state); }
-    else if (is === "f") isFrozen = !isFrozen;
-    else if ("dplw".includes(is)) letter = is;
-    else if (/^[1-9]$/.test(is) && letter) { give(letter + is); letter = ""; }
+    if (is === " ") { if (!isButton) { take(); stay(); } } else if (is === "backspace") { take(); if (letters) letters = ""; else if (isOn()) pull(state); } else if ("dplw".includes(is)) letters = is; else if (/^[1-9]$/.test(is) && letters) { give(letters + is); letters = ""; }
+  };
+  const lift = (event) => {
+    const is = event.key.toLowerCase();
+    if (!down.delete(is) || !isOn() || !view.isHome) return;
+    if (!down.size) go(state, 0); else go(state, down.has("arrowleft") ? -1 : 1);
   };
   host.addEventListener("keydown", key);
+  host.addEventListener("keyup", lift);
 
   // --- After it.
 
-  const finish = () => {
-    const dirty = state.wire.slice(0, -1).filter((_, at) => state.names[at + 1]).map(({ id }) => id);
-    kept.count += 1;
-    dirty.forEach((id) => { kept.due[id] = kept.count + 1; });
-    kept.done = Math.max(kept.done, JOBS.indexOf(job) + 1);
-    save.write(1, kept);
-    end("Out, and nobody the wiser", [
-      `${Math.round(state.tick / RATE)} seconds in the building, ${state.sent} orders${state.pia.excuses ? "" : ", and one chat with a guard"}.`,
-      dirty.length ? `You left your name at: ${dirty.map((id) => HOPS.find((hop) => hop.id === id).name).join(", ")}. Somebody will read that, two jobs from now.` : "You left nothing behind.",
-    ], JOBS.indexOf(job) + 1 < JOBS.length ? "Next job" : "That's all of them, for now", () => { job = JOBS[Math.min(JOBS.indexOf(job) + 1, JOBS.length - 1)]; brief(); });
-  };
-  const end = (title, lines, does, then) => {
+  /** The nearest place to go on from that isn't where it had already gone wrong. */
+  const back = () => backs.findLast((one) => state.tick - one.tick > 3 * RATE);
+  const lose = () => {
+    const [title, line] = LOST[job.isHome && state.over === "caught" ? "home" : state.over], from = back();
     screen = "end";
-    // What went wrong is still there to see, above it.
-    panel.classList.add("low");
-    panel.hidden = false;
-    panel.replaceChildren(html("h2", { textContent: title }), ...lines.map((text) => html("p", { textContent: text })),
-      html("div", { className: "row" }, html("button", { type: "button", textContent: does, onclick: then }),
-        html("button", { type: "button", textContent: "Change the route", onclick: brief })));
+    show(letter(title, [line], [
+      ...(from ? [[`Go back ${Math.round((state.tick - from.tick) / RATE)} seconds`, () => { const now = structuredClone(from); backs = backs.slice(0, backs.indexOf(from) + 1); start(now); }]] : []),
+      ["From the beginning", enter], ...(job.isHome ? [] : [["Another way there", toRoute]]),
+    ]));
   };
-  const over = () => {
-    if (state.over === "out") { finish(); return; }
-    const was = state.over === "caught" ? ["They've got Pia", "She'll be out by teatime. She's telling them about her knees."] : ["They've found you", "The trace got to the end of the wire. Pia had to climb out of a window, and she'd like you to know that."];
-    end(was[0], [was[1]], "Again", enter);
+  const finish = () => {
+    screen = "end";
+    if (job.isHome) { settle(kept, HOME, []); keep(); after = state.tick + 2 * RATE; toRack(); return; }
+    const isNew = kept.jobs[job.id] !== "done", names = state.wire.slice(0, -1).filter((_, one) => state.names[one + 1]).map(({ id }) => id);
+    settle(kept, job, names);
+    keep();
+    const where = names.map((id) => HOPS.find((one) => one.id === id).name.toLowerCase());
+    show(letter("Out", [
+      job.done,
+      where.length ? `Your name's still in the ${where.join(" and the ").replace(/ and the (?=.* and )/g, ", the ")}.${isNew ? " Somebody will read it, two jobs from now." : ""}` : "You left your name nowhere.",
+    ], [["Back to the cards", () => { chosen = undefined; toRack(); }]]));
   };
 
   const hear = ([kind, about]) => {
-    if (kind === "held") speak(isHidden(state) ? "hidden" : "held"); else speak(kind);
-    const notes = { sent: [900, 900, 0.03], landed: [180, 140, 0.09], pulled: [500, 300, 0.05], met: [1200, 1700, 0.09], wiped: [700, 1400, 0.12], read: [300, 120, 0.2], excuse: [300, 260, 0.2], picks: [140, 150, 0.2] }[kind];
-    if (notes) sound.tone({ from: notes[0], to: notes[1], length: notes[2], shape: "square", loud: 0.08 });
-    if (kind === "landed" && about[0] === "p") for (const at of [0, 0.25, 0.9, 1.15]) sound.tone({ from: 440, length: 0.2, at, loud: 0.05 });
+    music.hear(kind, about);
+    if (kind === "stairs" || kind === "got") { const now = structuredClone(state); now.events.length = 0; if (!state.guards.some((guard) => guard.sees)) backs.push(now); }
+    if (view.isHome) { if (TYPES[kind] && (kind !== "asked" || dice() < 0.5)) talk(TYPES[kind], 2.200); else if (kind === "excuse") talk(SAYS.excuse); else if (kind === "band") talk("That's Bettina!"); return; }
+    if (kind === "waits" && state.orders.some(({ name }) => name[0] === "d")) return;
+    if (kind === "got" && job.coach.some(([when]) => !told.has(when) && when(state))) return;
+    if (kind === "held") talk(isHidden(state) ? SAYS.hidden : SAYS.held, 2); else if (SAYS[kind]) talk(SAYS[kind], kind === "excuse" ? 3 : 2.500);
+  };
+  const guide = () => {
+    if (state.tick < speech.until || state.tick < 20) return;
+    const one = job.coach?.find(([when]) => !told.has(when) && when(state));
+    if (!one) return;
+    told.add(one[0]);
+    talk(one[1], 4);
   };
 
-  // `?script=45:d1,252:hold` gives those orders at those steps, to show a job that somebody has played.
+  const fit = () => {
+    const [, , isNarrow] = shape;
+    if (view?.route) { const { width, height } = view.route.is.getBoundingClientRect(); view.route.size(width, height, isNarrow); view.route.draw(undefined, {}); }
+    if (!view?.house) return;
+    const a = glass.getBoundingClientRect(), b = wire.getBoundingClientRect();
+    view.house.size(a.width, a.height, isNarrow);
+    view.strip.size(b.width, b.height, isNarrow);
+  };
+
+  // --- What an address can ask for: a job, a route, a player made of numbers, orders at given steps, and earlier jobs.
+
   const script = new Map((asked.get("script") ?? "").split(",").filter(Boolean).map((one) => one.split(":")));
-  if (asked.has("job")) job = JOBS[Math.min(Math.max(Number(asked.get("job")) || 1, 1), JOBS.length) - 1];
-  else job = JOBS[Math.min(kept.done, JOBS.length - 1)];
-  if (asked.has("hops")) { picked = asked.get("hops").split(",").filter((id) => HOPS.some((hop) => hop.id === id)); enter(); } else brief();
+  for (const id of (asked.get("done") ?? "").split(",").filter(Boolean)) { const one = JOBS.find((any) => any.id === id); if (one) settle(kept, one, []); }
+  for (const id of (asked.get("refused") ?? "").split(",").filter(Boolean)) kept.jobs[id] = "refused";
+  const wanted = asked.get("job");
+  if (asked.has("end")) kept.isOver = true;
+  if (wanted === "home" || wanted === "11") { job = homeFor(kept); picked = HOME.route; enter(); } else if (wanted) {
+    job = JOBS.find(({ id }) => id === wanted) ?? at(JOBS, (Number(wanted) || 1) - 1);
+    if (asked.has("hops")) { picked = asked.get("hops").split(",").filter((id) => HOPS.some((one) => one.id === id)); enter(); } else toRoute();
+  } else toRack();
 
   return {
     step() {
-      if (screen === "job" && !isFrozen) {
-        bot?.(state);
-        const told = script.get(String(state.tick));
-        if (told === "hold") hold(state); else if (told) order(state, told);
-        step(state);
-        state.events.splice(0).forEach(hear);
-        if (state.tick % 4 === 0) path = ahead(state, Math.max(3 * RATE, state.lag));
-        if (state.over) over();
+      if (!isOn()) return;
+      bot?.(state);
+      const now = script.get(String(state.tick));
+      if (now === "hold") hold(state); else if (now) order(state, now);
+      if (view.isHome) step(state, { walks: youStep, types: typistStep }); else step(state);
+      state.events.splice(0).forEach(hear);
+      guide();
+      if (state.pia.does === "walk" && !state.pia.held && (!view.isHome || state.wish)) {
+        const foot = Math.floor((state.pia.x * 10) / (isLaden(state) ? 12 : 8.800));
+        if (foot !== feet) music.step(isLaden(state), view.isHome);
+        feet = foot;
       }
+      if (state.tick % 4 === 0 && !view.isHome) look();
+      if (state.over) { if (state.over === "out") finish(); else lose(); }
     },
     draw() {
-      if (screen === "brief" || !view) return;
-      const { down } = view, { pia } = state;
-      state.lights.forEach((light, at) => { move(view.lights[at].shade, { opacity: light.dark ? 0.78 : 0 }); move(view.lights[at].lamp, { d: view.lights[at].line(1 - light.dark / RULES.dark) }); });
-      state.doors.forEach((door, at) => { const { leaf, high } = view.doors[at]; move(leaf, { height: door.open ? 6 + (1 - Math.min(1, door.open / RULES.open)) * (high - 36) : high, opacity: door.open ? 0.6 : 1 }); });
-      state.phones.forEach((phone, at) => {
-        view.phones[at].calls.textContent = "•".repeat(RULES.calls - phone.calls);
-        const shake = phone.ring && !settings.calm ? Math.sin(state.tick * 1.3) * 2 : 0;
-        move(view.phones[at].is, { fill: phone.ring ? "#ff8a1f" : phone.calls >= RULES.calls ? "#5b645e" : "#c9cfbf", transform: `translate(${shake} 0)` });
-      });
-      for (const [kind, all] of [["d", view.doors], ["p", view.phones], ["l", view.lights]]) {
-        all.forEach(({ ring }, at) => {
-          const coming = state.orders.find((one) => one.name === `${kind}${at + 1}`);
-          move(ring, { r: coming ? 11 + (1 - (state.tick - coming.from) / state.lag) * 22 : 0 });
-        });
-      }
-      const place = (is, { floor, x }) => move(is, { transform: `translate(${x * 10} ${down(floor)})` });
-      state.guards.forEach((guard, at) => {
-        const { all, body, mark, rest } = view.guards[at], far = reach(state, guard) * 10, y = down(guard.floor);
-        place(all, guard);
-        move(body, { transform: `scale(${guard.way} 1)` });
-        mark.textContent = guard.sees ? "?!" : { talk: "blah", answer: "phone", idle: "…", heard: "?", excuse: "?" }[guard.does] ?? (guard.fooled ? "ah" : "");
-        move(rest, { width: guard.does === "talk" ? (guard.left / RULES.talk) * 24 : 0 });
-        move(view.cones[at], { d: far ? `M${guard.x * 10} ${y - 24}h${far * guard.way}v23h${-far * guard.way}z` : "" });
-      });
-      if (pia.does === "stairs") {
-        const next = state.path[pia.leg], share = 1 - pia.left / RULES.stairs;
-        place(view.pia.all, { x: pia.x, floor: pia.floor + (next.floor - pia.floor) * share });
-      } else place(view.pia.all, pia);
-      move(view.pia.all, { opacity: isHidden(state) ? 0.45 : 1 });
-      move(view.pia.body, { transform: `scale(${pia.way} 1)` });
-      view.pia.mark.textContent = { pick: "picking", wait: "door?", work: "working", talk: "…" }[pia.does] ?? (pia.held ? "stopped" : "");
-      move(view.pia.rest, { width: pia.held && !isHidden(state) ? (pia.patience / RULES.patience) * 24 : 0 });
-      const soon = path.slice(0, 3 * RATE);
-      let d = "", last;
-      soon.forEach((at, many) => { if (many % 6) return; d += `${last?.floor === at.floor ? "L" : "M"}${at.x * 10} ${down(at.floor) - 3}`; last = at; });
-      move(view.trail, { d });
-      const lands = path[Math.min(state.lag, path.length) - 1];
-      move(view.there, { opacity: lands && state.lag > 20 ? 0.8 : 0 });
-      if (lands) place(view.there, lands);
-
-      const at = traceAt(state), x = 20 + at * view.wide;
-      move(view.tracer, { transform: `translate(${x} 38)`, opacity: state.trace.is ? 1 : 0 });
-      move(view.hot, { d: state.trace.is ? `M${x} 38H480` : "" });
-      view.left.textContent = state.trace.is ? `${Math.max(0, (state.hold - state.trace.at) / RATE).toFixed(0)} s until they find you` : "Nobody's looking yet";
-      view.lamps.replaceChildren(...state.orders.map((one) => svg("g", { "data-order": one.id, transform: `translate(${20 + orderAt(state, one) * view.wide} 38)` },
-        svg("rect", { x: -14, y: -24, width: 28, height: 40, fill: "transparent" }), svg("circle", { r: 6, fill: "#ff8a1f" }), svg("text", { y: -10, "text-anchor": "middle" }, one.name.toUpperCase()))));
-      view.nodes.forEach((dot, hop) => {
-        const isGone = hop && hop < view.many && isRead(state, hop);
-        move(dot, { fill: isGone ? "#e5382b" : state.names[hop] ? "#c9cfbf" : "#101312" });
-      });
-      if (state.tick - saidAt > 4 * RATE) says.textContent = "";
-      typed.textContent = `${letter.toUpperCase()}_`;
-      const does = pia.held ? "Go on" : "Hold";
+      music.trace(screen === "job" && state?.trace.is ? 1 - traceAt(state) / state.wire.length : undefined);
+      if (!view?.house) return;
+      const isCalm = settings.calm;
+      view.house.draw(state, { soon: path, text: state.tick < speech.until && !shown ? speech.text : "", isCalm });
+      view.strip.draw(state, { isCalm });
+      layOrders();
+      const seconds = Math.max(0, Math.ceil((state.hold - state.trace.at) / RATE)), isTimed = view.isHome || state.trace.is;
+      const [many, what] = left.children;
+      many.textContent = isTimed ? seconds : "";
+      what.textContent = view.isHome ? "seconds until the bus" : isTimed ? "seconds until he finds you" : "Nobody's on the wire yet";
+      typed.textContent = view.isHome ? state.typist.text.toUpperCase() : letters.toUpperCase();
+      const does = view.isHome ? "Stand still" : state.pia.held ? "Go on" : "Stop";
       if (stop.textContent !== does) stop.textContent = does;
       ice.setAttribute("aria-pressed", isFrozen);
+      move(board, { "data-frozen": isFrozen });
     },
-    destroy() { host.removeEventListener("keydown", key); },
+    resize(width, height) {
+      shape = [width, height, width < height];
+      stage.style.setProperty("--u", `${width / (shape[2] ? 390 : 1050)}px`);
+      stage.classList.toggle("tall", shape[2]);
+      fit();
+    },
+    destroy() { host.removeEventListener("keydown", key); host.removeEventListener("keyup", lift); },
   };
 };

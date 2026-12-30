@@ -8,7 +8,7 @@ export const RATE = 60;
 const seconds = (many) => Math.round(many * RATE);
 
 export const RULES = {
-  walk: 2.4, stroll: 1.5, hurry: 2.7, stairs: seconds(2), work: seconds(3),
+  walk: 2.4, laden: 1.55, stroll: 1.5, hurry: 2.7, stairs: seconds(2), work: seconds(3),
   open: seconds(3), dark: seconds(5), ring: seconds(8), talk: seconds(4.5), calls: 2,
   sight: 13, close: 1.4, notice: seconds(0.55), excuse: seconds(2.6), fooled: seconds(5),
   wait: seconds(0.9), pick: seconds(5), heard: 16, gain: seconds(2), nook: 1.1,
@@ -19,7 +19,7 @@ export const RULES = {
 /** The end of the wire that's always there: from the last machine to the building. */
 export const LAST = { id: "line", lag: 0.2, hold: 18 };
 
-const roll = (state) => {
+export const roll = (state) => {
   state.dice = (state.dice + 0x6d2b79f5) >>> 0;
   let mixed = Math.imul(state.dice ^ (state.dice >>> 15), state.dice | 1);
   mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
@@ -28,20 +28,22 @@ const roll = (state) => {
 const between = (state, low, high) => low + roll(state) * (high - low);
 
 export const begin = (job, hops, seed, { head = 0 } = {}) => {
-  const wire = [...hops, LAST].map(({ id, lag, hold }) => ({ id, lag: seconds(lag), hold: seconds(hold) }));
+  const wire = [...hops, LAST].map(({ id, lag, hold, isStubborn = false }) => ({ id, lag: seconds(lag), hold: seconds(hold), isStubborn }));
   const [[floor, x]] = job.path;
   return {
     tick: 0, dice: seed >>> 0, over: null, events: [],
     wire, lag: wire.reduce((sum, hop) => sum + hop.lag, 0), hold: wire.reduce((sum, hop) => sum + hop.hold, 0),
     trace: { is: false, at: 0, head }, orders: [], sent: 0, last: 0, names: wire.map(() => false),
     doors: job.doors.map(([on, at]) => ({ floor: on, x: at, open: 0 })),
-    phones: job.phones.map(([on, at]) => ({ floor: on, x: at, ring: 0, calls: 0, by: -1 })),
+    phones: job.phones.map(([on, at, pocket = -1, most = RULES.calls]) => ({ floor: on, x: at, ring: 0, calls: 0, by: -1, pocket, most })),
     lights: job.lights.map(([on, from, to]) => ({ floor: on, from, to, dark: 0 })),
     nooks: job.nooks.map(([on, at]) => ({ floor: on, x: at })),
     guards: job.guards.map(([on, from, to, at, way = 1]) => ({
       floor: on, from, to, x: at, way, does: "walk", left: 0, phone: -1, sees: 0, fooled: 0,
     })),
     path: job.path.map(([on, at, what]) => ({ floor: on, x: at, what })),
+    // What she carries away can be too big to hurry with, or to get into a cupboard.
+    isBig: Boolean(job.isBig),
     pia: { floor, x, way: 1, leg: 1, does: "walk", left: 0, held: false, excuses: 1, cross: 0, got: false, patience: RULES.patience },
   };
 };
@@ -101,7 +103,7 @@ const land = (state, name) => {
   if (name[0] === "d") it.open = RULES.open;
   if (name[0] === "l") it.dark = RULES.dark;
   if (name[0] !== "p") return;
-  if (it.calls >= RULES.calls) { state.events.push(["dead", name]); return; }
+  if (it.calls >= it.most) { state.events.push(["dead", name]); return; }
   it.calls += 1;
   // Whoever is on it already has more to say.
   const on = state.guards.find((guard) => guard.does === "talk" && state.phones[guard.phone] === it);
@@ -114,7 +116,8 @@ const shut = (state, floor, a, b) => state.doors.some((door) => (
 export const isDark = (state, floor, x) => state.lights.some((light) => (
   light.dark > 0 && light.floor === floor && x >= light.from && x <= light.to
 ));
-const isBy = ({ pia, nooks }) => pia.does === "walk" && nooks.some((nook) => (
+export const isLaden = ({ pia, isBig }) => isBig && pia.got;
+const isBy = ({ pia, nooks, isBig }) => pia.does === "walk" && !(isBig && pia.got) && nooks.some((nook) => (
   nook.floor === pia.floor && Math.abs(nook.x - pia.x) <= RULES.nook
 ));
 export const isHidden = (state) => state.pia.held && isBy(state);
@@ -219,6 +222,7 @@ const piaStep = (state) => {
   if (pia.held) return;
   const next = state.path[pia.leg];
   if (next.floor !== pia.floor) {
+    state.events.push(["stairs"]);
     Object.assign(pia, { does: "stairs", left: RULES.stairs });
     return;
   }
@@ -249,7 +253,7 @@ const piaStep = (state) => {
     state.events.push(["picked"]);
   }
   pia.does = "walk";
-  pia.x += way * Math.min(RULES.walk / RATE, Math.abs(next.x - pia.x));
+  pia.x += way * Math.min((isLaden(state) ? RULES.laden : RULES.walk) / RATE, Math.abs(next.x - pia.x));
   if (Math.abs(pia.x - next.x) > 0.001) return;
   pia.leg += 1;
   if (next.what === "work") {
@@ -275,7 +279,9 @@ const look = (state) => {
 
 const wireStep = (state) => {
   const { trace } = state;
-  if (trace.is) {
+  // They already know where home is, so what runs out there is the time until the bus.
+  if (state.isHome) trace.at += 1;
+  else if (trace.is) {
     if (!trace.at) trace.at = trace.head * state.hold;
     trace.at += 1;
   }
@@ -296,14 +302,17 @@ const wireStep = (state) => {
     const many = Number(name.slice(1));
     if (name[0] !== "w") land(state, name);
     else if (isRead(state, many)) state.events.push(["read", name]);
+    else if (state.wire[many - 1].isStubborn) state.events.push(["stubborn", name]);
     else { state.names[many] = false; state.events.push(["wiped", name]); }
   }
-  if (trace.at >= state.hold) { state.over = "traced"; state.events.push(["traced"]); }
+  if (trace.at >= state.hold) { state.over = state.isHome ? "missed" : "traced"; state.events.push([state.over]); }
 };
 
-export const step = (state) => {
+/** `walks` and `types` are there for the job in which somebody else does each of those. */
+export const step = (state, { walks = piaStep, types } = {}) => {
   if (state.over) return;
   state.tick += 1;
+  types?.(state);
   wireStep(state);
   for (const door of state.doors) {
     const isIn = Math.abs(state.pia.x - door.x) < 0.7 && state.pia.floor === door.floor;
@@ -311,6 +320,7 @@ export const step = (state) => {
   }
   for (const light of state.lights) if (light.dark) light.dark -= 1;
   for (const phone of state.phones) {
+    if (phone.pocket >= 0) phone.x = state.guards[phone.pocket].x;
     if (!phone.ring) continue;
     // It rings for as long as somebody is on his way to it.
     if (phone.by >= 0) continue;
@@ -318,12 +328,12 @@ export const step = (state) => {
     if (!phone.ring) continue;
     // Whoever on that floor is nearest, and isn't busy.
     const near = state.guards.map((guard, index) => [Math.abs(guard.x - phone.x), index, guard])
-      .filter(([, , guard]) => guard.floor === phone.floor && !["talk", "answer", "excuse"].includes(guard.does));
+      .filter(([, index, guard]) => guard.floor === phone.floor && (phone.pocket < 0 || phone.pocket === index) && !["talk", "answer", "excuse"].includes(guard.does));
     near.sort((a, b) => a[0] - b[0]);
     if (near.length) phone.by = near[0][1];
   }
   state.guards.forEach((guard, index) => guardStep(state, guard, index));
-  piaStep(state);
+  walks(state);
   if (!state.over) look(state);
 };
 
