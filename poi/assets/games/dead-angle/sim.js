@@ -1273,7 +1273,9 @@ export function makeRobot(style = "tactical") {
     if (yellowCam) {
       const baitX = yellowCam.x + Math.cos(yellowCam.base) * Math.min(180, yellowCam.range * 0.5);
       const baitY = yellowCam.y + Math.sin(yellowCam.base) * Math.min(180, yellowCam.range * 0.5);
-      const goal = state.step % 150 < 75 ? [target.x, target.y] : [baitX, baitY];
+      // Any nearer and the two can meet in the dark, where only the guard can shoot.
+      const isFar = dist(p.x, p.y, target.x, target.y) > 210;
+      const goal = isFar && state.step % 150 < 75 ? [target.x, target.y] : [baitX, baitY];
       const [wx, wy] = findNextWaypoint(state.nav, p.x, p.y, goal[0], goal[1], state.walls);
       const ang = Math.atan2(wy - p.y, wx - p.x);
       ctrl.mx = Math.cos(ang);

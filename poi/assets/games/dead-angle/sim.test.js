@@ -196,14 +196,26 @@ test("the clock starts when the player does", () => {
 
 test("nobody walks at a wall that stands between two cells of the grid", () => {
   for (let level = 0; level < LEVELS.length; level += 1) {
-    const state = createState(level, dice(7));
-    const pushing = new Map();
-    for (let i = 0; i < 1500; i += 1) {
-      stepState(state, still(state));
-      for (const e of state.enemies) {
-        const isPushing = (e.vx || e.vy) && Math.hypot(e.x - e.prevX, e.y - e.prevY) < 0.3;
-        pushing.set(e, isPushing ? (pushing.get(e) ?? 0) + 1 : 0);
-        assert.ok(pushing.get(e) < 60, `${LEVELS[level].name}: ${e.x | 0}, ${e.y | 0}`);
+    for (const style of ["human", "tactical", "cautious"]) {
+      const state = createState(level, dice(7));
+      const bot = makeRobot(style);
+      const pushing = new Map();
+      for (let i = 0; i < 2400 && state.status === "playing"; i += 1) {
+        const ctrl = bot(state);
+        const { x, y } = state.player;
+        const isFrozen = state.hitstop > 0;
+        stepState(state, ctrl);
+        if (isFrozen) continue;
+        const isPushing = (who, isTrying, moved) => {
+          pushing.set(who, isTrying && moved < 0.3 ? (pushing.get(who) ?? 0) + 1 : 0);
+          return pushing.get(who) >= 60;
+        };
+        for (const e of state.enemies) {
+          const isStuck = isPushing(e, e.alive && (e.vx || e.vy), Math.hypot(e.x - e.prevX, e.y - e.prevY));
+          assert.ok(!isStuck, `${LEVELS[level].name}, ${style}: a guard at ${e.x | 0}, ${e.y | 0}`);
+        }
+        const isStuck = isPushing(state.player, ctrl.mx || ctrl.my, Math.hypot(state.player.x - x, state.player.y - y));
+        assert.ok(!isStuck, `${LEVELS[level].name}, ${style}: the player at ${x | 0}, ${y | 0}`);
       }
     }
   }
