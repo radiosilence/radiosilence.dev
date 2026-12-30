@@ -198,3 +198,42 @@ test("somebody joins the band every ten floors, and everybody goes up a tone", (
   }
   assert.ok(eighths.every((at) => chord(at).length === 5));
 });
+
+test("a hit is followed by long enough to learn from it, and nobody is hit twice at once", () => {
+  let hits = 0;
+  for (const name of Object.keys(SCENES)) for (const seed of seeds(3)) {
+    const { w, step } = run({ dice: dice(seed), floor: TOP - 1, scene: { name, isTrue: true } });
+    let last = -Infinity;
+    for (let many = 0; many < 900 && w.past.length < 3; many += 1) {
+      w.hits = 0;
+      step();
+      for (const { what } of w.events) if (what === "hit") { assert.ok(w.steps - last >= 60, `${name}, seed ${seed}: ${w.steps - last} steps apart`); last = w.steps; hits += 1; }
+      w.events.length = 0;
+    }
+  }
+  assert.ok(hits > 100, `${hits} hits`);
+});
+
+test("there are never two quiet floors in a row from 31 up, nor three below, and the same floor again is the same room", () => {
+  for (const seed of seeds(12)) {
+    const { past } = climb({ seed, react: 250, isNew: seed % 2 === 0, floor: seed % 3 ? 1 : 21 });
+    for (const [nth, { n, name, isQuiet }] of past.entries()) {
+      if (n >= TOP) break;
+      const before = past.slice(Math.max(0, nth - (n > 30 ? 1 : 2)), nth), { n: last, name: was, isQuiet: wasQuiet } = past[nth - 1] ?? {};
+      assert.ok(!isQuiet || n < 12 || n === 39 || before.length < (n > 30 ? 1 : 2) || before.some((is) => !is.isQuiet), `seed ${seed}, floor ${n}`);
+      if (last === n) assert.ok(was === name && (wasQuiet || !isQuiet), `seed ${seed}, floor ${n}: ${was}, then ${name}`);
+    }
+  }
+});
+
+test("the first passenger to reach into a coat has a sandwich, and there are guns later", () => {
+  let guns = 0;
+  for (const seed of seeds(12)) {
+    const brought = new Map();
+    climb({ seed, react: 250, isNew: seed % 2 === 0, watch: (w) => { for (const who of w.riders) if (who.hasActed && who.holds && !brought.has(who)) brought.set(who, who.holds); } });
+    const all = [...brought.values()];
+    if (all.length) assert.equal(all[0], "sandwich", `seed ${seed}`);
+    guns += all.filter((is) => is === "pistol").length;
+  }
+  assert.ok(guns > 6, `${guns} guns`);
+});

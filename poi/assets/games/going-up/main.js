@@ -38,8 +38,10 @@ const ENDS = {
 
 export const mount = ({ stage, dice, input, sound, save, settings, asked, say }) => {
   const canvas = make("canvas", "", stage);
-  const paint = painter(canvas);
+  const paint = painter(canvas, () => game.draw());
   const words = make("div", "up", stage);
+  // Known before the first touch, since the first ride is when somebody needs to know which buttons they have.
+  words.classList.toggle("touch", Boolean(globalThis.matchMedia?.("(pointer: coarse)").matches));
   const left = make("div", "left", words), right = make("div", "right", words), number = make("b", "", left), name = make("div", "name", words), said = make("div", "said", words);
   const cross = make("div", "cross", words), hand = make("div", "hand", words), menu = make("div", "menu", words);
   const hits = Array.from({ length: HITS }, () => make("i", "", left)), bags = Array.from({ length: BAGS + SPARE }, () => make("i", "", right));
@@ -58,17 +60,17 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
   const isKept = !isRobot && !at && !one;
   const play = isRobot && robot({ react: Number(asked.get("robot")) || 400, dice, reads: !asked.has("waits") });
   const scene = one ? { name: one, isTrue: asked.get("odd") !== "no", someone: asked.get("someone") ?? undefined } : undefined;
-  let game, w, wide = 1, high = 1, ratio = 1, lens = LENS(16 / 9), aim = [0, 0], pointed = [0, 0], shake = 0, told = "", shut = 0, start = 1, ending = 0, pushed = 0, byKeys = false, last;
+  let going, w, wide = 1, high = 1, ratio = 1, lens = LENS(16 / 9), aim = [0, 0], pointed = [0, 0], shake = 0, told = "", shut = 0, start = 1, ending = 0, pushed = 0, byKeys = false, isFresh = true, hint = "", raised = 1;
   const music = band(sound);
 
   const begin = (floor) => {
     start = floor;
-    game = run({ dice, floor, isNew: record.best < 11, scene });
-    w = game.w;
+    isFresh = record.best < 11;
+    going = run({ dice, floor, isNew: isFresh, scene });
+    w = going.w;
     w.squeeze = lens.squeeze;
     menu.hidden = true;
-    told = "";
-    last = undefined;
+    told = said.textContent = hint = "";
   };
   const ask = (title, text) => {
     menu.replaceChildren();
@@ -85,7 +87,6 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
   };
   const over = () => {
     if (isKept) {
-      record.best = Math.max(record.best, w.floor);
       if (w.phase === "won") record.wins += 1;
       save.write(2, record);
     }
@@ -101,17 +102,17 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     shut = 36;
   };
 
-  // Said once to somebody new, when it is of use and not before.
-  const hinted = {};
-  const hint = () => {
-    if (record.best > 10 || play) return "";
-    const isTouch = words.classList.contains("touch");
-    if (hinted.hit && !hinted.duck && w.phase === "ride") return `${isTouch ? "Hide" : "Shift, or the other button,"} gets you behind the door, until they've fired.`;
-    if (w.said) return "";
-    if (w.runners.some((is) => is.isOut && is.starts === undefined) && !hinted.hold) return isTouch ? "Hold the doors?" : "E holds the doors.";
-    if (w.floor > 4 && !w.hadGuns && w.phase === "open" && !hinted.close) return `${isTouch ? "Close" : "C"} is the button that shuts the doors. It works about one time in three.`;
+  // What somebody new hasn't tried is told on two rides, and only on one with nothing else to look at or to read. On a floor
+  // it would say something about who is there.
+  const hinted = { duck: 0, close: 0 };
+  const isTouch = () => words.classList.contains("touch");
+  const remind = () => {
+    if (!isFresh || play || w.past.length < 2 || w.next.isTop || w.isTold || w.riders.length || w.stow?.kind === "gun") return "";
+    if (hinted.hit && hinted.duck < 2) { hinted.duck += 1; return `${isTouch() ? "Hide" : "Shift, or the other button,"} gets you behind the door, until they've fired.`; }
+    if (w.floor > 4 && hinted.close < 2) { hinted.close += 1; return `${isTouch() ? "Close" : "C"} shuts the doors, about one time in three.`; }
     return "";
   };
+  const holds = () => (isFresh && !play && !hinted.hold && w.runners.some((is) => is.isOut && is.starts === undefined) ? (isTouch() ? "Hold the doors?" : "E holds the doors.") : "");
   const pan = (x) => Math.max(-1, Math.min(1, x / 3));
   const heard = {
     ding: () => music.ding(w.floor),
@@ -170,7 +171,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
   /** What is in the lift, for the doors to show: you are, too. */
   const inside = () => {
     const { way } = ray(w.cam, lens, ...aim), to = w.cam.map((is, side) => is + way[side] * 3);
-    const me = boxes({ x: 0, z: -0.62, face: Math.PI, pose: "aim", holds: "beanbag", at: [...to, 1], eased: 1, age: w.steps, ...CLOTHES });
+    const me = boxes({ x: 0, z: -0.62, face: Math.PI, pose: "aim", was: "low", holds: "beanbag", at: [...to, 1], eased: raised, age: w.steps, ...CLOTHES });
     return [...car, ...people(w.riders), ...lights(w.riders), ...(w.stow?.now ?? []), ...me];
   };
   const front = () => {
@@ -183,8 +184,9 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     ], [0, 0, 0], AXES, (is) => ({ ...LIFT, edge: EDGE, lit, now: [0.95, 0.42, 0.25] })[is]);
   };
 
-  return {
+  const game = {
     step() {
+      if (paint.isLost) return;
       if (shut) shut -= 1;
       music.at(w, !menu.hidden);
       if (!menu.hidden) { if (!shut && input.pressed("fire")) begin(start); return; }
@@ -198,12 +200,16 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       if (pushed) byKeys = true;
       aim = [aim[0] + across * pace, aim[1] + along * pace * 1.5].map((is) => Math.max(-1, Math.min(1, is)));
       const ctl = play ? play(w) : { duck: input.held("duck"), hold: input.held("hold"), close: input.pressed("close"), shot: input.pressed("fire") && { ...ray(w.cam, lens, ...aim), wider: byKeys || pointer.kind === "touch" ? 0.05 : 0 } };
-      if (ctl.duck) hinted.duck = true;
-      if (ctl.close) hinted.close = true;
+      if (ctl.duck) hinted.duck = 2;
+      if (ctl.close) hinted.close = 2;
       if (play && ctl.shot) { const { way } = ctl.shot; aim = [way[0] / way[2] / lens.wide, (way[1] / way[2] + lens.shift) / lens.high]; }
-      game.step(ctl);
+      going.step(ctl);
+      if (isKept && w.floor > record.best) { record.best = w.floor; save.write(2, record); }
+      if (w.phase !== "ride") hint = ""; else if (w.t === 1) hint = remind();
+      // Your own arm would be in front of whoever you aim at, which is where their hands are.
+      raised += ((w.riders.length ? 0 : 1) - raised) * 0.14;
       shake *= 0.86;
-      for (const event of w.events) { heard[event.what]?.(event); if (event.what === "hit") { shake = 1; hinted.hit = true; } if (event.what === "bang") shake = Math.max(shake, 0.4); if (event.what === "over") ending = 50; if (event.what === "won") ending = 1; }
+      for (const event of w.events) { heard[event.what]?.(event); if (event.what === "hit") { shake = 1; hinted.hit ||= !event.isRider; } if (event.what === "bang") shake = Math.max(shake, 0.4); if (event.what === "over") ending = 50; if (event.what === "won") ending = 1; }
       w.events.length = 0;
       // Long enough to see who it was.
       if (ending && !(ending -= 1)) over();
@@ -241,9 +247,8 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       name.textContent = w.name;
       hits.forEach((is, index) => { is.classList.toggle("gone", index >= HITS - w.hits); is.hidden = index >= HITS; });
       bags.forEach((is, index) => { is.classList.toggle("gone", index >= w.bags); is.hidden = index >= Math.max(BAGS, w.bags); });
-      const text = hint() || w.said;
-      if (said.textContent !== text) said.textContent = text;
-      if (w.said !== told) { told = w.said; say(told); }
+      const text = paint.isLost ? "The browser has taken the picture away. The lift is waiting for it. Start again is quicker." : hint || w.said || holds();
+      if (text !== told) { told = said.textContent = text; say(text); }
       cross.style.left = `${(aim[0] + 1) * 50}%`;
       cross.style.top = `${(1 - aim[1]) * 50}%`;
       cross.hidden = !menu.hidden;
@@ -257,4 +262,5 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     },
     destroy() { paint.drop(); },
   };
+  return game;
 };

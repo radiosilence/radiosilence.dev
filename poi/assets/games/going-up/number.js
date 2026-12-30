@@ -30,8 +30,8 @@ const does = (name) => (one, w, pose) => {
 const watches = (name) => { const first = does(name); return (one, w, pose) => { if (w.t < 78) first(one, w, pose); else { if (w.t === 78) { pose(one, "stand", 16); one.does = undefined; one.faces = undefined; } const to = w.riders.find((is) => is !== one && (is.isNumber || is.isOther)); if (to) one.turn = (one.turn ?? 0) + ((to.x > one.x ? -1.7 : 1.7) - (one.turn ?? 0)) * 0.1; } }; };
 
 /** Anybody else who wants the lift. They may do one of the things that the number does, but it isn't what they are told by. */
-export const passenger = (d, number, isTrouble) => ({
-  isTrouble, brings: isTrouble ? "pistol" : pick(d, ["phone", "sandwich", "banana", "letter", "ring", "remote", "duster", "fish"]), wear: dress(d), habit: does(pick(d, number.others)),
+export const passenger = (d, number, isTrouble, brings = pick(d, ["phone", "sandwich", "banana", "letter", "ring", "remote", "duster", "fish"])) => ({
+  isTrouble, brings: isTrouble ? "pistol" : brings, wear: dress(d), habit: does(pick(d, number.others)),
 });
 
 export const meetNumber = (d, from = 1) => {

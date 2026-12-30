@@ -113,7 +113,7 @@ export const SCENES = {
     props: [at(P.desk(), -1.2, 6), at(P.desk(), 1.9, 6.1), at(P.bunting(4, 2.8), 0, 6.9)],
   }) },
 
-  wedding: { from: 5, look: "coral", gobo: "leaves", line: "He had the ring all along.", after: "Speak now, or sit down.", make: (d, n, isTrue) => ({
+  wedding: { from: 5, look: "coral", gobo: "leaves", line: "They had the ring all along.", after: "Speak now, or sit down.", make: (d, n, isTrue) => ({
     name: "Wedding",
     cast: [
       who(d, -0.42, 5, { pose: "stand", face: 1.1, wear: { ...SUIT, tie: "paper", hat: "top" } }), who(d, 0.42, 5, { pose: "stand", face: -1.1, holds: "flowers", wear: { ...GOWN, top: "paper", skirt: "paper", hat: "veil", ...{ glasses: false, beard: false } } }), who(d, 0, 6, { pose: "read", holds: "book", wear: { top: "ink", skirt: "ink", gown: true, beard: "long" } }),
@@ -209,7 +209,7 @@ export const SCENES = {
     cast: [isTrue ? gun(d, 0, 5.7, "you", { at: 44, wear: SUIT }) : who(d, 0, 5.7, { pose: "lean", wear: SUIT, turns: then(74, "point", { looks: "you" }) }), ...[-2.2, -1.2, 1.2, 2.2].map((x, one) => who(d, x, 5.3 - (one % 3 ? 0 : 0.3), { pose: "sit", face: x > 0 ? -1.2 : 1.2, wear: one % 2 ? SUIT : { top: "paper" }, turns: { at: 56 + one * 5, pose: "sit", ...(isTrue ? {} : { then: undefined }) } }))],
     props: [at(P.table(1.75, 0.42, 0.72, "ink"), 0, 4.8), wall([P.B("paper", 0, 1.8, 0, 0.9, 0.6, 0.02), ...[0, 1, 2, 3, 4].map((one) => P.B(one === 4 ? "rust" : "deep", -0.6 + one * 0.3, 1.35 + (5 - one) * 0.07, 0.025, 0.09, (5 - one) * 0.07, 0.004))], 0), at(P.hanging(2.2, "ink", 0.4), 0, 4.9), at(P.plant(), 3.3, 6.4)],
   }) },
-  interview: { from: 3, look: "sand", gobo: "blinds", line: "In five years' time: this chair.", after: "They'll keep his details on file.", make: (d, n, isTrue) => ({
+  interview: { from: 3, look: "sand", gobo: "blinds", line: "In five years' time: this chair.", after: "They'll keep the details on file.", make: (d, n, isTrue) => ({
     name: "Interviews",
     cast: [isTrue ? gun(d, -1.4, 4.4, 1, { at: 34, wear: SUIT }) : who(d, -1.4, 4.4, { pose: "sit", face: 1.35, wear: SUIT, turns: then(70, "scared") }), ...[1, 1.9, 2.8].map((x, one) => who(d, x, 5 - one * 0.1, { pose: isTrue ? "scared" : "sit", face: -1.1, holds: undefined, wear: { ...SUIT, tie: one ? "paper" : "rust" }, turns: isTrue ? undefined : then(56 + one * 6, one === 1 ? "raise" : "fold", one === 1 ? { holds: "paddle" } : {}) }))],
     props: [at(P.table(1.4, 0.3, 0.74, "ink"), 1.6, 4.5, 0.05), ...(isTrue ? [at(P.chair(), -2.4, 4.6, 1)] : [at(P.chair(), -1.45, 4.4, 1.35)]), wall(P.panes(1, 0.8, 1.7), -1.8), at(P.plant(), 3.5, 6.3)],
@@ -397,26 +397,35 @@ const AGAIN = { 3: "hair", 10: "hair", 24: "hair", 38: "hair", 39: "thanks" };
 
 /** The scene for a floor. `past` is what this run has seen, and `isNew` is somebody who hasn't been up here before. */
 export const choose = (d, n, past, isNew, sorry) => {
-  const isAgain = past.at(-1)?.n === n;
-  let [name, isTrue, someone] = isNew && FIRST[n - 1] ? FIRST[n - 1] : [];
-  if (!isAgain) name ??= AGAIN[n];
-  if (!name || (isAgain && name !== "service" && name !== "reception")) {
+  // The same floor again is the same room, and a gun that was left there is still somewhere in it.
+  const last = past.at(-1), isAgain = last?.n === n;
+  let [name, isTrue, someone] = isAgain ? [last.name, last.isQuiet ? undefined : true] : (isNew && FIRST[n - 1]) || [AGAIN[n]];
+  if (!name) {
     const seen = new Set(past.map((one) => one.name)), all = Object.keys(SCENES).filter((is) => is !== "hair" && SCENES[is].from <= n + 1 && (n < 12 || SCENES[is].from > 3));
     const may = all.filter((is) => !seen.has(is));
     name = pick(d, may.length ? may : all);
   }
-  isTrue ??= d() < 0.68;
+  // Quiet floors are a rest, and two in a row are plenty. Higher up there is never more than one, and floor 39 is one.
+  const quiet = past.length - 1 - past.findLastIndex((is) => !is.isQuiet), isHigh = n > 30;
+  isTrue ??= quiet >= (isHigh ? 1 : 2) || n === 38 || d() < (isHigh ? 0.8 : 0.68);
   if (!isNew) someone = undefined;
   if (n > 5 && !someone && d() < 0.4) someone = d() < 0.6 ? "runs" : "joins";
   return build(d, name, n, isTrue, someone, sorry);
 };
 
-/** What the higher floors add to any scene: somebody late with a gun, and somebody who only wants to get past. */
-const crowd = (d, cast, n) => {
-  const guns = cast.filter((is) => is.holds === "pistol" || is.draws), first = d.below(2) ? 1 : -1;
-  // Not where they would stand in front of somebody else's gun.
-  const side = [first, -first].find((way) => !guns.some((is) => Math.abs(is.x / (is.z + 0.4) - way * 0.54) < 0.25));
-  if (guns.length && side && guns.length < (n > 21 ? 3 : 2) && d() < 0.3 + n * 0.02) cast.push(gun(d, side * 5.2, 3.7, "you", { pose: "low", at: 58, wear: COAT, walks: { at: 14, to: [side * 2.2, 3.7], pace: 0.055 } }));
+/** What the higher floors add to any scene: somebody late, who may have a gun, and somebody who only wants to get past. */
+const crowd = (d, cast, n, isOdd) => {
+  const guns = cast.filter((is) => is.holds === "pistol" || is.draws), first = d.below(2) ? 1 : -1, across = (is) => is.x / (is.z + 0.4);
+  const isLate = d() < (isOdd ? 0.3 + n * 0.02 : 0.35) && guns.length < (n > 21 ? 3 : 2), isArmed = isOdd && d() < 0.7;
+  for (let tries = 0; isLate && tries < 8; tries += 1) {
+    // Anywhere between the doors, but not in front of somebody else's gun, nor behind anybody.
+    const z = some(d, 3.3, 4.4), x = (d.below(2) ? 1 : -1) * some(d, 0.24, 0.56) * (z + 0.4), to = { x, z };
+    if (guns.some((is) => Math.abs(across(is) - across(to)) < 0.25) || cast.some((is) => Math.abs(across(is) - across(to)) < (is.z < z + 0.3 ? 0.2 : 0))) continue;
+    const from = Math.sign(x) * 5.2, walks = { at: d.below(44), to: [x, z], pace: some(d, 0.045, 0.062) }, more = { pose: "low", wear: COAT, walks };
+    if (isArmed) cast.push(gun(d, from, z, "you", { ...more, at: 44 + d.below(24) }));
+    else cast.push(who(d, from, z, { ...more, holds: pick(d, ["dryer", "umbrella", "banana", "drill", "fish", "phone"]), turns: { at: Math.round(walks.at + Math.abs(from - x) / walks.pace) + 4, pose: "both", looks: "you", facing: facing(to, { x: 0, z: -0.4 }) } }));
+    break;
+  }
   if (d() < 0.3) cast.push(who(d, first * -5, 3.1, { pose: "carry", holds: pick(d, ["tray", "fish", "cake", "drinks"]), walks: { at: 10, to: [first * 7, 3.1], pace: 0.042 } }));
 };
 
@@ -438,7 +447,7 @@ const finish = (d, scene, made, more) => {
 };
 export const build = (d, name, n, isTrue, someone, sorry) => {
   const scene = SCENES[name], isOdd = scene.isArmed || (isTrue && name !== "thanks"), made = scene.make(d, n, isOdd, sorry);
-  if (n > 11 && isOdd && !["office", "pair", "standoff", "other"].includes(name)) crowd(d, made.cast, n);
+  if (n > 11 && !["office", "pair", "standoff", "other", "thanks"].includes(name)) crowd(d, made.cast, n, isOdd);
   return finish(d, scene, made, { key: name, isTrue: isOdd, someone: someone ?? scene.someone });
 };
 

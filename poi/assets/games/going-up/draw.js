@@ -79,9 +79,22 @@ const [EACH, MOST, SHADE] = [16, 1600, 2048];
 const minus = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const long = (a) => { const is = Math.hypot(...a); return a.map((one) => one / is); };
 
-export const painter = (canvas) => {
+/** Draws on the canvas until the browser takes the graphics away, and again once it gives them back, which `back` is told of. */
+export const painter = (canvas, back) => {
   const gl = canvas.getContext("webgl2", { antialias: true, alpha: false });
   if (!gl) throw new Error("this browser has no WebGL 2");
+  let is = brush(gl, canvas), isLost = false, isDropped = false;
+  canvas.addEventListener("webglcontextlost", (event) => { if (!isDropped) event.preventDefault(); isLost = true; });
+  canvas.addEventListener("webglcontextrestored", () => { is = brush(gl, canvas); isLost = false; back(); });
+  return {
+    get isLost() { return isLost; },
+    paint(all, how) { if (!isLost) is.paint(all, how); },
+    size(width, height) { canvas.width = width; canvas.height = height; gl.viewport(0, 0, width, height); },
+    drop() { isDropped = true; gl.getExtension("WEBGL_lose_context")?.loseContext(); },
+  };
+};
+
+const brush = (gl, canvas) => {
   const program = gl.createProgram();
   for (const [kind, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) {
     const shader = gl.createShader(kind);
@@ -120,6 +133,7 @@ export const painter = (canvas) => {
   gl.drawBuffers([gl.NONE]);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.enable(gl.DEPTH_TEST);
+  gl.viewport(0, 0, canvas.width, canvas.height);
 
   const load = (all) => {
     for (const kind of kinds) kind.count = 0;
@@ -188,7 +202,5 @@ export const painter = (canvas) => {
       gl.uniform3f(u.sheen, ...sheen);
       draw();
     },
-    size(width, height) { canvas.width = width; canvas.height = height; gl.viewport(0, 0, width, height); },
-    drop() { gl.getExtension("WEBGL_lose_context")?.loseContext(); },
   };
 };

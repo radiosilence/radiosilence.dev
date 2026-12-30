@@ -1,4 +1,4 @@
-.up { --jamb: 8%; position: absolute; inset: 0; pointer-events: none; color: #f6f0e2; font-family: var(--face, sans-serif); font-size: clamp(13px, 2cqw, 22px); container-type: inline-size; }
+.up { --jamb: 8%; position: absolute; inset: 0; pointer-events: none; color: #f6f0e2; font-family: var(--face, sans-serif); font-size: clamp(13px, 2cqw, 22px); container-type: size; }
 .stage > canvas { width: 100%; height: 100%; touch-action: none; cursor: none; }
 .left, .right { position: absolute; bottom: .9em; width: var(--jamb); display: flex; flex-direction: column-reverse; align-items: center; gap: .3em; }
 .left { left: 0; top: .5em; }
@@ -26,3 +26,16 @@
 .hand button:first-child { margin-right: auto; }
 .touch .said { bottom: calc(40px + 1.6em); }
 .touch .cross { opacity: .5; }
+/* A phone on its side: the buttons keep to the corners, where a thumb is, and what is said goes between them. */
+@container (max-height: 300px) and (orientation: landscape) {
+  .touch .hand { inset: auto 4px 4px; display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 4px; padding: 0; }
+  .touch .hand button { grid-column: 2; min-width: 50px; min-height: 36px; padding: 0 .5em; font-size: 12px; }
+  .touch .hand button:first-child { grid-area: 2 / 1; min-width: 58px; min-height: 44px; }
+  .touch .said { bottom: 4px; max-width: calc(100% - 136px); padding: .2em .6em .3em; font-size: 12px; line-height: 1.25; }
+  .touch .left { bottom: 54px; }
+  .touch .right { bottom: 92px; }
+  .name { padding: .1em .7em .2em; font-size: 12px; }
+  .menu { gap: .5em; padding: 0 .5em; font-size: 12px; }
+  .menu h2 { font-size: 1.4em; }
+  .menu button { min-height: 36px; padding: 0 .7em; }
+}
