@@ -7,6 +7,7 @@ use axum::response::{IntoResponse, Result};
 use serde::{Deserialize, Serialize};
 
 use crate::files::{Claude, News};
+use crate::games::{self, Game};
 use crate::numbers::Numbers;
 use crate::payphone::Payphone;
 use crate::quiz::{Outcome, Quiz, Reading, Sheet};
@@ -36,7 +37,9 @@ pub struct Home {}
 
 #[view("home.html")]
 pub struct HomeView {
-    shell: Shell,
+    pub shell: Shell,
+    /// Those that run in the browser.
+    pub games: Vec<&'static Game>,
 }
 
 impl Page for Home {
@@ -44,7 +47,10 @@ impl Page for Home {
     type View = HomeView;
 
     async fn load(&self, cx: &Cx) -> Result<HomeView> {
-        Ok(HomeView { shell: cx.into() })
+        Ok(HomeView {
+            shell: cx.into(),
+            games: games::listed(),
+        })
     }
 }
 

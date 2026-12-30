@@ -827,6 +827,7 @@ dependencies = [
  "askama_datastar",
  "askamastar",
  "axum",
+ "flate2",
  "resvg",
  "serde",
  "tokio",

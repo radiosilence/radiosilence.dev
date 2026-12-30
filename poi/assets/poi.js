@@ -47,7 +47,7 @@
   // 1 to 7 or a letter answers; Backspace goes back.
   document.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
-    if (event.target.closest?.("input, textarea, select, summary")) return;
+    if (event.target.closest?.("input, textarea, select, summary, [data-game]")) return;
     if (event.key === "Backspace") { document.querySelector("[data-back]")?.click(); return; }
     const answers = [...document.querySelectorAll("[data-answer]")];
     const key = event.key.toLowerCase();

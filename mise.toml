@@ -20,9 +20,15 @@ description = "Check formatting and run clippy"
 run = ["cargo fmt --check", "cargo clippy --all-targets -- -D warnings"]
 
 [tasks.poi]
-description = "Run the Person of Interest site on http://127.0.0.1:3000"
+description = "Run the Person of Interest site on http://127.0.0.1:3000, with the files of its games read as they are asked for"
 dir = "poi"
+env = { GAMES_FROM = "assets/games" }
 run = "cargo run"
+
+[tasks."poi:look"]
+description = "Draw one moment of a game, or check that it doesn't flash: mise run poi:look 'http://127.0.0.1:3000/stub?seed=7&at=600' stub.png"
+dir = "poi"
+run = "node checks/look.mjs"
 
 [tasks."poi:check"]
 description = "Check the Person of Interest site: formatting, clippy and tests"

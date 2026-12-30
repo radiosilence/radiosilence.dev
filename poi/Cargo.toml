@@ -19,6 +19,9 @@ tokio = { version = "1.55.0", features = ["macros", "net", "rt-multi-thread", "s
 tower = { version = "0.5.3", features = ["util"] }
 tower-http = { version = "0.7.1", features = ["compression-gzip", "limit"] }
 
+[build-dependencies]
+flate2 = "1.2.0"
+
 [lints.rust]
 unsafe_code = "forbid"
 

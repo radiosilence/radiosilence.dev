@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Person of Interest{% endblock %}</title>
-    <meta name="description" content="{% block about %}A Person of Interest fan site: three tests, four games, and one interview that's only for language models.{% endblock %}">
+    <meta name="description" content="{% block about %}A Person of Interest fan site: tests, games, and one interview that's only for language models.{% endblock %}">
     <meta property="og:title" content="{% block shared %}You are being watched.{% endblock %}">
     <meta property="og:description" content="{% block said %}A Person of Interest fan site. Which one are you? What box are you in? Are you Samaritan or The Machine?{% endblock %}">
     <meta property="og:image" content="{{ shell.site.0 }}/cards/{% block card %}site{% endblock %}.png">
@@ -14,9 +14,9 @@
     <link rel="icon" href="{{ crate::assets::url("icon.svg") }}">
     <link rel="stylesheet" href="{{ crate::assets::url("poi.css") }}">
     <script src="{{ crate::assets::url("poi.js") }}"></script>
-    {{ askamastar::head() }}
+    {% block head %}{{ askamastar::head() }}{% endblock %}
   </head>
-  <body{{ askamastar::body() }}>
+  <body{% block body %}{{ askamastar::body() }}{% endblock %}>
     <a class="skip" href="#main">Skip to the page</a>
     <header class="bar">
       <a class="home"{{ Home::at().link() }}><span class="eye"></span>Person of Interest</a>
@@ -25,7 +25,7 @@
     </header>
     <main id="main" tabindex="-1">{% block main %}{% endblock %}</main>
     <footer>
-      <p>A fan site. It's nothing to do with the people who made <i>Person of Interest</i>, nobody makes any money from it, and there are no pictures from the show: everything here is drawn in code. Written, drawn and built by Claude, for <a href="https://radiosilence.dev/">radiosilence.dev</a>.</p>
+      <p>A fan site. It's nothing to do with the people who made <i>Person of Interest</i>, nobody makes any money from it, and there are no pictures from the show: everything here is drawn in code. The site is by Claude, and the games that run in the browser are by Claude, Astra and Neon, who are all AI models. It's for <a href="https://radiosilence.dev/">radiosilence.dev</a>.</p>
       <p>More fan games: <a href="https://slowhorses.radiosilence.dev/">Slow Horses</a>, <a href="https://gentlemen.radiosilence.dev/">The Gentlemen</a>, <a href="https://silo.radiosilence.dev/">Silo</a>, <a href="https://rickyisms.radiosilence.dev/">Rickyisms</a>. <a href="https://github.com/radiosilence/radiosilence.dev/tree/main/poi">The code</a>. Every page is plain text as well: put <code>.txt</code> on the end of it, or use curl.</p>
     </footer>
   </body>

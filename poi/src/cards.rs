@@ -15,6 +15,7 @@ use resvg::tiny_skia::{Pixmap, Transform};
 use resvg::usvg::fontdb::Database;
 use resvg::usvg::{Error, FontdbResolver, Options, Resolvers, Tree};
 
+use crate::games::GAMES;
 use crate::pages::Which;
 use crate::{art, people};
 
@@ -23,6 +24,8 @@ enum Picture {
     Place(&'static str, u64),
     /// Somebody, and the box they are in.
     Person(&'static str, &'static str),
+    /// What a game has drawn of itself.
+    Game(&'static str),
 }
 
 struct Card {
@@ -47,7 +50,7 @@ static CARDS: LazyLock<BTreeMap<String, Card>> = LazyLock::new(|| {
             "site",
             place(
                 "You are being watched.",
-                "Three tests, four games, and an interview for your chatbot.",
+                "Tests, games, and an interview for your chatbot.",
                 "street",
                 5,
             ),
@@ -108,6 +111,16 @@ static CARDS: LazyLock<BTreeMap<String, Card>> = LazyLock::new(|| {
         ),
     ];
     let mut cards = BTreeMap::from(pages.map(|(name, card)| (name.to_owned(), card)));
+    for game in GAMES {
+        let card = Card {
+            kicker: "",
+            title: game.title,
+            line: game.teaser,
+            picture: Picture::Game(game.picture()),
+            png: OnceLock::new(),
+        };
+        cards.insert(game.slug.to_owned(), card);
+    }
     for which in Which::ALL {
         let intro = place(which.title(), which.teaser(), which.place(), 7);
         cards.insert(which.id().to_owned(), intro);
@@ -197,7 +210,7 @@ impl Card {
             ["#0a0b0c", "#f1f4f3", "#b4bcba", "#eee93c"]
         };
         let (picture, words, corner) = match self.picture {
-            Picture::Place(place, seed) => {
+            Picture::Place(..) | Picture::Game(_) => {
                 let (title, line) = (lines(self.title, 26), lines(self.line, 58));
                 let tall = title.len() as u32 * 100 + line.len() as u32 * 45;
                 let mut words = Words {
@@ -208,8 +221,13 @@ impl Card {
                 words.say(&title, 80, 700, ink);
                 words.y += 8;
                 words.say(&line, 36, 400, ink);
-                let dark = r##"<linearGradient id="dark" x2="0" y2="1"><stop stop-color="#000" stop-opacity="0"/><stop offset=".6" stop-color="#000" stop-opacity=".82"/></linearGradient><path fill="url(#dark)" d="M0 150H1200V630H0z"/>"##;
-                (sized(art::scene(place, seed), 1200) + dark, words, (60, 60))
+                let dark = r##"<linearGradient id="card-shade" x2="0" y2="1"><stop stop-color="#000" stop-opacity="0"/><stop offset=".6" stop-color="#000" stop-opacity=".82"/></linearGradient><path fill="url(#card-shade)" d="M0 150H1200V630H0z"/>"##;
+                let picture = match self.picture {
+                    Picture::Game(picture) => picture.to_owned(),
+                    Picture::Place(place, seed) => art::scene(place, seed),
+                    Picture::Person(..) => unreachable!("a person has a card of another shape"),
+                };
+                (sized(picture, 1200) + dark, words, (60, 60))
             }
             Picture::Person(id, frame) => {
                 let (title, line) = (lines(self.title, 15), lines(self.line, 31));
@@ -296,11 +314,11 @@ mod tests {
         }
         for (name, card) in CARDS.iter() {
             assert!(
-                lines(card.title, 15).len() <= 2 || matches!(card.picture, Picture::Place(..)),
+                lines(card.title, 15).len() <= 2 || !matches!(card.picture, Picture::Person(..)),
                 "{name}"
             );
             assert!(
-                lines(card.line, 31).len() <= 4 || matches!(card.picture, Picture::Place(..)),
+                lines(card.line, 31).len() <= 4 || !matches!(card.picture, Picture::Person(..)),
                 "{name}"
             );
             assert!(read(&card.svg()).is_ok(), "{name}");

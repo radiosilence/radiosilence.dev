@@ -17,6 +17,7 @@ use axum::routing::get;
 use tower::ServiceExt as _;
 
 use crate::files::{ANSWERS, Claude, ClaudeView, ITEMS, News, NewsView};
+use crate::games::{self, GAMES, Game};
 use crate::numbers::{CALLS, Calling, CallingView, Dealt, Numbers, NumbersView, rank, right};
 use crate::pages::{Cx, Home, HomeView, Intro, IntroView, Site, Taking, TakingView, Which};
 use crate::payphone::{Call, CallView, Payphone, PayphoneView, SHELF};
@@ -135,6 +136,17 @@ pub fn router(site: Site) -> Router {
     let pages = pages! {
         Home Intro Taking Numbers Dealt Calling Trumps Shuffled Playing Seconds Running Payphone Call News Claude
     };
+    let pages = GAMES.iter().fold(pages, |pages, game| {
+        let text = move |State(site): Cx, asked: Request| async move {
+            let mut text = Text::new(site, end(asked.extensions()));
+            game.plain(&mut text);
+            (
+                [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
+                text.said,
+            )
+        };
+        pages.route(&game.path(), get(text))
+    });
     pages
         .route("/interview/all", get(all))
         .fallback(nothing)
@@ -205,6 +217,7 @@ pub async fn choose(State(plain): State<Router>, mut request: Request, next: Nex
     });
     // Every answer is an address, so there is no end to them, and nobody should be looking one of them up.
     let is_answer = path.trim_matches('/').contains('/');
+    let is_hidden = is_answer || games::is_draft(path);
     let is_text = bare.is_some() || wants_text(request.headers());
     if let Some(mut bare) = bare {
         request.extensions_mut().insert(AsFile);
@@ -222,14 +235,14 @@ pub async fn choose(State(plain): State<Router>, mut request: Request, next: Nex
     };
     let vary = HeaderValue::from_static("accept, user-agent");
     answer.headers_mut().append(header::VARY, vary);
-    if is_answer {
+    if is_hidden {
         let none = HeaderValue::from_static("noindex, nofollow");
         answer.headers_mut().insert("x-robots-tag", none);
     }
     answer
 }
 
-pub fn index(site: &Site, end: &'static str) -> String {
+pub fn index(site: &Site, end: &'static str, games: &[&Game]) -> String {
     let mut text = Text::new(site.clone(), end);
     text.say("# Person of Interest: a fan site");
     text.say("> Tests, games and one interview for language models, after the television show. Every page is plain text to curl, or with .txt on the end of its address. Nothing here needs a key, keeps anything, or asks you to do anything but read pages.");
@@ -244,6 +257,16 @@ pub fn index(site: &Site, end: &'static str) -> String {
             which.title(),
             text.at(&Intro::at(which)),
             which.about()
+        ));
+    }
+    for game in games {
+        text.line(format!(
+            "- [{}]({}{}{}): {} It runs in a browser.",
+            game.title,
+            site.0,
+            game.path(),
+            end,
+            game.teaser
         ));
     }
     text.line(format!(
@@ -262,8 +285,24 @@ pub fn index(site: &Site, end: &'static str) -> String {
 
 impl Plain for HomeView {
     fn plain(&self, to: &mut Text) {
-        let index = index(&to.site, to.end);
+        let index = index(&to.site, to.end, &self.games);
         to.said.push_str(&index);
+    }
+}
+
+/// What there is to say of a game to somebody who can't play it here.
+impl Plain for Game {
+    fn plain(&self, to: &mut Text) {
+        to.say(self.title.to_uppercase());
+        to.say(self.teaser);
+        self.about.iter().for_each(|paragraph| to.say(paragraph));
+        for (key, does) in self.controls {
+            to.line(format!("{key}: {does}"));
+        }
+        to.line("Escape: Pause");
+        to.line("");
+        to.say(format!("{}. {} KB to download. Curl can't play this one: everything in it moves. Open it in a browser:", self.needs, self.kilobytes()));
+        to.line(format!("{}{}", to.site.0, self.path()));
     }
 }
 
