@@ -10,5 +10,5 @@ control: W and S, or up and down | Put the clip on the upper wire or the lower o
 control: E or Space, while listening | Lift the clip off both wires
 control: R | Ring somebody and let them hear what you hear
 control: Q | Cut them off, or hang up
-calm: The rain stops falling and stays where it is, and the lamps don't waver.
+calm: The rain stays where it is.
 ceiling: 60 KB

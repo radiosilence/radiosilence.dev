@@ -135,3 +135,19 @@ test("each last phone has its own endings, and each of those can be the one", ()
     assert.equal(game.s.lastly, ending, `Box ${last}, ${when}`);
   }
 });
+
+test("the same call to the same person hurts, does nothing or helps, by what she lets them hear", () => {
+  const ends = (ear) => {
+    const game = play({ was: { night: 2, taken: [], flags: ["lockDone"], known: [] } });
+    game.jump.begin("bo2");
+    game.s.wire.ring("spot");
+    for (let step = 0; step < 6000 && game.s.mode === "wire"; step += 1) {
+      const want = ear(game.s.wire);
+      game.step({ pressed: want === undefined || want === game.s.wire.want ? {} : want === null ? { off: true } : { [want === "a" ? "up" : "down"]: true } });
+    }
+    return ["mended", "noBo"].find(game.has);
+  };
+  assert.equal(ends(EARS.ahead()), "noBo");
+  assert.equal(ends(EARS.stay()), undefined);
+  assert.equal(ends(EARS.editor(["warm", "key"], ["harm"])), "mended");
+});

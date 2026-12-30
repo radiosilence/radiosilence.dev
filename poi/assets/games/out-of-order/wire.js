@@ -16,13 +16,13 @@ export const parse = (script, has = () => false) => {
     if (when && (when[0] === "!" ? has(when.slice(1)) : !has(when))) continue;
     const head = text.match(/^(line|a|b|slow)(?: (.*))?$/);
     if (head) { if (head[1] === "slow") slow = true; else call[head[1]] = head[2]; continue; }
-    const [, side, how, rest] = text.match(/^([AB])([:~]) (.*)$/);
+    const [, end, how, rest] = text.match(/^([AB])([:~]) (.*)$/), which = end.toLowerCase();
     const tags = [...rest.matchAll(/ #(\w+)/g)].map((found) => found[1]);
     const said = rest.replace(/ #\w+/g, "").trim();
     const isAside = how === "~", isNoise = said.startsWith("(") && said.endsWith(")");
     // What is said away from the phone runs under the other end's line. After their own, it waits its turn.
-    let from = isAside && last && last.side !== side ? last.from + 22 : free;
-    const line = { side: side.toLowerCase(), said, tags, isAside, isNoise, from, words: [] };
+    let from = isAside && last && last.side !== which ? last.from + 22 : free;
+    const line = { side: which, said, tags, isAside, isNoise, from, words: [] };
     for (const word of isNoise ? [said] : said.split(" ")) {
       const long = isNoise ? 95 : Math.round(spoken(word) * (slow ? 1.25 : 1));
       line.words.push({ word, from, to: from + long });
