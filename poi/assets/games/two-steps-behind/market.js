@@ -68,7 +68,7 @@ export const rooms = [
     name: "Staff entrance", start: point(52, 235), bell: point(265, 109),
     pins: [pin(492, 229, 64, 12)], ...ice(238, 235),
     walls: [box(14, 153, 191, 42), box(322, 163, 100, 145)],
-    route: "R90 S15 R71 U42 R145 D40 S15", quip: "He has a key. It’s in his other apron.",
+    route: "R90 S15 R71 U42 R75 D40 R35 S15", quip: "He has a key. It’s in his other apron.",
   },
   {
     name: "Service bell", start: point(52, 110), bell: point(200, 218),
@@ -81,12 +81,12 @@ export const rooms = [
     name: "Left luggage", start: point(571, 222), tray: tray(410, 222, box(487, 182, 96, 80)),
     pins: [pin(201, 211, 66), pin(201, 118, 65, 8)], linked: true,
     walls: [box(180, 148, 115, 30)],
-    route: "L105 S15 L124 U35 R45 S15", quip: "A suitcase full of eels. Somebody will be back for it.",
+    route: "L105 S15 L120 U35 R32 S15", quip: "A suitcase full of eels. Somebody will be back for it.",
   },
   {
     name: "The long way", start: point(52, 114), ...ice(352, 230),
     pins: [pin(153, 114, 280), pin(527, 114, 285)], walls: [box(262, 52, 45, 134), box(423, 52, 42, 134)],
-    route: "R98 S15 R41 D39 R60 S15 D28 R89 S15 R50 U39 R57 S15", quip: "He insists the cake enjoyed the detour.",
+    route: "R98 S15 R41 D39 R60 S15 D30 R92 S15 R92 U39 R44 S15", quip: "He insists the cake enjoyed the detour.",
   },
   {
     name: "One careful owner", start: point(565, 115), bell: point(409, 220),
@@ -105,32 +105,32 @@ export const rooms = [
     name: "Declarations", start: point(52, 235), ...ice(202, 235),
     tickets: tickets([446, 105], [349, 105]), bell: point(271, 235),
     pins: [pin(559, 240, 64, 15)], walls: [box(330, 163, 137, 145)],
-    route: "R86 S15 R73 U43 R66 S15 R97 S15 R54 D45 S15", quip: "He declares the cake. It has nothing to add.",
+    route: "R86 S15 R73 U43 R66 S15 U24 R95 D45 R33 S15", quip: "He declares the cake. It has nothing to add.",
   },
   {
     name: "Under seal", start: point(571, 228), bell: point(458, 228), linked: true,
     pins: [pin(255, 215, 296), pin(255, 137, 65, 7)], walls: [box(247, 155, 379, 40)],
     tickets: tickets([473, 115], [362, 115]),
-    route: "L120 U30 R29 S15 L95 U36 R113 S15", quip: "Nobody questions the man holding a knife and six paper plates.",
+    route: "L120 U30 R29 S15 L95 U36 R156 S15", quip: "Nobody questions the man holding a knife and six paper plates.",
   },
   {
     name: "Contraband", start: point(55, 103), ...ice(186, 103),
     tickets: tickets([460, 113], [460, 221], [366, 221]), tray: tray(263, 221, box(105, 181, 115, 82)),
     pins: [pin(556, 235, 65, 9)], walls: [box(246, 52, 148, 112)],
-    route: "R70 S15 R33 D39 R82 S15 R89 U36 S15 R95 S15 R75 S15", quip: "The icing contains a file. A very small one.",
+    route: "R70 S15 R33 D39 R82 S15 R102 U30 S15 R92 D16 R43 S15", quip: "The icing contains a file. A very small one.",
   },
   {
     name: "Cold chain", start: point(61, 230), bell: point(169, 116), ...ice(448, 230),
     pins: [pin(272, 116, 287), pin(526, 230, 65, 11)], walls: [box(225, 162, 89, 146)],
     shutter: 318, exit: 120,
-    route: "R36 U38 R79 S15 R11 U24 R101 S15 R72 D38 R71 S15 U36 R205", quip: "The porter ate the evidence. He thought it was marzipan.",
+    route: "R36 U38 R79 S15 U11 R76 D38 R60 S15 U13 R220", quip: "The porter ate the evidence. He thought it was marzipan.",
   },
 
   {
     name: "Party supplies", start: point(569, 105), tray: tray(395, 105, box(466, 65, 120, 80)),
     tickets: tickets([163, 227], [254, 227], [254, 127]), pins: [pin(96, 105, 282)],
     walls: [box(291, 148, 184, 91)],
-    route: "L106 S15 L92 D41 L35 S15 L60 D41 L42 S15 L51 U45 S15", quip: "Three invitations. All addressed to the same man.",
+    route: "L106 S15 L92 D41 L35 S15 L95 S15", quip: "Three invitations. All addressed to the same man.",
   },
   {
     name: "Surprise", start: point(52, 119), ...ice(245, 119), bell: point(210, 241),
