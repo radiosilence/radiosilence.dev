@@ -20,14 +20,15 @@ const number = (name) => Math.max(0, Number.parseInt(asked.get(name), 10) || 0);
 const calmly = matchMedia("(prefers-reduced-motion: reduce)");
 
 const storage = (() => { try { return isStill ? null : localStorage; } catch { return null; } })();
-const chosen = save("poi.games", storage);
+const { locks } = navigator;
+const chosen = save("poi.games", storage, undefined, undefined, locks);
 // Only what somebody has chosen here is kept, so that the system's own setting counts until then.
 const settings = { calm: calmly.matches || asked.has("calm"), half: false, ...chosen.game.read(1) };
 // Another tab may have chosen the other one.
 chosen.game.joins((was, now) => ({ ...was, ...now }));
 const kept = save(`poi.games.${root.dataset.game}`, storage, () => {
   if (!isStill) part("note").textContent = "This browser won't let the page keep anything, so your progress goes when you leave.";
-}, () => setTimeout(heed)); // Later, since the game is in the middle of a step.
+}, () => setTimeout(heed), locks); // Later, since the game is in the middle of a step.
 
 // The stage is behind a shadow root, so that the site's styles stay out of the game and the game's stay in it.
 const shade = host.attachShadow({ mode: "open" });
@@ -213,18 +214,15 @@ const does = {
   calm: () => choose("calm"),
   full: () => (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()),
   // Asks once more, on the button itself, for as long as it takes to read.
-  forget() {
-    const is = button("forget");
-    clearTimeout(sure);
-    const settle = (text) => { is.dataset.sure = ""; is.textContent = text; };
-    if (is.dataset.sure) {
-      kept.forget();
-      settle("Forgotten");
-      if (game || state === "loading") start();
-    } else {
-      is.dataset.sure = "yes";
-      is.textContent = "Forget it all?";
-    }
+  async forget() {
+    const is = button("forget"), isSure = is.dataset.sure;
+    const settle = (text, asks = "") => { clearTimeout(sure); is.dataset.sure = asks; is.textContent = text; };
+    if (isSure) {
+      settle("Forgetting");
+      const isGone = await kept.forget();
+      settle(isGone ? "Forgotten" : "Couldn't forget it");
+      if (isGone && (game || state === "loading")) start();
+    } else settle("Forget it all?", "yes");
     sure = setTimeout(() => settle("Forget my progress"), 4000);
   },
 };
@@ -240,7 +238,7 @@ document.addEventListener("fullscreenchange", () => {
   if (!document.fullscreenElement) pause();
 });
 addEventListener("blur", pause);
-addEventListener("pagehide", pause);
+addEventListener("pagehide", () => { pause(); kept.hurry(); chosen.hurry(); });
 host.addEventListener("focusout", (event) => {
   // The stage gives up the focus by itself when it's made inert.
   if (state !== "playing") return;

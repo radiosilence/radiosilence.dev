@@ -184,8 +184,8 @@ test("a record lasts as long as the page where nothing can be kept, and that's s
 });
 
 /** The same game in so many tabs, each of which has read what there was. */
-const tabs = (kept, many, how) => Array.from({ length: many }, () => {
-  const told = [], tab = save("one", kept, undefined, () => told.push(tab.behind()));
+const tabs = (kept, many, how, locks) => Array.from({ length: many }, () => {
+  const told = [], tab = save("one", kept, undefined, () => told.push(tab.behind()), locks);
   if (how) tab.game.joins(how);
   return { ...tab, told, was: tab.game.read(1), write: (record) => tab.game.write(1, record) };
 });
@@ -250,4 +250,100 @@ test("a record that the storage won't take is still the game's own", () => {
   assert.equal(one.behind(), "");
   one.forget();
   assert.equal(one.exists(), false);
+});
+
+test("a tab with no room for its record still hears that it was forgotten, or overtaken", () => {
+  for (const [how, does, told, left] of [
+    [most, (tab) => tab.forget(), "forgotten", null],
+    [undefined, (tab) => tab.forget(), "forgotten", null],
+    [undefined, (tab) => tab.write({ best: 4 }), "ahead", { best: 4 }],
+    [most, (tab) => tab.write({ best: 4 }), "", { best: 5 }],
+  ]) {
+    const kept = storage(), put = kept.setItem;
+    save("one", kept).game.write(1, { best: 3 });
+    const [one, two] = tabs(kept, 2, how);
+    kept.setItem = () => { throw new Error("full"); };
+    one.write({ best: 5 });
+    assert.equal(one.behind(), "");
+    kept.setItem = put;
+    does(two);
+    assert.equal(one.behind(), told);
+    one.begin();
+    assert.deepEqual(one.game.read(1), left);
+  }
+});
+
+test("a record is forgotten only once it has gone", async () => {
+  const kept = storage(), [one] = tabs(kept, 1), take = kept.removeItem;
+  one.write({ best: 3 });
+  for (const refuses of [() => {}, () => { throw new Error("no"); }]) {
+    kept.removeItem = refuses;
+    assert.equal(await one.forget(), false);
+    assert.deepEqual(one.game.read(1), { best: 3 });
+  }
+  kept.removeItem = take;
+  assert.equal(await one.forget(), true);
+  assert.equal(one.game.read(1), null);
+  assert.equal(await save("one", null).forget(), true, "nothing was ever kept");
+});
+
+/** The browser's locks, but that a turn comes and goes only when `next` is called. */
+const turns = () => {
+  const all = [];
+  return { request: (name, does) => new Promise((done) => all.push(async () => done(await does()))), next: () => all.shift()(), all };
+};
+
+test("what two tabs do at the same time is done in turn, and looked at again", async () => {
+  const kept = storage(), locks = turns();
+  save("one", kept).game.write(1, { best: 3 });
+  const [one, two] = tabs(kept, 2, most, locks);
+  one.write({ best: 18 });
+  two.write({ best: 7 });
+  assert.deepEqual(one.game.read(1), { best: 18 }, "a game has its own at once");
+  await locks.next();
+  await locks.next();
+  assert.deepEqual(save("one", kept).game.read(1), { best: 18 });
+  // Forgotten first, and written to after.
+  const gone = one.forget();
+  assert.deepEqual(two.write({ best: 21 }), { best: 21 });
+  await locks.next();
+  assert.equal(await gone, true);
+  await locks.next();
+  assert.equal(kept.getItem("one"), null);
+  assert.deepEqual(two.told, ["forgotten"]);
+
+  save("one", kept).game.write(1, { night: 1 });
+  const [three, four] = tabs(kept, 2, undefined, locks);
+  three.write({ night: 2 });
+  four.write({ night: 1, taken: 7 });
+  await locks.next();
+  await locks.next();
+  assert.deepEqual([three.told, four.told], [[], ["ahead"]]);
+  assert.deepEqual(save("one", kept).game.read(1), { night: 2 });
+});
+
+test("a page that closes doesn't wait for its turn", async () => {
+  const kept = storage(), locks = turns(), [one, two] = tabs(kept, 2, most, locks);
+  const record = { best: 5 };
+  one.write(record);
+  record.best = 99;
+  // It has its turn, but hasn't looked yet.
+  const turn = locks.next();
+  one.hurry();
+  assert.deepEqual(save("one", kept).game.read(1), { best: 5 }, "as it was when it was written");
+  two.write({ best: 9 });
+  await turn;
+  await locks.next();
+  assert.deepEqual(save("one", kept).game.read(1), { best: 9 });
+  const gone = one.forget();
+  one.hurry();
+  assert.equal(await gone, true);
+  assert.equal(kept.getItem("one"), null);
+});
+
+test("a browser that refuses to lock anything still keeps the record", async () => {
+  const kept = storage(), [one] = tabs(kept, 1, undefined, { request: () => Promise.reject(new Error("no")) });
+  one.write({ best: 3 });
+  await new Promise((done) => setTimeout(done));
+  assert.deepEqual(save("one", kept).game.read(1), { best: 3 });
 });
