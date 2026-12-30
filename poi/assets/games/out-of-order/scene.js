@@ -1,6 +1,6 @@
 // The street as it is this instant: who is standing in it, what the wet makes of it, and the rain.
 
-import { at, cloud, DARKER, dither, EDGE, hash, LEVEL, shade } from "./light.js";
+import { cloud, DARKER, dither, EDGE, hash, LEVEL, shade } from "./light.js";
 import { GROUND, HIGH, KERB, TOP, WIDE } from "./paint.js";
 
 const puddle = new Float32Array(WIDE * HIGH);
@@ -103,4 +103,3 @@ export const scene = () => {
     },
   };
 };
-export { at };

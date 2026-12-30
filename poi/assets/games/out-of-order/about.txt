@@ -11,4 +11,4 @@ control: E or Space, while listening | Lift the clip off both wires
 control: R | Ring somebody and let them hear what you hear
 control: Q | Cut them off, or hang up
 calm: The rain stays where it is.
-ceiling: 60 KB
+ceiling: 110 KB

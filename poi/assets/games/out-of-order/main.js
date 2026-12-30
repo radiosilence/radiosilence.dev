@@ -1,62 +1,61 @@
-// The rough version: grey boxes and words. The rules are in play.js, the wires in wire.js and every word in script.js.
+// The page: which picture is up, the words under it or in it, and what the keys, the mouse and a finger do.
+// The rules are in play.js, the wires in wire.js and every word in script.js.
 
-import { BOLT, CUT, FIGHT, VAN, WIDE, play } from "./play.js";
+import * as cabinet from "./cabinet.js";
+import { arcs, behind, bolts, crowd, her } from "./crowd.js";
+import { at, INK } from "./light.js";
+import { noises } from "./noises.js";
+import { TOP, WIDE } from "./paint.js";
+import { BOLT, CUT, VAN, play } from "./play.js";
 import { EARS, wanderer } from "./robot.js";
-import { PEOPLE, STREETS } from "./script.js";
+import { scene } from "./scene.js";
+import { PEOPLE, PHONES, STREETS } from "./script.js";
+import { street } from "./streets.js";
+import { APART, drive, row } from "./van.js";
 import { written } from "./wire.js";
 
-const SCENE = [320, 180], AHEAD = 190, HEAD = 0.26;
+const FEET = 137, LOCK = 340;
+const isTouch = matchMedia("(pointer: coarse)").matches;
+/** What is written by each socket. */
+const CARDS = { 1: "Bright Spot", 2: "Cab rank", 3: "Barge Lock", 4: "Buses", 5: "Casualty", 6: "Marlow Ct", 7: "Lay-by", spot: "Washing", apex: "Cabs", vera: "Flat 5B", x: "" };
+const KEYS = { spot: "8", apex: "9", vera: "0", x: "X" };
+const keyOf = (id) => KEYS[id] ?? id;
 
 const make = (tag, props = {}, ...inside) => {
   const element = Object.assign(document.createElement(tag), props);
   element.append(...inside);
   return element;
 };
+const write = (element, text) => { if (element.textContent !== text) element.textContent = text; };
 
 export const mount = ({ stage, dice, input, sound, save, settings, asked, say }) => {
-  if (asked.has("frame")) return import("./frame.js").then(({ frame }) => frame({ stage, settings, say }));
-
-  const root = make("div", { className: "ooo" });
-  const street = make("canvas", { className: "street" });
-  root.append(street);
-  stage.append(root);
-  const on = street.getContext("2d");
-
   /* Starting somewhere else: ?night=2&taken=1,7&flags=robbed&open=call:bo2 */
   const list = (name) => (asked.get(name) ?? "").split(",").filter(Boolean);
   const isPlaced = ["night", "taken", "flags", "open"].some((name) => asked.has(name));
   const was = isPlaced
-    ? { night: Number(asked.get("night") ?? 1), taken: list("taken").map(Number), flags: list("flags"), known: [] }
+    ? { night: Number(asked.get("night") ?? 1), taken: list("taken").map(Number), flags: list("flags"), known: list("known") }
     : save.read(1);
-  const ring = () => [0, 0.5, 2, 2.5].forEach((at) => sound.tone({ from: 440, to: 442, shape: "square", length: 0.38, loud: 0.05, at }));
-  const game = play({
-    was,
-    keep: (record) => { if (!isPlaced) save.write(1, record); },
-    hear: (line) => {
-      const { who, text, kind } = line;
-      if (kind === "asker" && text.startsWith("Thank you")) ring();
-      say(who ? `${who}: ${text}` : text);
-    },
-  });
+  const game = play({ was, keep: (record) => { if (!isPlaced) save.write(1, record); }, hear: ({ who, text }) => say(who ? `${who}: ${text}` : text) });
   const { s } = game;
   const [where, which] = (asked.get("open") ?? "").split(":");
   if (where === "street") game.jump.arrive(which);
   if (["cabinet", "ring"].includes(where)) { s.street = which ?? "cutler"; game.jump.open(where); }
-  if (where === "call") { s.street = which.startsWith("bo") || which.startsWith("ward") ? "basin" : /^(len|sunny|asha|book)/.test(which) ? "cutler" : "approach"; game.jump.begin(which); }
+  if (where === "call") { s.street = /^(bo|ward)/.test(which) ? "basin" : /^(len|sunny|asha|book)/.test(which) ? "cutler" : "approach"; game.jump.begin(which); }
   if (where === "last") game.jump.home();
   if (asked.has("x")) s.x = Number(asked.get("x"));
 
-  const robot = asked.get("robot");
-  const ear = EARS[robot]?.();
-  const wander = robot === "wander" ? wanderer({ dice }) : null;
+  const robot = asked.get("robot"), ear = EARS[robot]?.(), wander = robot === "wander" ? wanderer({ dice }) : null;
   const guest = asked.get("guest"), guestAt = Number(asked.get("guestat") ?? 60);
 
-  const digits = Array.from({ length: 10 }, (_, digit) => [`d${digit}`, [`Digit${digit}`]]);
+  const digits = Object.fromEntries(Array.from({ length: 10 }, (_, digit) => [`d${digit}`, [`Digit${digit}`, `Numpad${digit}`]]));
   input.bind({
     left: ["KeyA", "ArrowLeft"], right: ["KeyD", "ArrowRight"], up: ["KeyW", "ArrowUp"], down: ["KeyS", "ArrowDown"],
-    use: ["KeyE", "Space", "Enter"], ring: ["KeyR"], cut: ["KeyQ"], point: ["Pointer"], ...Object.fromEntries(digits),
+    use: ["KeyE", "Space", "Enter"], ring: ["KeyR"], cut: ["KeyQ"], x: ["KeyX"], point: ["Pointer"], ...digits,
   });
-  let queued = {}, chosen = 0, steps = 0;
+
+  let steps = 0, queued = {}, chosen = 0, socket = "1";
+  let walked = 0, shownX = s.x, camera = null, isOnPhone = false, ringing = 0, onStreet = s.street, isInside = false, aim = null, spoken = 0, clipAt = null, drove = 0;
+  const heard = noises(sound), pictures = scene(), dusk = new Uint8Array(pictures.now.length);
   const press = (name) => { queued[name] = true; };
   const button = (label, does, props = {}) => {
     const made = make("button", { type: "button", ...props });
@@ -65,272 +64,310 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     return made;
   };
 
-  /* What is under the street, or over it. It's made again when the mode changes and touched up as it goes. */
-  let shown = "", update = () => {}, layer = null, size = [640, 360, 1];
-  const put = (element, touch = () => {}) => { layer?.remove(); layer = element; root.append(element); update = touch; };
+  /* What the page is made of: one canvas, and the words over it. */
+  const canvas = make("canvas"), on = canvas.getContext("2d");
+  const plate = make("div", { className: "plate" }), card = make("div", { className: "card" });
+  const top = make("div", { className: "top" }), hint = make("p", { className: "hint" }), keys = make("div", { className: "keys" });
+  const pairs = Object.fromEntries(["a", "b", "c"].map((side) => [side, button("", () => { queued.wire = side; }, { className: `pair ${side}` })]));
+  const plugs = Object.fromEntries(cabinet.SOCKETS.map((id) => [id, button("", () => { queued.plug = id; }, { className: "socket" })]));
+  const inside = make("div", { className: "inside" }, top, hint, ...Object.values(pairs), ...Object.values(plugs), keys);
+  stage.append(make("div", { className: "ooo" }, canvas, plate, inside, card));
 
-  const drawFoot = () => {
-    const text = make("p"), hint = make("p", { className: "hint" });
-    const act = make("button", { type: "button" });
-    input.button(act, "use");
-    const foot = make("div", { className: "foot" }, text, act, hint);
-    let before = null;
-    put(foot, () => {
-      const spot = game.near(), { bolts, note } = s;
-      const looks = note ? note.text : game.looks(spot);
-      if (looks !== before) { before = looks; text.textContent = looks; if (looks) say(looks); }
-      const isPhone = spot?.kind === "phone";
-      act.hidden = !spot || ["bolts", "thing"].includes(spot.kind);
-      const label = isPhone ? (bolts === 4 ? "Hold to cut the cable" : bolts ? `Hold to unscrew. ${bolts} of 4` : "Hold to unscrew") : spot?.kind === "van" ? (s.isLast ? "Drive home" : "Get in") : "Open";
-      if (act.textContent !== label) act.textContent = label;
-      hint.textContent = spot ? "" : s.isLast ? "" : `${STREETS[s.street].name}. ${matchMedia("(pointer: coarse)").matches ? "Tap where to go." : "A and D to walk, E to do things."}`;
-    });
-  };
-  const drawSay = () => {
-    const [line] = s.say;
-    const words = make("p", { className: line.kind });
-    const spans = [];
-    if (line.pieces) line.pieces.forEach(({ text, voice, isLost }) => { spans.push(make("span", { className: `f${voice}${isLost ? " lost" : ""}` }, text)); words.append(spans.at(-1)); });
+  let image = null, ink = null, size = { wide: 300, high: 169, up: 26, one: 3.5 }, plan = cabinet.layout(300, 169);
+  let painted = "", board = null, boardFor = "";
+
+  /* Words. */
+
+  /** One line that somebody says. The caller's comes a piece at a time. */
+  const speech = () => {
+    const [line] = s.say, words = make("p", { className: line.kind }), spans = [], born = steps;
+    if (line.pieces) line.pieces.forEach(({ text, voice, isLost }) => { spans.push(make("span", { className: `f${voice}${isLost ? " lost" : ""}` }, text)); words.append(spans.at(-1), " "); });
     else words.textContent = line.text;
-    const born = steps;
-    const foot = make("div", { className: "foot" }, ...(line.who ? [make("p", { className: "who" }, line.who)] : []), words, button("Go on", () => press("use")));
-    put(foot, () => spans.forEach((span, index) => { span.style.visibility = steps - born >= index * 16 ? "visible" : "hidden"; }));
+    return { nodes: [...(line.who ? [make("p", { className: "who" }, line.who)] : []), words], touch: () => spans.forEach((span, index) => { span.style.visibility = steps - born >= index * 16 ? "visible" : "hidden"; }) };
   };
-  const drawCard = () => {
-    const { title, text, button: label } = s.card;
-    say(`${title} ${text}`);
-    put(make("div", { className: `panel card${s.card.isList ? " list" : ""}` }, ...(title ? [make("h2", {}, title)] : []), ...(text ? [make("p", {}, text)] : []), button(label, () => press("use"))));
+  const fill = (element, ...nodes) => element.replaceChildren(...nodes);
+
+  const drawStreetWords = () => {
+    const text = make("p"), small = make("p", { className: "hint" }), act = make("button", { type: "button" });
+    input.button(act, "use");
+    fill(plate, text, act, small);
+    let before = null;
+    return () => {
+      const spot = game.near(), { bolts: out, note } = s, looks = s.ringing ? "It's ringing." : note ? note.text : game.looks(spot);
+      if (looks !== before) { before = looks; text.textContent = looks; if (looks) say(looks); }
+      plate.classList.toggle("bare", !looks);
+      act.hidden = !spot || ["bolts", "thing"].includes(spot.kind) || Boolean(s.isLast && s.lastDone && s.lastly.queue);
+      write(act, spot?.kind === "phone" ? (s.ringing ? "Answer it" : out === 4 ? "Hold to cut the cable" : out ? `Hold to unscrew. ${out} of 4` : "Hold to unscrew") : spot?.kind === "van" ? (s.isLast ? "Drive home" : "Get in") : "Open");
+      write(small, spot ? "" : s.isLast ? STREETS[s.street].name : `${STREETS[s.street].name}. ${isTouch ? "Tap where to go." : "A and D to walk, E to do things, or click."}`);
+    };
+  };
+  const drawSaid = (to) => {
+    const { nodes, touch } = speech();
+    fill(to, make("div", { className: "speech" }, ...nodes), ...(to === plate ? [button("Go on", () => press("use"))] : []));
+    return touch;
   };
   const drawMenu = () => {
-    const title = { cabinet: "The street cabinet", ring: "Ring who?", van: "Where to?" }[s.mode];
-    const all = s.menu.map(({ id, key, label, note, isLive, isOff }, index) => {
-      const made = button(`${key ?? index + 1}. ${label}`, () => { queued.pick = id; }, { className: isLive ? "live" : "", disabled: Boolean(isOff) });
-      if (note) made.append(make("small", {}, note));
-      return made;
-    });
-    chosen = s.menu.findIndex(({ isOff }) => !isOff);
-    say(title);
-    put(make("div", { className: "panel menu" }, make("p", { className: "who" }, title), make("div", { className: all.length > 6 ? "" : "one" }, ...all)),
-      () => all.forEach((made, index) => made.classList.toggle("on", index === chosen)));
+    const all = s.menu.map(({ id, label }, index) => button(`${index + 1}. ${label}`, () => { queued.pick = id; }));
+    chosen = 0;
+    say("Where to?");
+    fill(plate, make("p", { className: "who" }, "Where to?"), make("div", { className: "menu" }, ...all));
+    return () => all.forEach((made, index) => made.classList.toggle("on", index === chosen));
   };
-
-  const drawWire = () => {
-    const { wire } = s, { call } = wire;
-    const paper = make("div", { className: "paper" }), lanes = make("canvas", { className: "lanes" });
-    const offer = button("", () => press("ring")), cut = button("", () => press("cut"));
-    const keys = {
-      a: button(`▲ ${call.a}`, () => press("up")), b: button(`▼ ${call.b}`, () => press("down")), off: button("Off both", () => press("use")),
+  const drawCard = () => {
+    const { title, text, button: label, isList } = s.card;
+    say(`${title} ${text}`);
+    card.className = `card ${title ? "count" : isList ? "sheet list" : "sheet"}`;
+    fill(card, make("div", {}, ...(title ? [make("h2", {}, title)] : []), ...(isList ? text.split("\n\n") : [text]).filter(Boolean).map((part) => make("p", {}, part)), button(label, () => press("use"))));
+    return () => {};
+  };
+  const drawCalls = () => {
+    const live = s.menu.filter(({ isLive }) => isLive), all = live;
+    chosen = 0;
+    say("The street cabinet");
+    const made = all.map(({ id, label, isLive }) => button(label, () => { queued.pick = id; }, { className: isLive ? "live" : "" }));
+    fill(top, make("p", { className: "who" }, live.length ? "Somebody's on the line" : "Nothing on the wires"), make("div", { className: "calls" }, ...made));
+    return () => { made.forEach((one, index) => one.classList.toggle("on", index === chosen)); write(hint, s.note?.text ?? "Listen in, or plug in below to ring somebody."); };
+  };
+  const drawPlug = () => {
+    socket = s.menu.find(({ id, isOff }) => id === socket && !isOff)?.id ?? s.menu.find(({ isOff }) => !isOff).id;
+    fill(top, make("div", { className: "speech" }, make("p", { className: "who" }, "Ring who?"), make("p")));
+    say("Ring who?");
+    let before = "";
+    return () => {
+      const one = s.menu.find(({ id }) => id === socket), text = `${one.label}${one.note && one.note !== "dead" ? `, ${one.note}` : ""}`;
+      if (text !== before) { before = text; top.lastChild.lastChild.textContent = text; say(text); }
+      write(hint, s.wire ? "They'll hear whatever you hear, from when they pick up. The call's holding while you choose." : isTouch ? "Tap a socket to plug in." : "Left and right, then E. Or press its number, or click it.");
     };
-    const done = button("They have gone. Go on", () => press("use"));
-    const hint = make("p", { className: "hint" });
-    const rows = new Map();
-    put(make("div", { className: "panel" }, make("p", { className: "who" }, call.line), paper, hint, lanes, make("div", { className: "keys" }, keys.a, keys.off, keys.b, offer, cut, done)), () => {
+  };
+  const drawPaper = () => {
+    const { wire } = s, { call } = wire, paper = make("div", { className: "paper" }), rows = new Map();
+    fill(top, make("p", { className: "who" }, call.line), paper);
+    return () => {
       call.lines.forEach((line, index) => {
         if (wire.now < line.from) return;
-        const text = written(line, line.words.map((word, at) => wire.heard[index][at] || wire.now < word.to && !wire.heard[index][at] && "wait")
-          .map((one) => one === true));
-        const isLost = !text && wire.now > line.to;
+        const text = written(line, wire.heard[index]), isPast = wire.now > line.to, isLost = !text && isPast;
         if (!text && !isLost) return;
-        let row = rows.get(index);
-        if (!row) {
-          row = make("div", { className: `${line.side}${line.isAside ? " aside" : ""}` }, make("b", {}, call[line.side]), make("span"));
-          rows.set(index, row);
+        let one = rows.get(index);
+        if (!one) {
+          one = make("div", { className: `${line.side}${line.isAside ? " aside" : ""}` }, make("b", {}, line.side === "c" ? "No label" : call[line.side]), make("span"));
+          rows.set(index, one);
           const next = [...rows.keys()].filter((key) => key > index).sort((x, y) => x - y)[0];
-          paper.insertBefore(row, next === undefined ? null : rows.get(next));
+          paper.insertBefore(one, next === undefined ? null : rows.get(next));
         }
-        const wanted = isLost ? "· · ·" : wire.now <= line.to ? text.replace(/ —$/, "") : text;
-        if (row.lastChild.textContent !== wanted) row.lastChild.textContent = wanted;
-        row.classList.toggle("lost", isLost);
+        const wanted = isLost ? "· · ·" : isPast ? text : text.replace(/ —$/, "");
+        if (one.dataset.text === wanted) return;
+        one.dataset.text = wanted;
+        one.classList.toggle("lost", isLost);
+        if (line.side !== "c" || isLost) { one.lastChild.textContent = wanted; return; }
+        // The third pair's words keep the lettering of whichever phone each came off.
+        fill(one.lastChild, ...line.words.flatMap(({ word, voice, isLost: isOut }, at2) => [make("span", { className: `f${voice}${isOut ? " lost" : ""}` }, isOut ? word : wire.heard[index][at2] ? word : "—"), " "]));
       });
-      const teach = wire.isOver ? "" : wire.guest?.isOn && s.known.length < 5 ? "They hear what you hear, from here on. Take the clip off and neither of you hears a thing." : s.known.length > 1 ? "" : !wire.want ? "Two wires, one clip, one good ear. W for the top one, S for the bottom." : wire.turns < 3 ? "You only get the end you're clipped to. It takes a moment to swap, so look along the wire." : "";
-      if (hint.textContent !== teach) hint.textContent = teach;
-      for (const [name, key] of Object.entries(keys)) key.classList.toggle("on", (wire.want ?? "off") === name);
-      for (const key of [keys.a, keys.b, keys.off, offer, cut]) key.hidden = wire.isOver;
-      done.hidden = !wire.isOver;
-      const { guest: them } = wire;
-      const name = them && (PEOPLE[them.who].who === "Nobody" ? "" : PEOPLE[them.who].who);
-      offer.textContent = them ? (them.isOn ? `${name} hears what you hear` : "Ringing") : "R. Let somebody hear this";
-      offer.disabled = Boolean(them);
-      cut.textContent = them ? "Q. Cut them off" : "Q. Hang up";
-      paintLanes(lanes, wire);
+      const { guest: them } = wire, name = them && PEOPLE[them.who].who, isNew = s.known.length < 5;
+      write(hint, s.note ? s.note.text : wire.isOver ? "They've gone." : them && !them.isOn ? "Ringing." : them ? (isNew ? `${name || "Whoever it is"} hears what you hear, from here on. Take the clip off and neither of you hears a thing.` : `${name || "Whoever it is"} hears what you hear.`)
+        : !wire.want ? (call.hasThird ? "Three wires now, and still one good ear." : `Two wires, one clip, one good ear. ${isTouch ? "Tap a wire to clip on to it." : "W for the top one, S for the bottom, or click a wire."}`) : wire.turns < 3 && s.known.length < 3 ? "You only get the end you're clipped to. It takes a moment to swap, so look along the wire." : "");
+    };
+  };
+
+  /** The names by the sockets and on the wires, and the buttons along the foot of the cabinet. */
+  let keysFor = "";
+  const touchInside = () => {
+    const { wire, mode } = s, isTalk = mode === "say", all = game.numbers(wire ? game.boxOf(wire.id) : null);
+    for (const [id, one] of Object.entries(plugs)) {
+      const entry = all.find((each) => each.id === id), isCut = s.taken.includes(Number(id)), isKnown = s.known.includes(id) && !isCut, name = isKnown ? PEOPLE[id].who.replace(/,.*/, "") : "";
+      const text = [keyOf(id), isCut ? "" : CARDS[id], name].join("|");
+      if (one.dataset.text !== text) { one.dataset.text = text; fill(one, make("b", {}, keyOf(id)), make("span", {}, isCut ? "" : CARDS[id]), make("i", {}, name)); one.setAttribute("aria-label", isCut ? `${PHONES[id].name}, gone` : `Ring ${entry.label}${PHONES[id] ? `, ${PHONES[id].place}` : ""}${name ? `, ${name}` : ""}`); }
+      one.disabled = Boolean(entry.isOff) || isTalk || Boolean(wire?.guest) || Boolean(wire?.isOver);
+    }
+    for (const [side, one] of Object.entries(pairs)) {
+      const name = !wire || (side === "c" && !wire.call.hasThird) ? "" : side === "c" ? "No label" : wire.call[side];
+      write(one, name); one.hidden = !name || mode !== "wire" || wire.isOver; one.classList.toggle("on", wire?.want === side); one.setAttribute("aria-pressed", String(wire?.want === side));
+    }
+    const wants = isTalk ? "say" : mode === "wire" ? (wire.isOver ? "over" : wire.guest ? "guest" : "wire") : mode;
+    if (keysFor === wants) return;
+    keysFor = wants;
+    const named = (key, label) => (isTouch ? label : `${key}. ${label}`);
+    fill(keys, ...{
+      say: () => [button("Go on", () => press("use"))],
+      over: () => [button("Go on", () => press("use"))],
+      wire: () => [button(named("E", "Clip off"), () => press("use")), button(named("R", "Ring somebody in"), () => press("ring")), button(named("Q", "Hang up"), () => press("cut"))],
+      guest: () => [button(named("E", "Clip off"), () => press("use")), button(named("Q", "Cut them off"), () => press("cut"))],
+      ring: () => [button(named("E", "Plug in"), () => press("use")), button(named("Q", "Put it back"), () => press("cut"))],
+      cabinet: () => [button(named("Q", "Close it up"), () => press("cut"))],
+    }[wants]());
+  };
+
+  /* Pictures. */
+
+  const show = (from, left, above) => {
+    for (let y = 0; y < size.high; y += 1) { const start = (y + above) * WIDE + left; for (let x = 0; x < size.wide; x += 1) ink[y * size.wide + x] = INK[from[start + x]]; }
+    on.putImageData(image, 0, 0);
+  };
+  const paint = (name, does) => { if (painted === name) return; painted = name; pictures.set(does()); };
+  const drawStreet = () => {
+    const calls = game.calls().length;
+    const stowed = s.tonight.length - (s.carries ? 1 : 0);
+    paint([s.street, s.night, s.taken, [...game.jump.flags], calls, stowed, s.isLast].join("|"), () => street(s.street, { has: game.has, calls: s.isLast ? 0 : calls, tonight: stowed }));
+    const { drop } = pictures, left = Math.round(camera), all = crowd(game, steps), box = PHONES[s.at];
+    all.push(her(game, { time: steps, walked, x: shownX, isOnPhone, isWalking: s.isWalking && s.mode === "street" }));
+    pictures.draw({
+      time: settings.calm ? 0 : steps, window: [left, size.up, size.wide, size.high], all,
+      behind: () => behind(game, { time: settings.calm ? 0 : steps, drop }),
+      over: () => {
+        if (s.ringing && box) arcs({ x: box.x, since: steps - ringing, drop });
+        if (box && !s.ringing && !isOnPhone && s.mode === "street" && (s.bolts || s.turning)) bolts({ x: box.x, y: 52, s, long: s.bolts === 4 ? CUT : BOLT, drop });
+        const spot = s.mode === "street" && game.near();
+        if (spot && !s.bolts && !s.turning) for (let one = 0; one < 7; one += 1) for (let x = -3 + Math.ceil(one / 2); x <= 3 - Math.ceil(one / 2); x += 1) if (one < 4) drop(spot.x + x, (spot.kind === "phone" ? 54 : spot.kind === "van" ? 80 : spot.kind === "cabinet" ? 92 : 82) + one, at.ffd98a);
+      },
     });
+    show(pictures.now, left, size.up + TOP);
+  };
+  const drawRow = () => {
+    paint(`row ${s.taken}`, () => row(s.taken));
+    const spare = Math.max(0, APART * 7 - size.wide) / 2, left = Math.round(240 - size.wide / 2 + (settings.calm ? 0 : Math.sin(steps / 240) * spare));
+    pictures.draw({ time: settings.calm ? 0 : steps, window: [left, size.up, size.wide, size.high] });
+    show(pictures.now, left, size.up + TOP);
+  };
+  const drawCabinet = () => {
+    const is = [size.wide, size.high, s.taken, s.known, game.has("again")].join("|"), { wire } = s;
+    if (boardFor !== is) { boardFor = is; board = cabinet.paint(plan, { taken: s.taken, isLive: game.has("again"), known: s.known }); }
+    const isShown = s.mode === "wire" || s.mode === "say" || s.mode === "ring";
+    cabinet.wires({ now: dusk, plan, still: board, wire: isShown ? wire : null, clip: clipAt, plug: wire?.guest?.who, isRinging: Boolean(wire?.guest) && !wire.guest.isOn, time: steps, chosen: s.mode === "ring" && plugs[socket] ? socket : null });
+    show(dusk, 0, 0);
   };
 
-  const paintLanes = (canvas, wire) => {
-    const [wide, high] = [canvas.clientWidth, canvas.clientHeight], ratio = size[2];
-    if (canvas.width !== Math.round(wide * ratio)) { canvas.width = Math.round(wide * ratio); canvas.height = Math.round(high * ratio); }
-    const to = canvas.getContext("2d");
-    to.setTransform(ratio, 0, 0, ratio, 0, 0);
-    to.clearRect(0, 0, wide, high);
-    const head = wide * HEAD, scale = (wide - head) / AHEAD, middle = { a: high * 0.3, b: high * 0.72 }, tall = high * 0.19;
-    const tint = { a: ["#2f8f8a", "#8fd3cf"], b: ["#9c5426", "#f2b26a"] };
-    for (const side of ["a", "b"]) {
-      to.fillStyle = "#3a4560";
-      to.fillRect(0, middle[side] - 1, wide, 2);
-    }
-    wire.call.lines.forEach((line, index) => line.words.forEach((word, which) => {
-      const left = head + (word.from - wire.now) * scale, width = (word.to - word.from) * scale;
-      if (left > wide || left + width < 0) return;
-      const isPast = word.from <= wire.now, isHeard = wire.heard[index][which];
-      const loud = line.tags.includes("loud") ? 1.35 : line.isAside ? 0.38 : line.isNoise ? 0.6 : 0.85;
-      to.fillStyle = tint[line.side][isHeard ? 1 : 0];
-      to.globalAlpha = isPast && !isHeard ? 0.35 : 1;
-      const y = middle[line.side];
-      if (line.isNoise || line.tags.includes("loud")) {
-        const teeth = Math.max(3, Math.round(width / 7));
-        to.beginPath();
-        to.moveTo(left, y);
-        for (let tooth = 0; tooth < teeth; tooth += 1) {
-          to.lineTo(left + ((tooth + 0.5) / teeth) * width, y - tall * loud);
-          to.lineTo(left + ((tooth + 1) / teeth) * width, y);
-        }
-        for (let tooth = teeth; tooth > 0; tooth -= 1) {
-          to.lineTo(left + ((tooth - 0.5) / teeth) * width, y + tall * loud);
-          to.lineTo(left + ((tooth - 1) / teeth) * width, y);
-        }
-        to.fill();
-      } else to.fillRect(left + 1, y - tall * loud, Math.max(2, width - 3), tall * loud * 2);
-      to.globalAlpha = 1;
-    }));
-    to.fillStyle = "#dfe3ee55";
-    to.fillRect(head - 1, 0, 2, high);
-    const place = { a: middle.a, b: middle.b, null: high * 0.51 };
-    const target = place[wire.want] ?? place.null;
-    clipAt = clipAt === null ? target : clipAt + (target - clipAt) * 0.22;
-    to.fillStyle = wire.at ? "#d8f23a" : "#7c8a3a";
-    to.fillRect(head - 7, clipAt - tall - 4, 14, 5);
-    to.fillRect(head - 7, clipAt + tall - 1, 14, 5);
-    to.fillRect(head - 9, clipAt - tall - 4, 4, tall * 2 + 8);
-    if (wire.guest) {
-      to.strokeStyle = wire.guest.isOn && wire.at ? "#ffd98a" : "#4b577a";
-      to.lineWidth = 2;
-      to.setLineDash(wire.guest.isOn ? [] : [4, 6]);
-      to.beginPath();
-      to.moveTo(head - 9, clipAt);
-      to.lineTo(18, clipAt);
-      to.lineTo(18, high);
-      to.stroke();
-      to.setLineDash([]);
-    }
-  };
-  let clipAt = null;
+  /** Which of the pictures this is. */
+  const place = () => (s.mode === "card" ? (s.card.title || s.card.isList ? "row" : "parked") : isInside ? "cabinet" : s.show === "drive" ? "drive" : "street");
+  let shown = "", touch = () => {};
 
-  /* The street. */
-  const box = (tint, x, y, wide, high) => { on.fillStyle = tint; on.fillRect(x, y, wide, high); };
-  const word = (text, x, y, tint = "#8b95b0", tall = 6) => { on.fillStyle = tint; on.font = `${tall}px ui-monospace, monospace`; on.textAlign = "center"; on.fillText(text, x, y); };
-  const person = (x, tint, high = 34) => { box(tint, x - 5, 130 - high + 8, 10, high - 8); box("#9aa3b8", x - 3, 130 - high, 6, 7); };
-  const GREY = ["#1a2034", "#20273d", "#181d2f", "#252d46"];
-  const HOUSES = {
-    cutler: [[80, 74, "APEX CARS"], [164, 40, ""], [206, 60, ""], [268, 110, "BRIGHT SPOT"], [382, 98, ""]],
-    basin: [[66, 90, "NIGHT BUSES"], [270, 60, "BRIDGE"]],
-    approach: [[146, 30, ""], [240, 112, "CASUALTY"], [436, 60, "MARLOW CT"]],
-  };
-  const drawStreet = (between) => {
-    const scale = street.width / SCENE[0];
-    on.setTransform(scale, 0, 0, scale, 0, 0);
-    box("#0d0f1a", 0, 0, 320, 180);
-    const seen = Math.round((s.x - 160) * 4) / 4, camera = Math.max(0, Math.min(WIDE - 320, seen));
-    on.save();
-    on.translate(-camera, -14);
-    HOUSES[s.street].forEach(([x, wide, name], index) => {
-      const top = 40 + ((index * 37) % 23);
-      box(GREY[index % 4], x, top, wide, 130 - top);
-      for (let at = x + 8; at < x + wide - 10; at += 16) box((at * 7 + index) % 5 === 0 ? "#6d6247" : "#0f1322", at, top + 10, 8, 10);
-      word(name, x + wide / 2, 78, "#a9b2ca");
-    });
-    box("#2b3350", 0, 130, WIDE, 50);
-    box("#3a4560", 0, 130, WIDE, 2);
-    if (s.street === "basin") { box("#101a2b", 330, 134, 150, 46); box("#39435e", 420, 122, 54, 16); word("SECOND THOUGHTS", 447, 131, "#8b95b0", 4); }
-    for (const spot of game.spots()) {
-      const isNear = game.near()?.x === spot.x;
-      const { x } = spot;
-      if (spot.kind === "van") { box("#465173", x - 26, 100, 48, 26); box("#1a2034", x + 10, 104, 9, 9); box("#0b0d15", x - 18, 124, 8, 7); box("#0b0d15", x + 8, 124, 8, 7); s.tonight.forEach((_, at) => box("#2f8f8a", x - 22 + at * 9, 106, 7, 14)); }
-      if (spot.kind === "cabinet") { box("#56607c", x - 9, 104, 18, 26); if (game.calls().length) box("#ffd98a", x - 2, 108, 4, 4); }
-      if (spot.kind === "phone") { box("#2f8f8a", x - 10, 84, 20, 46); box("#0f1322", x - 7, 88, 14, 26); box("#8fd3cf", x - 2, 94, 4, 9); }
-      if (spot.kind === "bolts") for (const at of [-8, -4, 4, 8]) box("#a9b2ca", x + at - 1, 129, 2, 2);
-      if (spot.kind === "thing" && spot.id === "coat") { box("#6d6247", x - 10, 100, 20, 24); if (!game.has("mended")) box("#a9b2ca", x - 4, 104, 8, 14); }
-      if (isNear) box("#ffd98a", x - 6, 134, 12, 1);
+  const nearness = (x, reach) => Math.max(0, 1 - Math.abs(s.x - x) / reach);
+  const listen = (before) => {
+    const now = place(), { wire } = s, boxes = Object.entries(PHONES).filter(([id, phone]) => phone.street === s.street && !s.taken.includes(Number(id)));
+    heard.rain(steps, now === "drive" || now === "parked" ? "van" : now === "cabinet" ? "cabinet" : "street", { box: Math.max(0, ...boxes.map(([, { x }]) => nearness(x, 45))), van: nearness(VAN, 70), water: s.street === "basin" ? nearness(420, 130) : 0, bridge: s.street === "basin" ? nearness(286, 60) : 0 });
+    heard.line(Boolean(isInside && wire?.at));
+    if (now === "drive") heard.van(drove);
+    if (s.street === "basin" && now === "street" && (steps + 900) % 2600 === 0) heard.train();
+    if (s.ringing) heard.ring(steps - ringing, 0.09);
+    if (wire?.guest && !wire.guest.isOn && s.mode === "wire") heard.ring(wire.now - wire.guest.from + 100, 0.022, 0.4);
+    if (s.mode === "wire" && wire) {
+      wire.call.lines.forEach((line, index) => line.words.forEach((word, at2) => {
+        if (wire.now !== Math.round((word.from * 2 + word.to) / 3) || !wire.heard[index][at2]) return;
+        if (word.voice) heard.piece(word.voice); else heard.word(word.word, wire.call[line.side], line.tags.includes("loud"));
+      }));
     }
-    // Whoever is waiting where a phone is, or was.
-    const waits = { cutler: [[1, 372, "n1"], [1, 372, "!n1 !lenVera"]], basin: [[4, 96, "!mended"], [3, 408, "!n1 !nellTold"]], approach: [[5, 304, ""], [5, 316, ""], [6, 404, "!veraUp"]] }[s.street];
-    for (const [id, x, when] of waits) if ((!s.isLast || id === 5) && when.split(" ").filter(Boolean).every(game.has)) person(x, "#4b577a", 32);
-    if (s.fight) {
-      const close = 1 - s.fight / FIGHT;
-      box("#b7bfd3", 342, 112, 34, 14); box("#ffd98a", 356, 108, 6, 4);
-      for (const at of [0, 12, 22]) person(260 + at + close * 60, "#0b0d15", 36);
-    }
-    const bob = s.isWalking && s.mode === "street" ? Math.abs(Math.sin((steps + between) / 7)) * 1.5 : 0;
-    box("#3a4560", s.x - 4, 118 - bob, 8, 12 + bob); box("#d8f23a", s.x - 6, 104 - bob, 12, 15); box("#6b4a35", s.x - 3 + s.faces, 96 - bob, 6, 8);
-    if (s.at && (s.bolts || s.turning)) {
-      const total = s.bolts === 4 ? CUT : BOLT;
-      for (let bolt = 0; bolt < 4; bolt += 1) {
-        const x = s.x - 21 + bolt * 14;
-        box("#0b0d15", x - 5, 66, 10, 10);
-        box("#a9b2ca", x - 4, 67, 8, 8);
-        if (bolt < s.bolts) box("#0b0d15", x - 3, 68, 6, 6);
-      }
-      box("#ffd98a", s.x - 26, 79, (52 * s.turning) / total, 2);
-    }
-    on.restore();
+    if (s.mode === "say" && s.say[0].pieces) { const index = (steps - spoken) / 16, piece = s.say[0].pieces[index]; if (piece && !piece.isLost) heard.piece(piece.voice); }
+    if (before.want !== wire?.want && isInside && wire) heard.clip(false);
+    if (!before.at && wire?.at && isInside) heard.clip(true);
+    if (!before.guest && wire?.guest) heard.plug();
+    if (before.isInside !== isInside) heard.door();
+    if (s.bolts > before.bolts) heard.bolt();
+    if (s.taken.length > before.taken) heard.gone();
+    if (s.turning && s.bolts < 4 && s.turning % 7 === 1) heard.ratchet(s.turning);
+    if (s.turning && s.bolts === 4 && s.turning % 6 === 1) heard.grind();
+    if (Math.floor(walked / 16) !== Math.floor(before.walked / 16)) heard.foot(Math.floor(walked / 16) % 2 === 1, Math.floor(walked / 16) % 3 === 0);
   };
 
-  const word2 = { at: -1 };
   return {
     step() {
       steps += 1;
       const { pressed, held } = input, all = { ...queued };
       queued = {};
-      for (const name of ["use", "up", "down", "ring", "cut"]) if (pressed(name)) all[name] = true;
-      let goto;
-      if (pressed("point")) {
-        if (s.mode === "street") {
-          const scale = size[0] / SCENE[0], camera = Math.max(0, Math.min(WIDE - 320, s.x - 160));
-          const x = input.pointer.x / scale + camera;
-          goto = game.spots().find((spot) => Math.abs(spot.x - x) < 14)?.x ?? x;
-        } else if (["say", "card"].includes(s.mode)) all.use = true;
+      for (const name of ["use", "up", "down", "left", "right", "ring", "cut"]) if (pressed(name)) all[name] = true;
+      const digit = Object.keys(digits).find((name) => pressed(name))?.slice(1), dialled = pressed("x") ? "x" : digit && cabinet.SOCKETS.find((id) => keyOf(id) === digit);
+      const before = { want: s.wire?.want, at: s.wire?.at, guest: s.wire?.guest, bolts: s.bolts, taken: s.taken.length, isInside, walked, ringing: s.ringing, x: s.x, line: s.say[0], mode: s.mode };
+      let goto, isAimed = false, choice = all.pick;
+      if (s.mode === "street") {
+        const spots = game.spots();
+        if (pressed("point")) {
+          const x = input.pointer.x / size.one + camera;
+          aim = spots.find((spot) => Math.abs(spot.x - x) < 16) ?? null;
+          goto = aim?.x ?? x;
+        }
+        if (held("left") || held("right")) aim = null;
+        // A click on the van or the cabinet opens it on arrival. A phone wants the button held down.
+        if (aim && s.goal === null && goto === undefined && game.near()?.x === aim.x) {
+          if (aim.kind === "phone") isAimed = held("point");
+          else { isAimed = ["van", "cabinet"].includes(aim.kind); aim = null; }
+        }
+      } else {
+        aim = null;
+        if (pressed("point") && ["say", "card"].includes(s.mode)) all.use = true;
       }
-      let choice = all.pick;
-      if (["cabinet", "ring", "van"].includes(s.mode)) {
-        const move = (way) => { do chosen = (chosen + way + s.menu.length) % s.menu.length; while (s.menu[chosen].isOff); };
-        if (all.down) move(1);
-        if (all.up) move(-1);
-        const digit = digits.findIndex(([name]) => pressed(name));
-        const named = digit >= 0 && s.menu.findIndex(({ key }, index) => (key ?? String(index + 1)) === String(digit));
-        choice ??= digit >= 0 ? s.menu[named]?.id : all.use ? s.menu[chosen]?.id : undefined;
-      }
-      let controls = { left: held("left"), right: held("right"), use: held("use") || all.use, goto, pick: choice, pressed: { ...all, off: s.mode === "wire" && all.use } };
+      if (["cabinet", "van"].includes(s.mode)) {
+        const some = s.mode === "van" ? s.menu : s.menu.filter(({ isLive }) => isLive);
+        if (all.down || all.right) chosen = (chosen + 1) % (some.length || 1);
+        if (all.up || all.left) chosen = (chosen + some.length - 1) % some.length || 0;
+        if (all.use) choice ??= some[chosen]?.id ?? "back";
+        if (s.mode === "van" && digit) choice ??= some[Number(digit) - 1]?.id;
+        if (s.mode === "cabinet") { all.plug ??= dialled; if (all.ring) choice ??= "ring"; }
+      } else if (s.mode === "ring") {
+        const free = s.menu.filter(({ id, isOff }) => plugs[id] && !isOff).map(({ id }) => id), here = free.indexOf(socket);
+        const across = (all.right ? 1 : 0) - (all.left ? 1 : 0), down = (all.down ? 1 : 0) - (all.up ? 1 : 0);
+        if (across) socket = free[(here + across + free.length) % free.length];
+        else if (down) { const { x, y } = plan.sockets[socket], other = free.filter((id) => (plan.sockets[id].y - y) * down > 0).sort((a, b) => Math.abs(plan.sockets[a].x - x) - Math.abs(plan.sockets[b].x - x))[0]; if (other) socket = other; }
+        choice ??= all.plug ?? dialled ?? (all.use ? socket : all.ring ? "back" : undefined);
+      } else if (s.mode === "wire") all.plug ??= dialled;
+      let controls = { left: held("left"), right: held("right"), use: held("use") || all.use || isAimed, goto, pick: choice, plug: all.plug, wire: all.wire, pressed: { ...all, off: s.mode === "wire" && all.use } };
       if (wander) controls = wander(game);
       if (ear && s.mode === "wire") {
         const { wire } = s, want = ear(wire);
-        controls = wire.isOver ? { pressed: { use: true } } : { pressed: want && want !== wire.want ? { [want === "a" ? "up" : "down"]: true } : {} };
+        controls = wire.isOver ? { pressed: { use: true } } : want === undefined || want === wire.want ? {} : { wire: want };
         if (guest && !wire.guest && wire.now === guestAt) wire.ring(guest);
       }
-      const was = [s.mode, s.bolts, s.wire?.want, s.say.length].join();
       game.step(controls);
-      if (s.mode === "wire") {
-        const { wire } = s;
-        const heard = wire.heard.reduce((sum, words) => sum + words.filter(Boolean).length, 0);
-        if (heard > word2.at && word2.at >= 0) sound.tone({ from: wire.at === "a" ? 210 : 320, to: wire.at === "a" ? 190 : 300, shape: "triangle", length: 0.07, loud: 0.06 });
-        word2.at = heard;
-      } else word2.at = -1;
-      const now = [s.mode, s.bolts, s.wire?.want, s.say.length].join();
-      if (now !== was && s.mode === "wire") sound.noise({ filter: "highpass", from: 2400, length: 0.04, loud: 0.12 });
-      if (now !== was && s.mode === "street" && s.bolts) sound.tone({ from: 900, to: 300, shape: "square", length: 0.05, loud: 0.04 });
+
+      // What the pictures need to know of what has just happened.
+      if (["cabinet", "ring", "wire"].includes(s.mode)) isInside = true;
+      else if (s.mode !== "say" || (s.show && !s.wire)) isInside = false;
+      if (s.ringing && !before.ringing) ringing = steps;
+      if (before.ringing && !s.ringing && s.mode === "say") isOnPhone = true;
+      if (s.mode !== "say") isOnPhone = false;
+      if (s.say[0] !== before.line) spoken = steps;
+      if (place() === "drive") drove += 1;
+      walked += Math.min(3, Math.abs(s.x - before.x));
+      const box = PHONES[s.at], isBusy = box && (s.bolts > 0 || s.turning > 0 || s.ringing || isOnPhone);
+      const target = isBusy ? box.x - s.faces * 17 : s.x;
+      shownX = onStreet === s.street && Math.abs(s.x - before.x) < 8 ? shownX + (target - shownX) * (isBusy ? 0.14 : 0.3) : s.x;
+      const atLock = s.street === "basin" && s.mode === "say" && ((s.fight > 0 && !isInside) || (s.show && s.show !== "drive"));
+      const look = Math.max(0, Math.min(WIDE - size.wide, (atLock ? LOCK - 20 : shownX + s.faces * size.wide * 0.09) - size.wide / 2));
+      camera = camera === null || (onStreet !== s.street) || Math.abs(s.x - before.x) >= 8 ? look : camera + (look - camera) * 0.045;
+      onStreet = s.street;
+      const goal = s.wire ? plan.wires[s.wire.want] ?? plan.wires.c + 1 : null;
+      clipAt = goal === null ? null : clipAt === null ? goal : clipAt + (goal - clipAt) * 0.13;
+      listen(before);
     },
-    draw(between) {
-      const state = [s.mode, s.mode === "say" ? s.say.length + s.say[0].text : s.mode === "wire" ? s.wire.id : s.menu.length, s.card?.title].join("|");
+    draw() {
+      const now = place(), state = [now, s.mode, s.mode === "say" ? s.say.length + s.say[0].text : s.mode === "wire" ? s.wire.id : s.menu.length, s.card?.title, s.card?.text, s.night].join("|");
+      if (camera === null) camera = Math.max(0, Math.min(WIDE - size.wide, shownX - size.wide / 2));
       if (state !== shown) {
         shown = state;
-        clipAt = null;
-        ({ street: drawFoot, say: drawSay, card: drawCard, cabinet: drawMenu, ring: drawMenu, van: drawMenu, wire: drawWire })[s.mode]();
+        plate.classList.remove("bare"); plate.hidden = isInside || s.mode === "card"; inside.hidden = !isInside; card.hidden = s.mode !== "card";
+        touch = s.mode === "card" ? drawCard() : s.mode === "street" ? drawStreetWords() : s.mode === "van" ? drawMenu() : s.mode === "cabinet" ? drawCalls() : s.mode === "ring" ? drawPlug() : s.mode === "wire" ? drawPaper() : drawSaid(isInside ? top : plate);
+        if (s.mode === "say" && isInside) write(hint, "");
       }
-      update();
-      drawStreet(between);
+      touch();
+      if (isInside) touchInside();
+      if (now === "cabinet") drawCabinet();
+      else if (now === "row") drawRow();
+      else if (now === "street") drawStreet();
+      else { drive({ now: dusk, wide: size.wide, high: size.high, time: now === "drive" ? drove : 60, rain: steps, tonight: s.tonight.length, isCalm: settings.calm }); show(dusk, 0, 0); }
     },
     resize(width, height, ratio) {
-      size = [width, height, ratio];
-      street.width = Math.round(width * ratio);
-      street.height = Math.round((width * ratio * 9) / 16);
+      const isTall = height > width, scale = Math.max(1, Math.round((width * ratio) / (isTall ? 160 : 320))), one = scale / ratio;
+      const wide = Math.min(WIDE, Math.ceil(width / one)), high = Math.min(224, Math.ceil(height / one));
+      size = { wide, high, one, up: Math.min(225 - high, Math.round(FEET - high * (isTall ? 0.6 : 0.67))) };
+      plan = cabinet.layout(wide, high);
+      Object.assign(canvas, { width: wide, height: high });
+      Object.assign(canvas.style, { width: `${wide * one}px`, height: `${high * one}px` });
+      image = on.createImageData(wide, high);
+      ink = new Uint32Array(image.data.buffer);
+      const put = (element, x, y, w, h) => Object.assign(element.style, { left: `${x * one}px`, top: `${y * one}px`, width: `${w * one}px`, height: `${h * one}px` });
+      put(top, 0, 0, Math.min(wide, width / one), plan.text - 14);
+      put(hint, 0, plan.text - 13, Math.min(wide, width / one), 12);
+      for (const [side, element] of Object.entries(pairs)) put(element, 0, plan.wires[side] - 7, Math.min(wide, width / one), 14);
+      for (const [id, element] of Object.entries(plugs)) { const { x, y } = plan.sockets[id]; put(element, x - plan.step / 2, y - 9, plan.step, isTall ? 30 : 29); }
+      put(keys, 0, plan.foot, Math.min(wide, width / one), height / one - plan.foot);
+      camera = null;
+      boardFor = "";
     },
   };
 };

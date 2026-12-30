@@ -156,7 +156,7 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
     s.last = last;
     s.lastly = first(LAST[last]);
     s.lastDone = false;
-    Object.assign(s, { street: PHONES[last].street, x: Math.max(28, PHONES[last].x - 90), faces: 1, bolts: 0, turning: 0, carries: null });
+    Object.assign(s, { street: PHONES[last].street, x: Math.max(28, PHONES[last].x - (last === 6 ? 32 : 90)), faces: 1, bolts: 0, turning: 0, carries: null });
     walk();
   };
   const finish = () => {
@@ -360,6 +360,8 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
   sheet();
   return {
     s, has, near, looks, spots, calls, pick, go, numbers,
+    /** Which box a call is on. */
+    boxOf: (id) => LINES[id].box,
     /** Goes straight to somewhere, for whoever wants to look at it. */
     jump: { arrive, begin, home, flags, open: (mode) => (mode === "cabinet" ? cabinet() : open("ring", numbers(null))) },
     step(controls = {}) {
@@ -385,7 +387,8 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
         if (pressed.cut) { if (wire.guest) wire.cut(); else { hangUp(); return; } }
         wire.step();
         react();
-      } else if (pressed.cut) pick("back");
+      } else if (s.mode === "cabinet" && controls.plug && numbers(null).some(({ id, isOff }) => id === controls.plug && !isOff)) ringUp(controls.plug);
+      else if (pressed.cut) pick("back");
     },
   };
 };
