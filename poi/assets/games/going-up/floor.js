@@ -28,15 +28,15 @@ export const LOOKS = {
   bread: hue("c98f55", "a87040", [0.54, 0.4, 0.44]), leaf: hue("6fb07a", "4f9160", [0.4, 0.46, 0.5]),
   stone: hue("d9d2c4", "b9b0a0", [0.5, 0.46, 0.56]), wine: hue("8a2a42", "6a1e32", [0.46, 0.34, 0.44]),
 };
-/** How bright a room in each of these is, taken all together, from 0 to 1 as light is. Measured from its scenes. */
+/** How bright the whole picture is with a room of each of these in it, from 0 to 1 as light is. Measured from its scenes. */
 const ROOMS = {
   tomato: 0.165, mint: 0.32, cobalt: 0.112, pink: 0.25, plum: 0.075, teal: 0.1, coral: 0.265, olive: 0.138, sand: 0.27, sky: 0.3, brick: 0.087,
   lilac: 0.25, green: 0.126, rose: 0.097, slate: 0.129, orange: 0.146, night: 0.087, ice: 0.46, bread: 0.139, leaf: 0.205, stone: 0.25, wine: 0.073,
 };
-/** The door that the player gets behind, as bright as the room it covers: darker or lighter would be a flash, there and back. */
+/** The door that the player gets behind, as bright as the room it covers: darker or lighter would be a flash, there and back. It covers 0.87 of the picture. */
 export const doorOf = (name) => {
   const mixed = LOOKS[name].wall.map((is) => 0.55 + is * 0.45), linear = (is) => ((is + 0.055) / 1.055) ** 2.4;
-  const by = (ROOMS[name] / mixed.reduce((sum, is, at) => sum + linear(is) * [0.2126, 0.7152, 0.0722][at], 0)) ** (1 / 2.4);
+  const by = (ROOMS[name] / 0.87 / mixed.reduce((sum, is, at) => sum + linear(is) * [0.2126, 0.7152, 0.0722][at], 0)) ** (1 / 2.4);
   return mixed.map((is) => (is + 0.055) * by - 0.055);
 };
 export const inksOf = ({ wall, ground, dim }) => ({ ...FIXED, main: wall, ground, deep: wall.map((is, at) => is * (0.25 + dim[at] * 0.6)), pale: blend(wall, FIXED.paper, 0.62) });
