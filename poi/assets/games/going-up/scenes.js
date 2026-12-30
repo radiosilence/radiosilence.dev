@@ -6,7 +6,7 @@
 const TAU = Math.PI * 2;
 const some = (d, from, to) => from + (to - from) * d();
 const pick = (d, of) => of[d.below(of.length)];
-const tones = (d) => ({ cloth: some(d, 0.36, 0.62), legs: some(d, 0.2, 0.34), skin: some(d, 0.5, 0.85) });
+const tones = (d) => ({ cloth: some(d, 0.36, 0.62), legs: some(d, 0.2, 0.34), skin: d() < 0.5 ? some(d, 0.34, 0.5) : some(d, 0.84, 0.95) });
 const who = (d, x, z, more = {}) => ({ x, z, face: 0, pose: "stand", ...tones(d), ...more });
 /** Somebody with a gun out. */
 const gun = (d, x, z, target = "you", more = {}) => who(d, x, z, { pose: "aim", holds: "pistol", target, ...more });
@@ -23,22 +23,22 @@ export const SCENES = {
   }) },
   service: { from: 1, make: (d) => {
     const waiter = who(d, 1.3, 4.3, { pose: "carry", holds: "tray", face: -1.1 });
-    return { name: "Room service", cast: [waiter, gun(d, -0.5, 4.6, 0, { at: 20 })], props: [slab(3, 5.5, 1.2, 2.1, 0.2, 0.42), slab(-3, 5.5, 1.2, 2.1, 0.2, 0.42)] };
+    return { name: "Room service", cast: [waiter, gun(d, -0.5, 4.6, 0, { at: 32 })], props: [slab(3, 5.5, 1.2, 2.1, 0.2, 0.42), slab(-3, 5.5, 1.2, 2.1, 0.2, 0.42)] };
   } },
   hair: { from: 2, make: (d, n, isTrue) => {
     const odd = d.below(3), cast = [], props = [];
     for (let at = 0; at < 3; at += 1) {
       const x = -2.3 + at * 2.3, z = 4.4 + (at % 2) * 0.5, sitter = cast.length;
-      cast.push(who(d, x + 0.5, z + 0.1, { pose: "sit", face: -0.2 }));
-      props.push(slab(x + 0.5, z + 0.15, 0.5, 0.48, 0.45));
-      cast.push(who(d, x - 0.6, z - 0.1, isTrue && at === odd
+      cast.push(who(d, x + 0.6, z + 0.15, { pose: "sit", face: -0.2 }));
+      props.push(slab(x + 0.6, z + 0.2, 0.5, 0.48, 0.45));
+      cast.push(who(d, x - 0.65, z - 0.15, isTrue && at === odd
         ? { pose: "aim", holds: "pistol", target: sitter, at: 30 }
         : { pose: "aim", holds: "dryer", looks: sitter }));
     }
     return { name: "Hair and beauty", cast, props };
   } },
   returns: { from: 3, make: (d, n, isTrue) => {
-    const a = who(d, -1.2, 4.2, { pose: "aim", holds: isTrue ? "dryer" : "pistol" }), b = who(d, 1.2, 4.2, { pose: "aim", holds: isTrue ? "pistol" : "dryer" });
+    const a = who(d, -1.45, 4.2, { pose: "aim", holds: isTrue ? "dryer" : "pistol" }), b = who(d, 1.45, 4.2, { pose: "aim", holds: isTrue ? "pistol" : "dryer" });
     [a.looks, b.looks] = [1, 0];
     const armed = isTrue ? b : a;
     Object.assign(armed, { target: isTrue ? 0 : 1, at: 34 });
@@ -93,7 +93,7 @@ export const SCENES = {
     const x = some(d, -0.8, 0.8);
     return {
       name: "Personal loans",
-      cast: [who(d, x + 1.1, 5.1, { pose: "up", face: -0.6 }), gun(d, x - 0.4, 5.2, d.below(2) ? 0 : "you", { at: 24 }), who(d, x - 2.3, 5.1, { pose: "up" })],
+      cast: [who(d, x + 1.35, 5.1, { pose: "up", face: -0.6 }), gun(d, x - 0.5, 5.2, d.below(2) ? 0 : "you", { at: 32 }), who(d, x - 2.3, 5.1, { pose: "up" })],
       props: [slab(0, 4.6, 7, 1.12, 0.35)],
     };
   } },
@@ -114,19 +114,19 @@ export const SCENES = {
     props: [slab(0.1, 5, 1.8, 0.8, 0.7)],
   }) },
   standoff: { from: 8, make: (d) => {
-    const cast = [gun(d, -1.6, 4.5, 1, { at: 26 }), gun(d, 1.5, 4.5, 0, { at: 62 }), who(d, 0, 5.4, { pose: "carry", holds: "tray" })];
+    const cast = [gun(d, -1.6, 4.5, 1, { at: 34 }), gun(d, 1.5, 4.5, 0, { at: 72 }), who(d, 0, 5.4, { pose: "carry", holds: "tray" })];
     return { name: "Mediation", cast, props: [slab(0, 6.2, 2, 0.8, 0.6)] };
   } },
   dentist: { from: 7, make: (d, n, isTrue) => {
     const cast = [
-      who(d, 0.8, 4.4, { pose: "sit", face: -0.6 }), who(d, -0.75, 4.1, isTrue ? { pose: "aim", holds: "pistol", target: 0, at: 26 } : { pose: "aim", holds: "drill", looks: 0 }),
+      who(d, 0.8, 4.4, { pose: "sit", face: -0.6 }), who(d, -0.75, 4.1, isTrue ? { pose: "aim", holds: "pistol", target: 0, at: 34 } : { pose: "aim", holds: "drill", looks: 0 }),
       who(d, 2.6, 5, { pose: "aim", holds: "drill", looks: "you" }), ...(isTrue ? [] : [gun(d, -2.9, 4.9, "you", { at: 30 })]),
     ];
     return { name: "Dentists' conference", cast, props: [slab(0.85, 4.45, 0.6, 0.48, 0.6)] };
   } },
   dark: { from: 9, isDark: true, make: (d, n) => ({
     name: "Fuse box",
-    cast: [gun(d, some(d, -2.6, -0.8), 4.4, "you", { at: 30 }), ...(n > 12 ? [gun(d, some(d, 1.9, 2.8), 4.9, "you", { at: 78 })] : []), who(d, 0.9, 4.1, { pose: "aim", holds: "phone", looks: "you" })],
+    cast: [gun(d, some(d, -2.6, -0.8), 4.4, "you", { at: 30 }), ...(n > 14 ? [gun(d, some(d, 1.9, 2.8), 4.9, "you", { at: 78 })] : []), who(d, 0.9, 4.1, { pose: "aim", holds: "phone", looks: "you" })],
     props: [{ ...slab(2.4, 6.5, 0.9, 0.34, 0.06, 1, 2.1), glows: true }],
   }) },
   party: { from: 8, isDark: true, make: (d, n, isTrue) => {
@@ -137,10 +137,10 @@ export const SCENES = {
         ? later(d, x, z, "crouch", { at: 62, need: 1.2 })
         : who(d, x, z, { pose: "crouch", hat: true, turns: { at: 50, pose: "aim", holds: "popper", looks: "you" } }));
     }
-    return { name: "Nothing on this floor", cast, props: [], lights: 50 };
+    return { name: "Nothing on this floor", cast, props: [], lights: 10 };
   } },
-  office: { from: 10, make: (d) => {
-    const cast = [who(d, 0, 4.6, { pose: "aim", holds: "banana", looks: 1 }), who(d, 1.2, 4.6, { pose: "scared", face: -1 }), gun(d, -2.7, 4.3, 0, { at: 22 }), gun(d, 3, 5.2, "you", { at: 56 })];
+  office: { from: 13, make: (d) => {
+    const cast = [who(d, 0, 4.6, { pose: "aim", holds: "banana", looks: 1 }), who(d, 1.2, 4.6, { pose: "scared", face: -1 }), gun(d, -2.7, 4.3, 0, { at: 46 }), gun(d, 3, 5.2, "you", { at: 150 })];
     return { name: "Fancy dress", cast, props: [slab(-1.2, 5.8, 1.6, 0.8, 0.6), slab(1.9, 6, 1.6, 0.8, 0.6)] };
   } },
 };
@@ -165,8 +165,16 @@ export const choose = (d, n, past, isNew) => {
   return build(d, name, n, isTrue, someone);
 };
 
+/** What the higher floors add to any scene: somebody late with a gun, and somebody who only wants to get past. */
+const crowd = (d, cast, n) => {
+  const side = d.below(2) ? 1 : -1, guns = cast.filter((is) => is.holds === "pistol" || is.draws).length;
+  if (guns < (n > 14 ? 3 : 2) && d() < 0.35 + n * 0.02) cast.push(gun(d, side * 5.4, 3.7, "you", { pose: "low", at: 58, walks: { at: 14, to: [side * 2.75, 3.7], pace: 0.055 } }));
+  if (d() < 0.3) cast.push(who(d, side * -5.2, 3.2, { pose: "carry", holds: pick(d, ["tray", "fish", "umbrella"]), walks: { at: 10, to: [side * 7, 3.2], pace: 0.042 } }));
+};
+
 export const build = (d, name, n, isTrue, someone) => {
   const scene = SCENES[name], made = scene.make(d, n, isTrue);
+  if (n > 10 && !["office", "pair", "standoff"].includes(name)) crowd(d, made.cast, n);
   const flip = d.below(2) ? -1 : 1;
   for (const one of made.cast) {
     one.x *= flip;

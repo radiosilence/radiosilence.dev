@@ -20,7 +20,7 @@ export const robot = ({ react, reads = true, ducks = true, holds = true, dice })
       const [x, y, z] = gun[0].is, at = seen(w.cam, lens, inMirror ? [x, y, 2.6 - z] : [x, y, z]);
       const across = w.cam[0] + ((x - w.cam[0]) * (1.3 - w.cam[2])) / (z - w.cam[2]);
       if (!inMirror && Math.abs(across) > w.gap * 1.2) continue;
-      if (Math.abs(at[0]) > 1 || w.light < 0.5 && !who.wind) continue;
+      if (Math.abs(at[0]) > 1 || (w.light < 0.5 && !who.wind && !known.has(who))) continue;
       const wide = (who.holds === "pistol" ? 0.12 : 0.1) / ((inMirror ? 2.6 - z : z) * lens.wide);
       facts.push({ who, at, wide, wind: who.wind, isMine: who.target === "you", isRider: inMirror });
     }
@@ -30,7 +30,8 @@ export const robot = ({ react, reads = true, ducks = true, holds = true, dice })
   return (w) => {
     now += 1;
     const facts = look(w), here = new Set(facts.map(({ who }) => who));
-    for (const who of known.keys()) if (!here.has(who)) known.delete(who);
+    // Behind the door it remembers who it saw.
+    if (w.duck < 0.2) for (const who of known.keys()) if (!here.has(who)) known.delete(who);
     for (const fact of facts) {
       const was = known.get(fact.who) ?? { sees: now };
       // Telling one thing from another takes longer than noticing something yellow.
@@ -44,11 +45,13 @@ export const robot = ({ react, reads = true, ducks = true, holds = true, dice })
     const due = [...known.values()].filter((is) => is.isKnown).sort((a, b) => b.wind - a.wind);
     if (hiding > 0) { hiding -= 1; out.duck = true; plan = undefined; return out; }
     // Two at once, both nearly there: get behind the door.
-    if (ducks && w.phase !== "ride") {
+    if (ducks && w.phase !== "ride" && w.duck < 0.2) {
       const close = due.filter((is) => is.isMine && is.glints);
       const long = needs(w.floor);
       if (close.length && close[0].wind + 10 > long - (plan ? busy : 14) && close[0].wind < long - 5) { hiding = 22; out.duck = true; return out; }
     }
+    // Somebody is about to fire, and it isn't who the hand was going to.
+    if (plan && due[0] && due[0].who !== plan.who && due[0].glints && !known.get(plan.who)?.glints) plan = undefined;
     if (plan && busy > 0) {
       busy -= 1;
       if (busy > 0) return out;
@@ -62,6 +65,7 @@ export const robot = ({ react, reads = true, ducks = true, holds = true, dice })
       return out;
     }
     if (busy < 0) { busy += 1; return out; }
+    busy = 0;
     const next = due[0];
     if (!next || w.duck > 0.2) return out;
     const far = Math.hypot(next.at[0] - aim[0], (next.at[1] - aim[1]) / 1.78);

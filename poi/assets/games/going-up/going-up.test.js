@@ -24,7 +24,7 @@ const isPlain = (w, who) => {
   const { muzzle } = w.shape(who);
   if (!muzzle) return false;
   const across = w.cam[0] + ((muzzle[0] - w.cam[0]) * (DOOR - w.cam[2])) / (muzzle[2] - w.cam[2]);
-  if (Math.abs(across) > w.gap * HALF) return false;
+  if (Math.abs(across) > w.gap * HALF * w.squeeze) return false;
   const way = muzzle.map((is, side) => is - w.cam[side]);
   const isHidden = (is) => meet(w.cam, way, is) < 0.97;
   return !w.props.some((prop) => isHidden(prop.now)) && !w.cast.some((one) => one !== who && w.shape(one).some(({ is }) => isHidden(is)));
@@ -35,8 +35,9 @@ test("nobody fires until their gun has been in plain view for 700 ms, on any flo
   for (const name of Object.keys(SCENES)) {
     for (const isTrue of [true, false]) {
       for (const floor of [1, 10, TOP]) {
-        for (const seed of [1, 2, 3]) {
+        for (const seed of [1, 2, 3]) for (const squeeze of [1, 0.78]) {
           const { w, step } = run({ dice: dice(seed), floor, scene: { name, isTrue } });
+          w.squeeze = squeeze;
           const plain = new Map();
           for (let many = 0; many < 400 && w.phase !== "over" && w.floor === floor && w.past.length < 2; many += 1) {
             step();
@@ -58,8 +59,9 @@ test("nobody fires until their gun has been in plain view for 700 ms, on any flo
 test("everybody with a gun gets to use it on somebody who does nothing, so that no gun is out of sight", () => {
   for (const name of Object.keys(SCENES)) {
     for (const floor of [Math.max(1, SCENES[name].from), TOP]) {
-      for (const seed of [1, 2, 3, 4]) {
+      for (const seed of [1, 2, 3, 4]) for (const squeeze of [1, 0.78]) {
         const { w, step } = run({ dice: dice(seed), floor, scene: { name, isTrue: true } });
+        w.squeeze = squeeze;
         const fired = new Set();
         let armed;
         for (let many = 0; many < 200 && w.phase === "ride"; many += 1) step();
@@ -70,7 +72,7 @@ test("everybody with a gun gets to use it on somebody who does nothing, so that 
           for (const { what, who } of w.events) if (what === "bang") fired.add(who);
           w.events.length = 0;
         }
-        for (const who of armed) assert.ok(fired.has(who) || who.isHurt, `${name} on ${floor}, seed ${seed}: one of ${armed.length} never fired`);
+        for (const who of armed) assert.ok(fired.has(who) || who.isHurt, `${name} on ${floor}, seed ${seed}, ${squeeze} wide: one of ${armed.length} never fired`);
       }
     }
   }
@@ -82,6 +84,19 @@ test("somebody quicker gets further, and so does somebody who can tell a gun fro
   assert.ok(quick >= usual + 1 && usual >= slow + 2, `floors ${quick}, ${usual} and ${slow}`);
   assert.ok(usual > far({ react: 400, reads: false }), "reading is worth nothing");
   assert.ok(slow >= 6, `a slow player sees only ${slow} floors`);
+});
+
+test("every scene can be cleared without a hit, on the highest floor too, by somebody who isn't quick", () => {
+  for (const name of Object.keys(SCENES)) {
+    for (const isTrue of [true, false]) {
+      const clear = seeds(16).filter((seed) => {
+        const { w, step } = run({ dice: dice(seed), floor: TOP - 1, scene: { name, isTrue } }), player = robot({ react: 400, dice: dice(seed + 1000) });
+        for (let many = 0; many < 900 && w.past.length < 2; many += 1) step(player(w));
+        return w.floor === TOP && !w.hits;
+      });
+      assert.ok(clear.length >= 4, `${name}, ${isTrue}: ${clear.length} of 16 got through`);
+    }
+  }
 });
 
 test("doing nothing gets nowhere, and hiding all the time gets no further", () => {

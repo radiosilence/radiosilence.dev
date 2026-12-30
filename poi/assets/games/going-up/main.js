@@ -28,7 +28,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
   const at = Number(asked.get("floor")) || undefined;
   const play = isRobot && robot({ react: Number(asked.get("robot")) || 400, dice, reads: !asked.has("waits") });
   const scene = one ? { name: one, isTrue: asked.get("odd") !== "no", someone: asked.get("someone") ?? undefined } : undefined;
-  let game, w, wide = 1, high = 1, ratio = 1, lens = LENS(16 / 9), aim = [0, 0], pointed = [0, 0], shake = 0, told = "", shut = 0, start = 1;
+  let game, w, wide = 1, high = 1, ratio = 1, lens = LENS(16 / 9), aim = [0, 0], pointed = [0, 0], shake = 0, told = "", shut = 0, start = 1, ending = 0, pushed = 0, byKeys = false;
 
   const begin = (floor) => {
     start = floor;
@@ -55,7 +55,11 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     record.best = Math.max(record.best, w.floor);
     save.write(1, record);
     const { guns, early, sorry, rides } = w.did;
-    const line = [`${guns} ${guns === 1 ? "gun" : "guns"} out of hands, ${early} before they were raised.`, `${sorry} ${sorry === 1 ? "person is" : "people are"} owed an apology.`, rides ? `${rides} delivered to their floor.` : ""];
+    const line = [
+      `${guns || "No"} ${guns === 1 ? "gun" : "guns"} out of hands${early ? `, ${early} of them early` : ""}.`,
+      sorry ? `${sorry} ${sorry === 1 ? "person is" : "people are"} owed an apology.` : "Nobody is owed an apology.",
+      rides ? `${rides} delivered to their floor.` : "",
+    ];
     ask(w.phase === "won" ? `Floor ${TOP}. That's as far as it goes, for now.` : `Floor ${w.floor}.`, line.join(" "));
     say(`Floor ${w.floor}. ${line.join(" ")}`);
     shut = 36;
@@ -136,14 +140,21 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       if (!menu.hidden) { if (!shut && input.pressed("fire")) begin(start); return; }
       const go = (less, more) => input.held(more) - input.held(less);
       const { pointer } = input, spot = [pointer.x, pointer.y];
-      if (spot[0] !== pointed[0] || spot[1] !== pointed[1]) { pointed = spot; aim = [(spot[0] / wide) * 2 - 1, 1 - (spot[1] / high) * 2]; words.classList.toggle("touch", pointer.kind === "touch"); }
-      aim = [aim[0] + go("left", "right") * 0.03, aim[1] + go("down", "up") * 0.045].map((is) => Math.max(-1, Math.min(1, is)));
-      const ctl = play ? play(w) : { duck: input.held("duck"), hold: input.held("hold"), shot: input.pressed("fire") && { ...ray(w.cam, lens, ...aim), wider: pointer.kind === "touch" ? 0.05 : 0 } };
+      if (spot[0] !== pointed[0] || spot[1] !== pointed[1]) { pointed = spot; byKeys = false; aim = [(spot[0] / wide) * 2 - 1, 1 - (spot[1] / high) * 2]; words.classList.toggle("touch", pointer.kind === "touch"); }
+      const [across, along] = [go("left", "right"), go("down", "up")];
+      // Slow at first, to be exact with, and quick when it's held.
+      pushed = across || along ? Math.min(1, pushed + 0.09) : 0;
+      const pace = 0.008 + 0.047 * pushed * pushed;
+      if (pushed) byKeys = true;
+      aim = [aim[0] + across * pace, aim[1] + along * pace * 1.5].map((is) => Math.max(-1, Math.min(1, is)));
+      const ctl = play ? play(w) : { duck: input.held("duck"), hold: input.held("hold"), shot: input.pressed("fire") && { ...ray(w.cam, lens, ...aim), wider: byKeys || pointer.kind === "touch" ? 0.05 : 0 } };
       if (play && ctl.shot) { const { way } = ctl.shot; aim = [way[0] / way[2] / lens.wide, (way[1] / way[2] + lens.shift) / lens.high]; }
       game.step(ctl);
       shake *= 0.86;
-      for (const event of w.events) { heard[event.what]?.(event); if (event.what === "hit") shake = 1; if (event.what === "bang") shake = Math.max(shake, 0.4); if (event.what === "over" || event.what === "won") over(); }
+      for (const event of w.events) { heard[event.what]?.(event); if (event.what === "hit") shake = 1; if (event.what === "bang") shake = Math.max(shake, 0.4); if (event.what === "over" || event.what === "won") ending = 50; }
       w.events.length = 0;
+      // Long enough to see who it was.
+      if (ending && !(ending -= 1)) over();
     },
     draw() {
       const jolt = settings.calm ? 0 : shake * 0.05;
@@ -165,7 +176,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       name.textContent = w.name;
       hits.forEach((is, index) => is.classList.toggle("gone", index >= HITS - w.hits));
       bags.forEach((is, index) => is.classList.toggle("gone", index >= w.bags));
-      const text = hint() || w.said;
+      const text = w.said || hint();
       if (said.textContent !== text) said.textContent = text;
       if (w.said !== told) { told = w.said; say(told); }
       cross.style.left = `${(aim[0] + 1) * 50}%`;

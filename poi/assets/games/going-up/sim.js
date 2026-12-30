@@ -15,15 +15,16 @@ const [OPENS, SHUTS, DRAWS, DOWN] = [50, 26, 24, 80];
 const PLACES = [[-0.72, -0.75], [0.74, -0.8], [-0.58, -1.25], [0.6, -1.3]];
 
 /** How long somebody on a floor aims before they fire. */
-export const needs = (n) => Math.max(LEAST, Math.round(96 - 54 * Math.min(1, (n - 1) / (TOP - 1))));
-/** How much of a scene's own delay is left on a higher floor: enough to read a gun before it is raised, and less each time. */
-const patience = (n) => 1.25 - n * 0.02;
+export const needs = (n) => Math.max(LEAST, Math.round(96 - 3.6 * (n - 1)));
+/** How much of a scene's own delay is left on a higher floor: enough to read a gun before it is raised, and less each time. Getting
+ * behind the door saves nobody else, so somebody else is always given longer. */
+const patience = (n, who) => (who.target === "you" ? 1.25 - n * 0.045 : 1.25 - n * 0.012);
 
 export const run = ({ dice, floor = 1, isNew = true, scene }) => {
   const w = {
     phase: "ride", t: 0, floor, from: floor, hits: 0, bags: BAGS, gap: 0, duck: 0, squeeze: 1, cam: [0, EYE, 0],
     cast: [], props: [], riders: [], flying: [], loose: [], marks: [], events: [], past: [],
-    name: "", said: "", light: 1, next: undefined, wait: 0, steps: 0, shots: 0,
+    name: "", said: "", light: 1, next: undefined, waits: 0, steps: 0, shots: 0,
     did: { guns: 0, early: 0, knees: 0, sorry: 0, rides: 0 },
   };
   let riders = 0, cooling = 0, moment = 0;
@@ -52,11 +53,11 @@ export const run = ({ dice, floor = 1, isNew = true, scene }) => {
   const arrive = () => {
     const { cast, props, isDark, lights, someone } = w.next;
     say("");
-    Object.assign(w, { cast: cast.map(mind), props, isDark, lights, someone, loose: [], marks: [], void: false, wait: 0, t: 0, phase: "opening", bags: BAGS, clear: 0 });
+    Object.assign(w, { cast: cast.map(mind), props, isDark, lights, someone, loose: [], marks: [], void: false, waits: 0, t: 0, phase: "opening", bags: BAGS, clear: 0 });
     w.hadGuns = w.cast.some(isArmed);
     // Long enough for the last of them to have fired, and for you to have something left to do about it.
     const armed = w.cast.filter(isArmed), slow = needs(w.floor);
-    const last = armed.map((is) => is.at * patience(w.floor) + (is.draws ? 40 : 0) + slow * (is.need ?? 1));
+    const last = armed.map((is) => is.at * patience(w.floor, is) + (is.draws ? 40 : 0) + slow * (is.need ?? 1));
     w.lasts = Math.round(Math.max(112 - w.floor, ...last) + (armed.length ? 24 + armed.length * 16 : 0));
     // Whose floor it is gets out, past you and into whatever is going on.
     for (const one of w.riders.filter((is) => is.stays <= 0)) {
@@ -107,9 +108,11 @@ export const run = ({ dice, floor = 1, isNew = true, scene }) => {
     Object.assign(who, { wind: 0, cool: 30, flash: 4, since: undefined });
     if (isMissed) {
       // Somebody who has just missed has to start again, and the doors wait for it.
-      who.cool = 58;
-      w.lasts += 40;
+      who.cool = 66;
+      if (w.waits < 2) w.lasts += 60;
+      w.waits += 1;
       tell("miss");
+      say("They hit the door.");
     } else if (isYou) {
       hurt();
       say(who.isRider ? "They were behind you. The doors are a mirror." : `That's ${w.hits}. You get ${HITS}.`);
@@ -148,9 +151,10 @@ export const run = ({ dice, floor = 1, isNew = true, scene }) => {
       if (who.t >= DRAWS) Object.assign(who, { state: "out", at: 0 });
       return;
     }
-    if (who.t < (who.at ?? 0) * patience(w.floor)) return;
+    if (who.t < (who.at ?? 0) * patience(w.floor, who)) return;
     if (!canSee) return;
     who.since ??= w.steps;
+    if (who.pose === "low") pose(who, "aim", 10);
     if (!who.wind) tell("tell", { x: who.x });
     who.wind += 1;
     if (who.wind >= Math.max(LEAST, who.need_ ?? needs(w.floor) * (who.need ?? 1))) fires(who);
@@ -178,7 +182,10 @@ export const run = ({ dice, floor = 1, isNew = true, scene }) => {
         who.z += (dz / far) * way.pace;
         who.stride += way.pace * 5.5;
         if (who.pose !== "up") who.face = Math.atan2(dx, -dz);
-      } else who.walks = undefined;
+      } else {
+        who.walks = undefined;
+        if (who.target === "you") who.turnsTo = Math.atan2(-who.x, who.z);
+      }
     } else who.pace = 0;
     if (isArmed(who)) threaten(who);
   };
@@ -232,7 +239,7 @@ export const run = ({ dice, floor = 1, isNew = true, scene }) => {
       const had = who.holds;
       if (had) falls(who, had);
       wrong(who, THINGS[had]?.name);
-    } else if (zone === "thing") {
+    } else if (zone === "thing" || (zone === "arm" && who.holds === "pistol")) {
       w.did.guns += 1;
       if (!who.wind) w.did.early += 1;
       falls(who, "pistol");
@@ -364,8 +371,9 @@ export const run = ({ dice, floor = 1, isNew = true, scene }) => {
   return { w, step };
 };
 
+// A stage that is taller than it is wide has a narrower door, and everybody closer together.
 /** The ray from the eye through a place on the screen, both ways from -1 to 1. `lens` is the tangents of half its angles. */
-export const LENS = (ratio) => { const wide = ratio > 1 ? 0.84 : 0.56; return { wide, high: wide / ratio, shift: 0.12, squeeze: ratio > 1 ? 1 : 0.62 }; };
+export const LENS = (ratio) => { const wide = ratio > 1 ? 0.84 : 0.66; return { wide, high: wide / ratio, shift: 0.12, squeeze: ratio > 1 ? 1 : 0.78 }; };
 export const ray = (cam, lens, x, y) => ({ from: [...cam], way: unit([x * lens.wide, y * lens.high - lens.shift, 1]) });
 /** Where a point on a floor is on the screen. */
 export const seen = (cam, lens, [x, y, z]) => { const far = z - cam[2]; return [(x - cam[0]) / far / lens.wide, ((y - cam[1]) / far + lens.shift) / lens.high]; };

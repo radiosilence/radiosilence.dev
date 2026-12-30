@@ -110,7 +110,7 @@ export const boxes = (who, squeeze = 1) => {
     { zone: "leg", tone: dark, is: limb(world([0.1, hip, 0]), world(step(fr, -swing)), 0.075) },
     { zone: "body", tone: cloth, is: placed(world([0, (hip + neck) / 2 + 0.03, lean / 2]), turned, [0, 0, 0, 0.2, (neck - hip) / 2 + 0.06, 0.12]) },
     { zone: "body", tone: cloth * 0.85, is: limb(world([-0.24, neck, lean]), world(add(l, [0, 0, lean])), 0.055) },
-    { zone: "body", tone: cloth * 0.85, is: limb(world([0.24, neck, lean]), world(add(r, [0, 0, lean])), 0.055) },
+    { zone: "arm", tone: cloth * 0.85, is: limb(world([0.24, neck, lean]), world(add(r, [0, 0, lean])), 0.055) },
     { zone: "head", tone: skin, is: placed(world([0, neck + 0.24, lean * 1.4 + (who.gaze ? -0.03 : 0.02)]), frame(unit([sin, who.gaze ?? 0, -cos])), [0, 0, 0, 0.105, 0.135, 0.12]) },
   ];
   if (who.hat) out.push({ zone: "head", tone: 0.15, is: box(world([0, neck + 0.4, 0]), [0.16, 0.05, 0.16]) });
