@@ -24,7 +24,9 @@ export const CALLS = [
 ];
 /** Pia on the last night, with somebody else's keyboard. */
 export const TYPES = {
-  asked: ["Door. D. D for door.", "Right. Don't rush me.", "I'm looking for it.", "Who puts them in this order?"],
+  d: ["Door. D. D for door.", "Right. Don't rush me.", "I'm looking for it."],
+  p: ["Phone. That's an F. It isn't.", "Who puts them in this order?", "I'm looking for it."],
+  l: ["Lights. L. There it is. No, that's a one.", "Right. Don't rush me."],
   slip: ["That's not it.", "Whoops.", "My finger's too big.", "I've got the one next to it."],
   busy: ["One at a time!", "I've only got two fingers."],
   nothing: ["There isn't one of those here, love."],

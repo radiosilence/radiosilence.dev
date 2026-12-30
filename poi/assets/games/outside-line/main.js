@@ -153,7 +153,7 @@ export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) 
     show(letter("Outside Line", [
       "Nobody has a card for you tonight. Pia rings instead. There are men with hats on in your building, and she's at the dentist's, at the keyboard.",
       "“You fetch the cat, and I'll do the doors. It's only typing.”",
-      `Hold an arrow to walk. D, P or L asks her for a door, a phone or the lights, and she'll find the key in the end. The last bus is in ${HOME.bus} seconds.`,
+      `${shape[2] ? "Left and Right are your legs. Ask" : "Hold an arrow to walk. Press D, P or L to ask"} her for a door, a phone or the lights, and she'll find the key in the end. The last bus is in ${HOME.bus} seconds.`,
     ], [["Pick up the cat", () => { show(); screen = "job"; host.focus({ preventScroll: true }); }]]));
   };
 
@@ -186,7 +186,7 @@ export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) 
   const hear = ([kind, about]) => {
     music.hear(kind, about);
     if (kind === "stairs" || kind === "got") { const now = structuredClone(state); now.events.length = 0; if (!state.guards.some((guard) => guard.sees)) backs.push(now); }
-    if (view.isHome) { if (TYPES[kind] && (kind !== "asked" || dice() < 0.5)) talk(TYPES[kind], 2.200); else if (kind === "excuse") talk(YOURS, 3, true); else if (kind === "band") talk("That's Bettina!"); return; }
+    if (view.isHome) { if (kind === "asked" && dice() < 0.6) talk(TYPES[about[0]], 2.200); else if (TYPES[kind]) talk(TYPES[kind], 2.200); else if (kind === "excuse") talk(YOURS, 3, true); else if (kind === "band") talk("That's Bettina!"); return; }
     if (kind === "waits" && state.orders.some(({ name }) => name[0] === "d")) return;
     if (kind === "got" && job.coach.some(([when]) => !told.has(when) && when(state))) return;
     if (kind === "held") talk(isHidden(state) ? SAYS.hidden : SAYS.held, 2); else if (SAYS[kind]) talk(SAYS[kind], kind === "excuse" ? 3 : 2.500);

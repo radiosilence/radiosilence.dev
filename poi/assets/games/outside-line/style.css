@@ -26,6 +26,9 @@ svg text { font-family: var(--face); font-weight: 700; user-select: none; -webki
 .typed { display: flex; align-items: center; justify-content: center; font: 700 calc(26 * var(--u)) var(--mono); color: var(--lamp); background: var(--glass); border-radius: calc(4 * var(--u)); letter-spacing: .08em; }
 .typed::after { content: ""; width: .5em; height: .1em; margin: .7em 0 0 .06em; background: currentColor; }
 .orders { display: none; }
+/* On the last night there are legs to press as well, and the road is empty. */
+.orders[data-floor="home"] { position: absolute; left: calc(24 * var(--u)); bottom: calc(184 * var(--u)); display: flex; gap: calc(9 * var(--u)); }
+.orders[data-floor="home"] .key:nth-child(n + 3) { display: none; }
 
 .over { position: absolute; inset: 0; }
 .over:empty { display: none; }
@@ -91,7 +94,8 @@ svg text { font-family: var(--face); font-weight: 700; user-select: none; -webki
 .tall .city { height: calc(86 * var(--u)); }
 .tall .hand { grid-template: auto / 1fr 1fr; }
 .tall .typed { display: none; }
-.tall .orders { display: flex; flex-wrap: wrap; gap: calc(9 * var(--u)) calc(7 * var(--u)); min-height: calc(46 * var(--u)); order: -1; }
+.tall .orders, .tall .orders[data-floor] { position: static; display: flex; flex-wrap: wrap; gap: calc(9 * var(--u)) calc(7 * var(--u)); min-height: calc(46 * var(--u)); order: -1; }
+.tall .orders[data-floor] .key:nth-child(n) { display: block; }
 .tall .orders .key { flex: 1; padding: 0 calc(6 * var(--u)); min-height: calc(46 * var(--u)); white-space: nowrap; }
 .tall .hand .key { min-height: calc(42 * var(--u)); }
 .tall .left { top: calc(4 * var(--u)); right: calc(8 * var(--u)); }

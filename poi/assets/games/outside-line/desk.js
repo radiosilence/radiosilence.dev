@@ -7,18 +7,11 @@ import { HOPS, JOBS } from "./jobs.js";
 import { PIA, YOU, figure } from "./people.js";
 import { place, thing } from "./place.js";
 import { strip } from "./scene.js";
-import { RATE, RULES, begin, step } from "./sim.js";
+import { RATE, RULES, begin, wayLeft } from "./sim.js";
 
 const money = (many) => `£${many.toLocaleString("en-GB")}`;
 const fee = (job) => (job.inKind ? job.inKind : money(job.pays));
 const key = (text, onclick, of = {}) => html("button", { type: "button", className: "key", textContent: text, onclick, ...of });
-
-/** How long a job takes when every door is open and nobody's in. */
-const walk = (job) => {
-  const state = begin({ ...job, doors: [], guards: [] }, [], 1);
-  while (!state.over) step(state);
-  return Math.round(state.tick / RATE);
-};
 
 const drawing = (job) => svg("svg", { viewBox: job.isBig ? "-22 -38 44 41" : "-11 -20.500 22 21.500", class: "thing", "aria-hidden": true }, thing(job.thing));
 
@@ -47,7 +40,7 @@ export const rack = (kept, { chosen, choose, take, no, on }) => {
 
 /** Choosing whose machines to go through. */
 export const route = (kept, job, { picked, last, change, ring, back, spent }) => {
-  const all = machines(kept, job), hops = picked.map((id) => all.find((one) => one.id === id)), late = hops.reduce((sum, one) => sum + one.lag, 0.2), long = hops.reduce((sum, one) => sum + one.hold, 18), needs = walk(job), most = 190;
+  const all = machines(kept, job), hops = picked.map((id) => all.find((one) => one.id === id)), late = hops.reduce((sum, one) => sum + one.lag, 0.2), long = hops.reduce((sum, one) => sum + one.hold, 18), needs = Math.round(wayLeft(begin(job, [], 1)) / RATE), most = 190;
   const sky = strip(job, hops), bar = (name, many, text) => html("div", { className: "bar" }, html("span", { textContent: name }), html("i", { className: name === "His climb" ? "his" : "hers" }), html("b", { textContent: text }));
   const [his, hers] = [bar("His climb", long, `${long} s`), bar("Her walk", needs, `${needs} s`)];
   his.querySelector("i").style.width = `${(long / most) * 60}%`;
@@ -83,7 +76,7 @@ export const ending = (kept, again) => {
   stand(PIA, 618, "talk", -1);
   if (widow) { stand({ ...PIA, isPia: false, isYou: true, coat: "#6b4a78", trim: "#efe7d2", skin: "#6d4632", hair: "#d8d2c8", stoop: 1.200, hem: 0.2 }, 668, "stand", -1); everyone.push(group({ transform: `translate(661 ${foot - 7})` }, box(-3, -6, 6, 7, "#7a2f55", { rx: 1 }), box(-3.200, -7.200, 6.400, 2, "#efe7d2"))); }
   if (band) stand({ ...YOU, tall: 26, coat: "#c4503f", hair: "#1c1716", skin: "#8a5a42" }, 696, "stand", -1).is.firstChild.append(group({ transform: "translate(1 -9) scale(.85)" }, thing("tuba")));
-  const n9 = group({ transform: `translate(${street + 128} ${foot + 23}) scale(1.500)` }, box(-44, -33, 88, 28, "#c4503f", { rx: 3 }), box(-44, -46, 88, 14, "#c4503f", { rx: 3 }), box(-44, -19, 88, 2.500, "#efe7d2"), ...[0, 1, 2, 3, 4].flatMap((one) => [box(-39 + one * 14, -30, 11, 9, "#ffdf9a"), box(-39 + one * 16, -43, 13, 7.500, "#ffdf9a")]), ...[-26, 25].flatMap((x) => [disc(x, -4.500, 5.500, "#141724"), disc(x, -4.500, 2.200, "#7d858c")]), box(36, -44, 7, 5, "#141724"));
+  const n9 = group({ transform: `translate(${street + 136} ${foot + 23}) scale(1.500)` }, box(-44, -33, 88, 28, "#c4503f", { rx: 3 }), box(-44, -46, 88, 14, "#c4503f", { rx: 3 }), box(-44, -19, 88, 2.500, "#efe7d2"), ...[0, 1, 2, 3, 4].flatMap((one) => [box(-39 + one * 14, -30, 11, 9, "#ffdf9a"), box(-39 + one * 16, -43, 13, 7.500, "#ffdf9a")]), ...[-26, 25].flatMap((x) => [disc(x, -4.500, 5.500, "#141724"), disc(x, -4.500, 2.200, "#7d858c")]), box(36, -44, 7, 5, "#141724"));
   const picture = svg("svg", { viewBox: `470 ${foot - 128} 420 168`, preserveAspectRatio: "xMidYMax slice", "aria-hidden": true }, made.is, roofs(0, 0, "none", 1, 0), n9, ...everyone, line("", "none", 0));
   const said = [
     "The bus was late as well. Pia thinks that somebody must be typing that, too.",
