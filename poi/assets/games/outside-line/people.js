@@ -132,7 +132,7 @@ export const figure = (look) => {
 
 /** What marks somebody who has noticed something. */
 export const mark = () => {
-  const plate = path("M-4.4-12.6h8.8v9.4h-2.8L0 0l-1.6-3.2h-2.8z", "#e5382b"), text = svg("text", { x: 0, y: -5.4, class: "sign", fill: "#fff6e0", "text-anchor": "middle" });
+  const plate = path("M-4.4-12.6h8.8v9.4h-2.8L0 0l-1.6-3.2h-2.8z", "#e5382b"), text = svg("text", { x: 0, y: -5.4, class: "sign", fill: "#fff6e0", "text-anchor": "middle", "font-size": 9 });
   const is = group({ opacity: 0 }, plate, text);
   return {
     is,

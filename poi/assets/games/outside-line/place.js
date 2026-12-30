@@ -28,7 +28,8 @@ const street = (job, tall, c) => {
   all.push(box(-900, -900, 2300, 900 + tall, look.sky));
   for (let band = 0; band < 3; band += 1) all.push(box(-900, tall - 120 + band * 36, 2300, 200, mix(look.sky, low, (band + 1) / 3)));
   for (let one = 0; one < 70; one += 1) all.push(disc(-420 + random() * 1300, tall - 130 - random() * 330, 0.4 + random() * 0.7, "#f3ead0", { opacity: 0.35 + random() * 0.5 }));
-  all.push(disc(505, -62, 19, "#f6ecd0"), disc(512, -67, 17, look.sky));
+  const [mx, my] = tall > HIGH * 2 ? [508, -24] : [448, tall - 226];
+  all.push(disc(mx, my, 19, "#f6ecd0"), disc(mx + 7, my - 5, 17, look.sky));
   for (const [depth, high, wide] of [[0.12, 120, 58], [0.3, 78, 74]]) {
     const colour = mix(look.sky, depth < 0.2 ? "#4d6486" : "#0a0e1a", depth < 0.2 ? 0.26 : 0.5);
     for (let x = -460; x < 940;) {
@@ -48,7 +49,7 @@ const street = (job, tall, c) => {
   if (!look.sea) all.push(...Array.from({ length: 24 }, (_, one) => box(-440 + one * 60, tall + 15, 26, 1.800, "#565564")));
   // A street lamp on one side, and the bus stop on the other.
   all.push(path(`M-46 ${tall - 75}l-24 ${75}h48z`, "#ffdf9a", { opacity: 0.13 }), line(`M-46 ${tall}v-78`, "#12141f", 2.600), path(`M-52 ${tall - 75}h12l-2.500-8h-7z`, "#12141f"), box(-50.500, tall - 76, 9, 3, "#ffdf9a"));
-  if (!look.sea) all.push(line(`M524 ${tall}v-52`, "#12141f", 2), box(515, tall - 62, 18, 13, "#efe7d2", { rx: 1 }), svg("text", { x: 524, y: tall - 52.400, class: "sign", "font-size": 9, "text-anchor": "middle", fill: "#2a2b38" }, "N9"), box(540, tall - 12, 34, 2.200, "#12141f"), line(`M544 ${tall - 10}v10M570 ${tall - 10}v10`, "#12141f", 1.800));
+  if (job.isHome) all.push(line(`M524 ${tall}v-52`, "#12141f", 2), box(515, tall - 62, 18, 13, "#efe7d2", { rx: 1 }), svg("text", { x: 524, y: tall - 52.400, class: "sign", "font-size": 9, "text-anchor": "middle", fill: "#2a2b38" }, "N9"), box(540, tall - 12, 34, 2.200, "#12141f"), line(`M544 ${tall - 10}v10M570 ${tall - 10}v10`, "#12141f", 1.800));
   return group({}, ...all);
 };
 
@@ -104,7 +105,7 @@ export const place = (job) => {
     const wide = look.sign.length * 7.400 + 18, y = { gable: -13, mansard: -12, pediment: -4.500, flat: -5, saw: 9, chimneys: 0 }[look.kind];
     const board = look.kind === "saw" ? -18 : y - 9;
     all.push(group({}, ...(look.kind === "pediment" ? [] : [box(240 - wide / 2, board - 2, wide, 14, "#17202a", { rx: 1 }), box(240 - wide / 2, board - 2, wide, 14, "none", { rx: 1, stroke: "#e9c86a", "stroke-width": 0.9 })]),
-      svg("text", { x: look.kind === "pediment" ? 44 : 240, y: look.kind === "pediment" ? -20 : board + 8.300, class: "sign", "text-anchor": "middle", "font-size": 9.500, "letter-spacing": 1.500, fill: look.kind === "pediment" ? mix(look.body, "#fff6e0", 0.6) : "#ffdf9a" }, look.sign)));
+      svg("text", { x: 240, y: look.kind === "pediment" ? -1.700 : board + 8.300, class: "sign", "text-anchor": "middle", "font-size": look.kind === "pediment" ? 8.500 : 9.500, "letter-spacing": look.kind === "pediment" ? 6 : 1.500, fill: look.kind === "pediment" ? "#fff6e0" : "#ffdf9a" }, look.sign)));
   }
   return { is: group({}, ...all, ...hang), lamps, base, tall, room, up: 50 };
 };

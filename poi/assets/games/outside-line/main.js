@@ -5,9 +5,9 @@ import { ask, beginHome, go, typistStep, youStep } from "./home.js";
 import { HOME, HOPS, JOBS } from "./jobs.js";
 import { homeRobot, robot } from "./robot.js";
 import { house, strip } from "./scene.js";
-import { RATE, RULES, ahead, begin, hold, isHidden, isLaden, order, pull, step, traceAt } from "./sim.js";
+import { RATE, ahead, begin, hold, isHidden, isLaden, order, pull, step, traceAt, wayLeft } from "./sim.js";
 import { tune } from "./tune.js";
-import { LOST, SAYS, TYPES } from "./words.js";
+import { LOST, SAYS, TYPES, YOURS } from "./words.js";
 
 const VERSION = 2;
 const at = (all, one) => all[Math.min(Math.max(one, 0), all.length - 1)];
@@ -15,8 +15,9 @@ const at = (all, one) => all[Math.min(Math.max(one, 0), all.length - 1)];
 export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) => {
   const host = stage.getRootNode().host, music = tune(sound);
   let kept = { ...fresh(), ...save.read(VERSION) }, screen = "rack", chosen, job, picked = [], state, view, letters = "", isFrozen = false, plays = 0, path = [], bot, shape = [1, 1, false];
-  let speech = { text: "", until: 0 }, told = new Set(), backs = [], feet = 0, after, shown;
-  const keep = () => save.write(VERSION, kept);
+  let speech = { text: "", until: 0 }, told = new Set(), backs = [], feet = 0, shown;
+  const isShown = ["robot", "done", "refused", "end"].some((name) => asked.has(name));
+  const keep = () => { if (!isShown) save.write(VERSION, kept); };
 
   // --- What's always on the stage during a job.
 
@@ -29,10 +30,10 @@ export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) 
   stage.append(board, over);
 
   const show = (is) => { shown = is; over.replaceChildren(...(is ? [is] : [])); board.hidden = !view; over.classList.toggle("low", Boolean(is?.classList.contains("letter"))); };
-  const talk = (all, long = 3.500) => {
+  const talk = (all, long = 3.500, isYours = false) => {
     const text = Array.isArray(all) ? all[dice.below(all.length)] : all;
     if (!text) return;
-    speech = { text, until: state.tick + Math.max(long, text.length * 0.062) * RATE };
+    speech = { text, isYours, until: state.tick + Math.max(long, text.length * 0.062) * RATE };
     say(text);
   };
 
@@ -42,20 +43,21 @@ export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) 
     view = undefined;
     screen = "rack";
     if (kept.isOver) { screen = "ending"; show(ending(kept, () => { kept = fresh(); keep(); toRack(); })); return; }
-    if (isLast(kept)) { job = homeFor(kept); picked = HOME.route; enter(); return; }
+    if (isLast(kept) && !chosen?.isRefused && !chosen?.isDone) { home(); return; }
     const all = cards(kept);
-    if (!chosen || (!chosen.isDone && !all.some((one) => one.job === chosen.job && one.isLost === chosen.isLost))) chosen = all.find((one) => !one.isLost);
+    if (!chosen || (!chosen.isDone && !chosen.isRefused && !all.some((one) => one.job === chosen.job && one.isLost === chosen.isLost))) chosen = all.find((one) => !one.isLost);
     show(rack(kept, {
       chosen, choose: (one) => { chosen = one; toRack(); }, take: (one) => { job = one; picked = []; toRoute(); },
-      changed: (one) => { keep(); chosen = undefined; screen = "said"; show(html("div", { className: "desk" }, letter("You said no", [one.refused, one.id === "petition" && "He's had a word with the car park. It won't have you, unless somebody sends flowers."], [["Back to the cards", toRack]]))); },
+      no: (one) => { keep(); chosen = { job: one, isRefused: true }; toRack(); }, on: () => { chosen = undefined; toRack(); },
     }));
   };
-  const toRoute = () => {
+  const toRoute = (isPicking = false) => {
     view = undefined;
     screen = "route";
     const all = machines(kept, job);
-    if (!picked.length) picked = job.route.filter((id) => all.some((one) => one.id === id && !one.isShut));
-    const made = route(kept, job, { picked, change: (now) => { picked = now; toRoute(); }, ring: enter, back: toRack, spent: () => { keep(); toRoute(); } });
+    if (!picked.length && !isPicking) picked = job.route.filter((id) => all.some((one) => one.id === id && !one.isShut));
+    const last = picked.at(-1);
+    const made = route(kept, job, { picked, last, change: (now) => { picked = now; toRoute(true); }, ring: enter, back: toRack, spent: () => { keep(); toRoute(); } });
     show(made.is);
     view = { route: made.sky };
     board.hidden = true;
@@ -96,7 +98,7 @@ export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) 
   const layOrders = () => {
     if (view.isHome) {
       const legs = (text, way, name) => press(text, () => { if (isOn()) go(state, way); }, { ariaLabel: name });
-      orders.replaceChildren(legs("◀", -1, "Walk left"), legs("▶", 1, "Walk right"), press("Door!", () => shout("d")), press("Phone!", () => shout("p")), press("Lights!", () => shout("l")));
+      orders.replaceChildren(legs("Left", -1, "Walk left"), legs("Right", 1, "Walk right"), press("Door!", () => shout("d")), press("Phone!", () => shout("p")), press("Lights!", () => shout("l")));
       orders.dataset.floor = "home";
       return;
     }
@@ -142,10 +144,23 @@ export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) 
   host.addEventListener("keydown", key);
   host.addEventListener("keyup", lift);
 
+  /** The last night is started by whoever has read what it is. */
+  const home = () => {
+    job = homeFor(kept);
+    picked = HOME.route;
+    enter();
+    screen = "said";
+    show(letter("Outside Line", [
+      "Nobody has a card for you tonight. Pia rings instead. There are men with hats on in your building, and she's at the dentist's, at the keyboard.",
+      "“You fetch the cat, and I'll do the doors. It's only typing.”",
+      `Hold an arrow to walk. D, P or L asks her for a door, a phone or the lights, and she'll find the key in the end. The last bus is in ${HOME.bus} seconds.`,
+    ], [["Pick up the cat", () => { show(); screen = "job"; host.focus({ preventScroll: true }); }]]));
+  };
+
   // --- After it.
 
-  /** The nearest place to go on from that isn't where it had already gone wrong. */
-  const back = () => backs.findLast((one) => state.tick - one.tick > 3 * RATE);
+  /** The latest place to go on from that's far enough back, and that leaves enough time to get out. */
+  const back = () => backs.findLast((one) => state.tick - one.tick > 3 * RATE && (!(one.trace.is || one.isHome) || one.hold - one.trace.at > wayLeft(one) * 1.25));
   const lose = () => {
     const [title, line] = LOST[job.isHome && state.over === "caught" ? "home" : state.over], from = back();
     screen = "end";
@@ -156,7 +171,7 @@ export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) 
   };
   const finish = () => {
     screen = "end";
-    if (job.isHome) { settle(kept, HOME, []); keep(); after = state.tick + 2 * RATE; toRack(); return; }
+    if (job.isHome) { settle(kept, HOME, []); keep(); toRack(); return; }
     const isNew = kept.jobs[job.id] !== "done", names = state.wire.slice(0, -1).filter((_, one) => state.names[one + 1]).map(({ id }) => id);
     settle(kept, job, names);
     keep();
@@ -165,12 +180,13 @@ export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) 
       job.done,
       where.length ? `Your name's still in the ${where.join(" and the ").replace(/ and the (?=.* and )/g, ", the ")}.${isNew ? " Somebody will read it, two jobs from now." : ""}` : "You left your name nowhere.",
     ], [["Back to the cards", () => { chosen = undefined; toRack(); }]]));
+    chosen = undefined;
   };
 
   const hear = ([kind, about]) => {
     music.hear(kind, about);
     if (kind === "stairs" || kind === "got") { const now = structuredClone(state); now.events.length = 0; if (!state.guards.some((guard) => guard.sees)) backs.push(now); }
-    if (view.isHome) { if (TYPES[kind] && (kind !== "asked" || dice() < 0.5)) talk(TYPES[kind], 2.200); else if (kind === "excuse") talk(SAYS.excuse); else if (kind === "band") talk("That's Bettina!"); return; }
+    if (view.isHome) { if (TYPES[kind] && (kind !== "asked" || dice() < 0.5)) talk(TYPES[kind], 2.200); else if (kind === "excuse") talk(YOURS, 3, true); else if (kind === "band") talk("That's Bettina!"); return; }
     if (kind === "waits" && state.orders.some(({ name }) => name[0] === "d")) return;
     if (kind === "got" && job.coach.some(([when]) => !told.has(when) && when(state))) return;
     if (kind === "held") talk(isHidden(state) ? SAYS.hidden : SAYS.held, 2); else if (SAYS[kind]) talk(SAYS[kind], kind === "excuse" ? 3 : 2.500);
@@ -199,7 +215,7 @@ export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) 
   for (const id of (asked.get("refused") ?? "").split(",").filter(Boolean)) kept.jobs[id] = "refused";
   const wanted = asked.get("job");
   if (asked.has("end")) kept.isOver = true;
-  if (wanted === "home" || wanted === "11") { job = homeFor(kept); picked = HOME.route; enter(); } else if (wanted) {
+  if (wanted === "home") { home(); if (asked.has("at")) { show(); screen = "job"; } } else if (wanted) {
     job = JOBS.find(({ id }) => id === wanted) ?? at(JOBS, (Number(wanted) || 1) - 1);
     if (asked.has("hops")) { picked = asked.get("hops").split(",").filter((id) => HOPS.some((one) => one.id === id)); enter(); } else toRoute();
   } else toRack();
@@ -225,8 +241,9 @@ export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) 
       music.trace(screen === "job" && state?.trace.is ? 1 - traceAt(state) / state.wire.length : undefined);
       if (!view?.house) return;
       const isCalm = settings.calm;
-      view.house.draw(state, { soon: path, text: state.tick < speech.until && !shown ? speech.text : "", isCalm });
-      view.strip.draw(state, { isCalm });
+      const text = state.tick < speech.until && !shown ? speech.text : "", isHers = view.isHome && !speech.isYours;
+      view.house.draw(state, { soon: path, text: isHers ? "" : text, isCalm });
+      view.strip.draw(state, { isCalm, text: isHers ? text : "" });
       layOrders();
       const seconds = Math.max(0, Math.ceil((state.hold - state.trace.at) / RATE)), isTimed = view.isHome || state.trace.is;
       const [many, what] = left.children;

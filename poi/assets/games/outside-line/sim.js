@@ -291,7 +291,7 @@ const wireStep = (state) => {
     const at = orderAt(state, one), end = one.name[0] === "w" ? Number(one.name.slice(1)) : state.wire.length;
     for (; one.past < Math.min(Math.floor(at), state.wire.length - 1); state.names[one.past] = true) one.past += 1;
     (at >= end ? landing : going).push(one);
-    if (trace.is && !one.met && at >= from) {
+    if (trace.is && !state.isHome && !one.met && at >= from) {
       one.met = true;
       trace.at += RULES.gain;
       state.events.push(["met", one.name]);
@@ -335,6 +335,18 @@ export const step = (state, { walks = piaStep, types } = {}) => {
   state.guards.forEach((guard, index) => guardStep(state, guard, index));
   walks(state);
   if (!state.over) look(state);
+};
+
+/** How many steps the rest of the way takes, when nothing is in it. */
+export const wayLeft = (state) => {
+  const { path, pia } = state;
+  let left = 0, { floor, x } = pia;
+  for (const next of path.slice(pia.leg)) {
+    left += next.floor === floor ? (Math.abs(next.x - x) / (state.isBig && (pia.got || next.what !== "work") ? RULES.laden : RULES.walk)) * RATE : RULES.stairs;
+    if (next.what === "work") left += RULES.work;
+    ({ floor, x } = next);
+  }
+  return left;
 };
 
 /** Where Pia is in each of the next steps, if nothing more is said to her. */

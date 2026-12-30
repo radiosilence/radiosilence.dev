@@ -19,27 +19,36 @@ const wrap = (text, most) => {
   return lines;
 };
 
-/** Something said, beside whoever says it. */
-const bubble = (fill, ink, size) => {
+/** Something said. It goes on the road for the ground floor, over the roof for the top one, and otherwise beside whoever says it. */
+const bubble = (fill, ink, size, most = 38) => {
   const back = path("", fill), words = group({}), is = group({ opacity: 0, "pointer-events": "none" }, back, words);
   let was, wide = 0, high = 0;
   return {
     is,
-    /** `side` is 1 for the right of `x`, and `from` and `to` are as far as it may reach. */
-    draw(text, x, y, side, from, to) {
+    /** `side` is 1 for the right of `x`, `from` and `to` are as far as it may reach, and `off` is how far down the road is, or up the roof. */
+    draw(text, x, y, side, from, to, off) {
       move(is, { opacity: text ? 1 : 0 });
       if (!text) return;
       if (text !== was) {
-        const lines = wrap(text, 27);
+        const lines = wrap(text, most);
         was = text;
-        wide = Math.max(...lines.map((one) => one.length)) * size * 0.56 + 13;
-        high = lines.length * size * 1.22 + 8;
         words.replaceChildren(...lines.map((one, many) => svg("text", { x: 6.500, y: at(4 + size * (0.86 + many * 1.22)), fill: ink, "font-size": size }, one)));
+        wide = Math.max(...[...words.children].map((one) => one.getComputedTextLength?.() || one.textContent.length * size * 0.5)) + 13;
+        high = lines.length * size * 1.22 + 8;
       }
-      const goes = side > 0 ? x + 9 + wide < to ? 1 : -1 : x - 9 - wide > from ? -1 : 1;
-      const left = goes > 0 ? x + 9 : x - 9 - wide, top = y - high + 6;
+      let left, top, tail;
+      if (off) {
+        left = Math.max(from, Math.min(to - wide, x - wide * (side > 0 ? 0.2 : 0.8)));
+        top = off > 0 ? y + off : y + off - high;
+        const foot = Math.max(9, Math.min(wide - 9, x - left));
+        tail = off > 0 ? `M${at(foot - 4)} 1L${at(x - left)} ${at(-off + 9)}L${at(foot + 4)} 1z` : `M${at(foot - 4)} ${at(high - 1)}L${at(x - left)} ${at(high - off - 38)}L${at(foot + 4)} ${at(high - 1)}z`;
+      } else {
+        const goes = side > 0 ? x + 9 + wide < to ? 1 : -1 : x - 9 - wide > from ? -1 : 1;
+        left = goes > 0 ? x + 9 : x - 9 - wide;
+        top = y - 34;
+        tail = goes > 0 ? "M1 6L-6 7.500L1 13z" : `M${at(wide - 1)} 6L${at(wide + 6)} 7.500L${at(wide - 1)} 13z`;
+      }
       move(is, { transform: `translate(${at(left, top)})` });
-      const tail = goes > 0 ? `M1 ${at(high - 11)}L-6 ${at(high - 1)}L8 ${at(high - 3)}z` : `M${at(wide - 1, high - 11)}L${at(wide + 6, high - 1)}L${at(wide - 8, high - 3)}z`;
       move(back, { d: `M3 0H${at(wide - 3)}q3 0 3 3V${at(high - 3)}q0 3-3 3H3q-3 0-3-3V3q0-3 3-3z${tail}` });
     },
   };
@@ -74,28 +83,28 @@ export const strip = (job, hops, { isHome = false } = {}) => {
       ends.push([x + made.top[0], foot + made.top[1]]);
       made.is.setAttribute("transform", `translate(${at(x)} ${foot})`);
       const isMachine = !isHome && one > 0 && one < ids.length - 1;
-      const text = isHome ? ["Pia, at the dentist's", "You"][one] : isMachine ? isNarrow ? `W${one}` : `W${one} ${name}` : one ? isNarrow ? "" : "Pia" : isNarrow ? "" : "You";
-      const label = svg("text", { x: at(x), y: isNarrow ? 144 : 142, class: "sign", "text-anchor": "middle", "font-size": isNarrow ? 21 : 10.500, fill: ENAMEL }, text);
+      const text = isHome ? ["Pia", isNarrow ? "" : "You"][one] : isMachine ? isNarrow ? `W${one}` : `W${one} ${name}` : one ? isNarrow ? "" : "Pia" : isNarrow ? "" : "You";
+      const label = svg("text", { x: at(x), y: isNarrow ? 144 : 142, class: "sign", "text-anchor": "middle", "font-size": isNarrow ? 19 : 11.500, fill: ENAMEL }, text);
       all.push(group(isMachine ? { "data-hop": one } : {}, box(x - step / 2, foot - 80, step, 110, "transparent"), made.is, label));
       return made;
     });
-    const over = wire(ends, Math.min(17, 5 + step / 11)), man = tracer(), hot = line("", ALARM, 2.200), lamps = group({}), coach = isHome ? bus() : undefined, typist = isHome ? figure(PIA) : undefined;
+    const over = wire(ends, Math.min(17, 5 + step / 11)), man = tracer(), hot = line("", ALARM, 2.200), lamps = group({}), coach = isHome ? bus() : undefined, typist = isHome ? figure(PIA) : undefined, says = bubble(ENAMEL, INK, isNarrow ? 20 : 15, isNarrow ? 22 : 34);
     all.push(line(over.draw(0, over.last), "#c9cfbf", 1.300), hot, man.is, lamps);
     if (isHome) {
       const desk = 122;
       typist.is.setAttribute("transform", `translate(${desk} ${foot - 1}) scale(1.900)`);
-      all.push(typist.is, box(desk + 11, foot - 33, 34, 3, "#8d5530"), box(desk + 14, foot - 30, 3, 30, "#6b3b22"), box(desk + 40, foot - 30, 3, 30, "#6b3b22"), path(`M${desk + 22} ${foot - 33}l3-3h14l3 3z`, "#d9cdb4"), box(desk + 28, foot - 55, 18, 15, "#d9cdb4", { rx: 1.500 }), box(desk + 26.500, foot - 53, 2, 11, "#9fe0d8"), box(desk + 35, foot - 40, 4, 4, "#a89c86"), coach);
+      all.push(typist.is, box(desk + 11, foot - 33, 34, 3, "#8d5530"), box(desk + 14, foot - 30, 3, 30, "#6b3b22"), box(desk + 40, foot - 30, 3, 30, "#6b3b22"), path(`M${desk + 22} ${foot - 33}l3-3h14l3 3z`, "#d9cdb4"), box(desk + 28, foot - 55, 18, 15, "#d9cdb4", { rx: 1.500 }), box(desk + 26.500, foot - 53, 2, 11, "#9fe0d8"), box(desk + 35, foot - 40, 4, 4, "#a89c86"), coach, says.is);
     }
     is.replaceChildren(...all);
     is.setAttribute("viewBox", `0 0 ${at(wide)} 150`);
-    parts = { nodes, over, man, hot, lamps, wide, foot, coach, typist, isNarrow };
+    parts = { nodes, over, man, hot, lamps, wide, foot, coach, typist, says, isNarrow };
   };
   return {
     is,
     size(w, h, isNarrow) { const now = `${w} ${h} ${isNarrow}`; if (now !== was && w && h) build(Math.max(isNarrow ? 420 : 640, (w / h) * 150), isNarrow); was = now; },
-    draw(state, { isCalm }) {
+    draw(state, { isCalm, text }) {
       if (!parts.nodes) return;
-      const { nodes, over, man, hot, lamps, foot, coach, typist } = parts;
+      const { nodes, over, man, hot, lamps, foot, coach, typist, says } = parts;
       if (!state) { nodes.forEach((one, many) => one.says(many && many < nodes.length - 1 ? "dark" : "lit")); return; }
       const where = traceAt(state), isOn = state.trace.is && !state.isHome;
       man.draw(...over.at(where), where, isOn);
@@ -110,6 +119,7 @@ export const strip = (job, hops, { isHome = false } = {}) => {
         const gone = Math.min(1, state.trace.at / state.hold);
         coach.setAttribute("transform", `translate(${at(220 + (parts.wide - 320) * gone)} ${foot + 21}) scale(.95)`);
         typist.draw({ does: "type", tick: state.typist.keys.length && !isCalm ? state.tick : 20 });
+        says.draw(text, 176, parts.isNarrow ? 82 : 58, 1, 0, parts.wide);
       }
     },
   };
@@ -137,35 +147,43 @@ export const house = (job, { isHome = false } = {}) => {
   const doors = job.doors.map(([floor, x]) => door(job, room, [x * 10, base(floor)]));
   layer(...doors.map((one) => one.is));
   const guards = job.guards.map((_, one) => { const made1 = figure((isHome ? SEARCHERS : GUARDS)[one % 3]), sign = mark(); return { ...made1, sign }; });
+  const calls = job.guards.map(() => bubble("#cfdcea", INK, 7.200, 24));
+  layer(...calls.map((one) => one.is));
   layer(...guards.map((one) => one.is));
   const lead = figure(isHome ? YOU : PIA), sign = mark(), carried = thing(job.thing);
   lead.is.firstChild.append(carried);
   carried.setAttribute("transform", job.isBig ? "translate(-5 -11)" : isHome ? "translate(5 -14) scale(.8)" : "translate(5.500 -9) scale(.62)");
   layer(lead.is, sign.is, ...guards.map((one) => one.sign.is));
-  const calls = job.guards.map(() => bubble("#cfdcea", INK, 7.200)), says = bubble(ENAMEL, INK, 8.600), stood = box(0, 0, 0, 2.400, PIA.coat);
-  layer(...calls.map((one) => one.is), says.is, stood);
+  const says = bubble(ENAMEL, INK, 8.600, 44), stood = box(0, 0, 0, 2.400, PIA.coat);
+  layer(stood);
   let plates = { d: [], p: [], l: [] }, shape = [1, 1, false], seen = "";
   const plating = layer();
+  layer(says.is);
   const buildPlates = (scale) => {
-    const top = (floor) => base(floor) - HIGH + 17;
-    plates = {
-      d: job.doors.map(([floor, x], one) => plate(`d${one + 1}`, x * 10, top(floor), scale)), p: job.phones.map(([floor, x], one) => plate(`p${one + 1}`, x * 10, top(floor), scale)),
-      l: job.lights.map(([floor, from, to], one) => plate(`l${one + 1}`, (from + to) * 5, top(floor), scale)),
-    };
+    const top = (floor) => base(floor) - HIGH + 17, spots = { d: [], p: [], l: [] }, apart = 21.500 * scale;
+    // Lights are the only ones that may move over: a plate for anything else is right above what it's for.
+    job.doors.forEach(([floor, x]) => spots.d.push([floor, x * 10]));
+    job.phones.forEach(([floor, x]) => spots.p.push([floor, x * 10]));
+    job.lights.forEach(([floor, from, to]) => {
+      const near = [...spots.d, ...spots.p, ...spots.l].filter(([on]) => on === floor).map(([, x]) => x), middle = (from + to) * 5;
+      const free = Array.from({ length: 41 }, (_, one) => middle + (one % 2 ? -1 : 1) * Math.ceil(one / 2) * 4).find((x) => near.every((one) => Math.abs(one - x) >= apart));
+      spots.l.push([floor, free ?? middle]);
+    });
+    plates = Object.fromEntries(Object.entries(spots).map(([letter, all]) => [letter, all.map(([floor, x], one) => plate(`${letter}${one + 1}`, x, top(floor), scale))]));
     plating.replaceChildren(...Object.values(plates).flat().map((one) => one.is));
   };
   buildPlates(1);
   let view = [0, 0, 1, 1], eye;
 
   const frame = (state) => {
-    const [w, h, isNarrow] = shape, high = made.tall + (isNarrow ? 40 : 74 - made.tall * 0.06), tall = isNarrow ? Math.max(high, 235 * (h / w)) : Math.max(high, 566 * (h / w)), wide = tall * (w / h);
+    const [w, h, isNarrow] = shape, high = made.tall + (isNarrow ? 62 : 94 - made.tall * 0.07), tall = isNarrow ? Math.max(high, 235 * (h / w)) : Math.max(high, 566 * (h / w)), wide = tall * (w / h);
     let x = ACROSS / 2 - wide / 2;
     if (wide < 530) {
       const wants = state.pia.x * 10 + (isHome ? 0 : state.pia.way * wide * 0.16);
       eye = eye === undefined ? wants : eye + (wants - eye) * 0.06;
       x = Math.max(-22, Math.min(502 - wide, eye - wide / 2));
     }
-    view = [x, made.tall + (isNarrow ? 10 : 19) - tall, wide, tall];
+    view = [x, made.tall + 37 - tall, wide, tall];
     const now = at(...view);
     if (now !== seen) is.setAttribute("viewBox", now);
     seen = now;
@@ -175,14 +193,14 @@ export const house = (job, { isHome = false } = {}) => {
     const { is: body, draw, sign: note, high } = guards[one], foot = base(guard.floor), far = reach(state, guard) * 10, isWalking = guard.does === "walk" || (["answer", "heard"].includes(guard.does) && guard.left <= 0);
     put(body, guard.floor, guard.x);
     draw({ far: guard.x * 10 * guard.way + 400, way: guard.way, tick: state.tick + one * 40, isAway: guard.does === "talk", does: guard.does === "talk" ? "phone" : isWalking ? "walk" : "stand" });
-    const from = guard.x * 10 + guard.way * 5, to = guard.x * 10 + guard.way * far;
+    const from = guard.x * 10 + guard.way * 5, to = Math.max(0, Math.min(ACROSS, guard.x * 10 + guard.way * far));
     move(beams[one], { d: far > 6 ? `M${at(from, foot - 24)}L${at(to, foot - 37)}V${at(foot)}H${at(guard.x * 10 + guard.way * 9)}L${at(from, foot - 21)}z` : "", opacity: guard.sees ? 0.62 : 0.3 });
     const says1 = guard.sees || guard.does === "excuse" ? "!" : guard.does === "heard" ? "?" : guard.does === "answer" ? "?" : "";
     note.draw(says1, guard.sees || guard.does === "excuse" ? ALARM : "#4a5a78");
     move(note.is, { transform: `translate(${at(guard.x * 10, foot - high - 1)})` });
     const isIn = guard.x * 10 > view[0] && guard.x * 10 < view[0] + view[2];
     const talks = state.friends?.widow && one === 2 && guard.left > 60 * 100 ? "It's plum, is it? Go on, then." : CALLS[(one * 3 + guard.phone * 4 + job.name.length + (state.phones[guard.phone]?.calls ?? 0)) % CALLS.length];
-    calls[one].draw(guard.does === "talk" && isIn ? state.isBand && guard.floor === 1 ? "Is that a tuba?" : talks : "", guard.x * 10, foot - 38, guard.way, view[0] + 3, view[0] + view[2] - 3);
+    calls[one].draw(guard.does === "talk" && isIn ? state.isBand && guard.floor === 1 ? "Is that a tuba?" : talks : "", guard.x * 10, foot + 1, guard.way, view[0] + 3, view[0] + view[2] - 3);
   };
 
   return {
@@ -225,7 +243,7 @@ export const house = (job, { isHome = false } = {}) => {
       sign.draw(pia.does === "wait" && !isHome ? "?" : "", "#c98a1f");
       move(sign.is, { transform: `translate(${at(pia.x * 10, base(floor) - lead.high - 1)})` });
       move(stood, { x: at(pia.x * 10 - 10), y: at(base(floor) - lead.high - 5), width: pia.held && !isIn && !isHome ? at((pia.patience / RULES.patience) * 20) : 0 });
-      says.draw(text, pia.x * 10, base(floor) - 30, -(pia.way || 1), view[0] + 3, view[0] + view[2] - 3);
+      says.draw(text, pia.x * 10, base(floor), -(pia.way || 1), view[0] + 4, view[0] + view[2] - 4, pia.does === "stairs" ? 0 : !pia.floor ? 15 : pia.floor === job.floors - 1 ? -62 : 0);
 
       let d = "", before;
       soon.slice(0, 3 * RATE).forEach((one, many) => { if (many % 5 || one.does === "stairs") return; d += `${before?.floor === one.floor ? "L" : "M"}${at(one.x * 10, base(one.floor) - 1.500)}`; before = one; });

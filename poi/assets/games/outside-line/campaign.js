@@ -4,7 +4,7 @@ import { HOME, HOPS, JOBS } from "./jobs.js";
 
 export const FLOWERS = 60;
 /** How many cards have to be dealt with, one way or the other, before the next one comes. */
-const COMES = { teeth: 0, umbrella: 1, overdue: 2, piano: 3, petition: 4, clinic: 4, hotel: 5, brass: 6, box: 7, pell: 7 };
+const COMES = { teeth: 0, umbrella: 1, overdue: 1, piano: 2, petition: 3, clinic: 4, hotel: 4, brass: 5, box: 6, pell: 6 };
 
 export const fresh = () => ({ nights: 0, word: 0, money: 0, jobs: {}, due: {}, shut: {}, isOver: false });
 const settled = ({ jobs }) => Object.keys(jobs).length;
@@ -12,7 +12,8 @@ const isWilling = (kept, { needs }) => !needs || needs(kept);
 
 /** The cards in the rack. One that's lost would have been there if it weren't for something that the player did. */
 export const cards = (kept) => JOBS.filter(({ id }) => COMES[id] <= settled(kept) && !kept.jobs[id])
-  .map((job) => ({ job, isLost: !isWilling(kept, job) })).filter(({ job, isLost }) => !isLost || job.lost);
+  .map((job) => ({ job, isLost: !isWilling(kept, job) })).filter(({ job, isLost }) => !isLost || job.lost)
+  .sort((a, b) => a.isLost - b.isLost);
 /** It's time for the last job when nobody has anything else to ask. */
 export const isLast = (kept) => !kept.isOver && !cards(kept).some(({ isLost }) => !isLost);
 

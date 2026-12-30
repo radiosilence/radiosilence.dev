@@ -32,6 +32,8 @@ export const TYPES = {
   stairs: ["Mind the third step."],
   bumped: ["It's coming. It's coming."],
 };
+/** The player, on the last night, to somebody who has asked. */
+export const YOURS = ["“Evening. Mind the pram.”", "“The gas? Two doors down.”", "“He's not mine. He's just warm.”"];
 export const LOST = {
   caught: ["They've got Pia", "She'll be out by teatime. She's telling them about her knees."],
   traced: ["He's found you", "He got to the end of the wire, and he was very polite about it. Pia left by a window."],
