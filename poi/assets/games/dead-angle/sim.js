@@ -2,18 +2,23 @@ import { LEVELS, WORLD_H, WORLD_W } from "./levels.js";
 
 export const PLAYER_R = 12;
 export const ENEMY_R = 13;
+export const FIRE_CD_MAX = 11;
+const FIRE_BUFFER_STEPS = 9;
 const PLAYER_SPEED = 3.7;
 const DASH_SPEED = 10.4;
 const DASH_STEPS = 11;
 const DASH_CD = 32;
-const BLIND_STEPS = 210; // 3.5s tactical crossing window
+const BLIND_STEPS = 210;
 const CAM_SHOT_RANGE = 285;
 const PHONE_CD = 240;
-const LOCK_GAIN = 1 / 34; // ~0.57s inside a red cone triggers alarm
+const LOCK_GAIN = 1 / 34;
 const LOCK_DECAY = 1 / 24;
+// The dark hides the player as it hides the guards: out of every beam, they have to be this near to see anybody.
+const DARK_SIGHT = 95;
+// Nobody looks for the player until they first act, and for this long after.
+const ENTRY_STEPS = 75;
 const CELL = 40;
-const GRID_W = WORLD_W / CELL; // 24
-const GRID_H = WORLD_H / CELL; // 13.5 -> 14 rows
+const GRID_W = WORLD_W / CELL;
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
@@ -86,7 +91,6 @@ export function resolveCircleWalls(x, y, r, walls) {
           cx += (dx / d) * push;
           cy += (dy / d) * push;
         } else {
-          // Center inside rect: push out along nearest edge
           const left = cx - rx;
           const right = rx + rw - cx;
           const top = cy - ry;
@@ -106,7 +110,7 @@ export function resolveCircleWalls(x, y, r, walls) {
 export function computeVisibilityPoly(cam, walls) {
   const hfov = cam.fov * 0.5;
   const angles = [];
-  const samples = 18;
+  const samples = 20;
   for (let i = 0; i <= samples; i += 1) {
     angles.push(-hfov + (cam.fov * i) / samples);
   }
@@ -227,25 +231,114 @@ function findNextWaypoint(nav, sx, sy, tx, ty, walls) {
   return [(step % GRID_W) * CELL + CELL * 0.5, Math.floor(step / GRID_W) * CELL + CELL * 0.5];
 }
 
-const COMBO_TAGS = [
+// 52 distinct clinical-orthopaedic triage lines so jokes do not repeat in an evening.
+export const TRIAGE_DECK = [
   "PATELLA: REARRANGED",
-  "MENISCUS: RECOVERABLE",
   "PROGNOSIS: SIX WEEKS IN A BOOT",
+  "MENISCUS: RECOVERABLE",
   "ORTHOPAEDIC GROUP DISCOUNT",
   "BILLING CODE: 99-KNEE",
+  "CRUTCHES: COMPLIMENTARY",
+  "STAIRS: NOT RECOMMENDED",
+  "LIGAMENT: NEGOTIABLE",
+  "COPAY: OUT OF NETWORK",
+  "CARTILAGE: ON BACKORDER",
+  "GAIT: TEMPORARILY JAZZ",
+  "MARATHON: DEFERRED",
+  "TIBIA: MILDLY INCONVENIENCED",
+  "KNEE CAP: REVOKED",
   "FREQUENT PATIENT MILES",
   "ANATOMICALLY POLITE",
+  "ICE PACK: ADVISED",
+  "ELEVATION: MANDATORY",
+  "SQUATS: SUSPENDED",
+  "DEDUCTIBLE: SATISFIED",
+  "X-RAY: CONVERSATION STARTER",
+  "CAST: AUTOGRAPH READY",
+  "VALET PARKING: APPROVED",
+  "WORKERS COMP: PENDING",
+  "WALKING STICK: COMPLEMENTARY",
+  "REHAB: TUESDAY AND THURSDAY",
+  "ORTHOTICS: UPGRADED",
+  "SHIN: UNREMARKABLE",
+  "SPRINTING: CANCELLED",
+  "PIVOT: PERMANENTLY DEFERRED",
+  "JOINT VENTURE: DISSOLVED",
+  "BEND RADIUS: REDUCED",
+  "AMBULANCE: OPTIONAL",
+  "SPLINT: STANDARD ISSUE",
+  "LIMP: DISTINGUISHED",
+  "INSURANCE: READING THE FINE PRINT",
+  "PHYSIO: BOOKED THROUGH APRIL",
+  "TENDON: TAKING A SABBATICAL",
+  "STANDING DESK: RETIRED",
+  "FOOTWORK: RECONSIDERED",
+  "BALANCE: PHILOSOPHICAL",
+  "KNEE BRACE: EXECUTIVE TRIM",
+  "TREADMILL: FOR SALE",
+  "WAIT TIME: FOUR HOURS",
+  "DISCHARGE PAPERS: PRINTED",
+  "FOLLOW-UP: THREE TO FIVE WEEKS",
+  "STANCE: COMPROMISED",
+  "STEP COUNT: MODEST",
+  "ELEVATOR PASS: ISSUED",
+  "CHAIRS: HIGHLY RECOMMENDED",
+  "POSTURE: HORIZONTAL",
+  "REFERRAL: ORTHOPAEDICS",
 ];
 
-function pickTriageTag(state, enemy, combo) {
-  if (enemy.investigateReason === "phone") return "WRONG NUMBER";
-  if (enemy.kind === "enforcer" && enemy.windup > 0) return "MOMENTUM: CANCELLED";
-  if (enemy.kind === "tech" && enemy.repairing) return "WARRANTY: VOID";
-  if (combo >= 2 && combo <= COMBO_TAGS.length) return COMBO_TAGS[combo - 1];
-  return COMBO_TAGS[state.triageIndex++ % COMBO_TAGS.length];
+const SPECIAL_TAGS = {
+  phone: ["WRONG NUMBER", "PLEASE HOLD", "CALL SCREENED", "VOICEMAIL FULL"],
+  enforcer: ["MOMENTUM: CANCELLED", "RECOIL: ABSORBED", "HEAVY DUTY: LIGHTENED"],
+  tech: ["WARRANTY: VOID", "TICKET: CLOSED", "SERVICE CALL: CANCELLED", "OUT OF SCOPE"],
+};
+
+export function createTriageDeck(dice) {
+  const deck = [...TRIAGE_DECK];
+  for (let i = deck.length - 1; i > 0; i -= 1) {
+    const j = dice.below(i + 1);
+    const tmp = deck[i];
+    deck[i] = deck[j];
+    deck[j] = tmp;
+  }
+  return {
+    deck,
+    cursor: 0,
+    specialUsed: new Set(),
+  };
 }
 
-export function createState(levelIndex, dice) {
+function drawTriageTag(state, enemy) {
+  const bag = state.triageBag;
+  const pickSpecial = (key) => {
+    const opts = SPECIAL_TAGS[key];
+    for (let i = 0; i < opts.length; i += 1) {
+      if (!bag.specialUsed.has(opts[i])) {
+        bag.specialUsed.add(opts[i]);
+        return opts[i];
+      }
+    }
+    return null;
+  };
+
+  if (enemy.investigateReason === "phone") {
+    const s = pickSpecial("phone");
+    if (s) return s;
+  }
+  if (enemy.kind === "enforcer" && enemy.windup > 0) {
+    const s = pickSpecial("enforcer");
+    if (s) return s;
+  }
+  if (enemy.kind === "tech" && (enemy.repairing > 0 || enemy.repairTarget)) {
+    const s = pickSpecial("tech");
+    if (s) return s;
+  }
+  const tag = bag.deck[bag.cursor % bag.deck.length];
+  bag.cursor += 1;
+  return tag;
+}
+
+export function createState(levelIndex, dice, triageBag = null) {
   const idx = clamp(levelIndex, 0, LEVELS.length - 1);
   const def = LEVELS[idx];
   const walls = def.walls.map((w) => [...w]);
@@ -256,6 +349,7 @@ export function createState(levelIndex, dice) {
     angle: c.base + Math.sin(c.phase) * c.sweep,
     blind: 0,
     brownout: false,
+    brownoutWarn: 0,
     poly: [],
   }));
   const state = {
@@ -264,8 +358,9 @@ export function createState(levelIndex, dice) {
     walls,
     nav,
     dice,
+    triageBag: triageBag ?? createTriageDeck(dice),
     step: 0,
-    status: "playing", // playing | cleared | downed
+    status: "playing",
     player: {
       x: def.spawn[0],
       y: def.spawn[1],
@@ -280,6 +375,9 @@ export function createState(levelIndex, dice) {
       dashDx: 1,
       dashDy: 0,
       fireCd: 0,
+      fireBuffer: 0,
+      recoil: 0,
+      stride: 0,
       footTimer: 0,
       redLock: 0,
     },
@@ -299,6 +397,7 @@ export function createState(levelIndex, dice) {
       route: e.route,
       wp: 1 % e.route.length,
       wait: 0,
+      stride: i * 1.4,
       footTimer: (i * 7) % 20,
       alert: 0,
       windup: 0,
@@ -318,11 +417,11 @@ export function createState(levelIndex, dice) {
     bullets: [],
     rings: [],
     tracers: [],
-    tags: [],
+    activeTag: null,
     triageLog: [],
-    triageIndex: 0,
     events: [],
     alarmTimer: 0,
+    entry: ENTRY_STEPS,
     combo: 0,
     comboTimer: 0,
     maxCombo: 0,
@@ -335,8 +434,10 @@ export function createState(levelIndex, dice) {
     hitstop: 0,
     shake: 0,
     aimLock: null,
+    aimWorld: [def.spawn[0] + 100, def.spawn[1]],
     nearbyInteract: null,
     brownoutCam: -1,
+    brownoutWarnCam: -1,
     brownoutCountdown: 0,
   };
   for (let i = 0; i < state.cameras.length; i += 1) {
@@ -345,9 +446,9 @@ export function createState(levelIndex, dice) {
   return state;
 }
 
-function addTag(state, x, y, text, tone = "yellow", life = 115) {
-  state.tags.push({ x, y, text, tone, life, maxLife: life });
-  if (state.tags.length > 10) state.tags.shift();
+// Only one active floating callout at a time, placed clear of the operative.
+function setTag(state, x, y, text, tone = "yellow", life = 110) {
+  state.activeTag = { x, y, text, tone, life, maxLife: life };
 }
 
 function addRing(state, x, y, maxR, tone, life = 34) {
@@ -386,7 +487,6 @@ export function resolveAimLock(state, aimX, aimY) {
   const dx = Math.cos(ang);
   const dy = Math.sin(ang);
 
-  // 1. Enemy inside a friendly YELLOW cone with clear LOS
   let bestEnemy = null;
   let bestScore = Infinity;
   for (let i = 0; i < state.enemies.length; i += 1) {
@@ -404,7 +504,6 @@ export function resolveAimLock(state, aimX, aimY) {
   }
   if (bestEnemy) return { kind: "enemy", target: bestEnemy };
 
-  // 2. Active RED camera lens within tactical range and clear LOS
   let bestCam = null;
   let bestCamScore = Infinity;
   for (let i = 0; i < state.cameras.length; i += 1) {
@@ -423,7 +522,6 @@ export function resolveAimLock(state, aimX, aimY) {
   }
   if (bestCam) return { kind: "camera", target: bestCam };
 
-  // 3. Breakable comedy prop (espresso machine) with clear LOS
   for (let i = 0; i < state.props.length; i += 1) {
     const prop = state.props[i];
     if (prop.broken) continue;
@@ -434,7 +532,6 @@ export function resolveAimLock(state, aimX, aimY) {
     }
   }
 
-  // 4. Check if player is aiming at an enemy in a RED cone (for clear HUD feedback!)
   for (let i = 0; i < state.enemies.length; i += 1) {
     const e = state.enemies[i];
     if (!e.alive || !e.seenRed) continue;
@@ -454,13 +551,13 @@ function findNearbyInteract(state) {
     const j = state.junctions[i];
     const hasRed = state.cameras.some((c) => c.junction === j.id && c.side === "red");
     if (hasRed && dist(p.x, p.y, j.x, j.y) <= 62) {
-      return { kind: "junction", target: j, label: `[E] FLIP ${j.label}` };
+      return { kind: "junction", target: j, label: `Press E to flip ${j.label}` };
     }
   }
   for (let i = 0; i < state.phones.length; i += 1) {
     const ph = state.phones[i];
     if (ph.cd <= 0 && dist(p.x, p.y, ph.x, ph.y) <= 62) {
-      return { kind: "phone", target: ph, label: "[E] RING PAYPHONE" };
+      return { kind: "phone", target: ph, label: "Press E to ring payphone" };
     }
   }
   return null;
@@ -476,6 +573,9 @@ export function stepState(state, ctrl) {
   }
 
   state.step += 1;
+  if (state.entry < ENTRY_STEPS || ctrl.mx || ctrl.my || ctrl.fire || ctrl.dash || ctrl.use) {
+    state.entry = Math.max(0, state.entry - 1);
+  }
   if (state.shake > 0) state.shake = Math.max(0, state.shake - 0.55);
   if (state.alarmTimer > 0) state.alarmTimer -= 1;
   if (state.comboTimer > 0) {
@@ -483,21 +583,33 @@ export function stepState(state, ctrl) {
     if (state.comboTimer === 0) state.combo = 0;
   }
 
-  // Rolling brownout on Sector 5
+  // Rolling power drops with clear pre-blackout dim warning
   const br = state.level.brownout;
   if (br) {
+    const warnFor = br.warnFor ?? 90;
     const cycle = Math.floor(state.step / br.period);
     const inCycle = state.step % br.period;
     const targetIdx = cycle % state.cameras.length;
-    const isOff = inCycle >= br.period - br.offFor;
+    const offStart = br.period - br.offFor;
+    const warnStart = offStart - warnFor;
+    const isOff = inCycle >= offStart;
+    const isWarn = !isOff && inCycle >= warnStart;
+    const prevWarn = state.brownoutWarnCam;
     state.brownoutCam = isOff ? targetIdx : -1;
-    state.brownoutCountdown = isOff ? br.period - inCycle : br.period - br.offFor - inCycle;
+    state.brownoutWarnCam = isWarn ? targetIdx : -1;
+    state.brownoutCountdown = isOff ? br.period - inCycle : offStart - inCycle;
+    if (isWarn && prevWarn !== targetIdx) {
+      const c = state.cameras[targetIdx];
+      state.events.push({ kind: "brownout-warn", x: c.x });
+    }
     for (let i = 0; i < state.cameras.length; i += 1) {
-      state.cameras[i].brownout = isOff && i === targetIdx;
+      const cam = state.cameras[i];
+      cam.brownout = isOff && i === targetIdx;
+      cam.brownoutWarn = isWarn && i === targetIdx ? (inCycle - warnStart) / warnFor : 0;
     }
   }
 
-  // Update cameras and recompute exact visibility polygons
+  // Update cameras and recompute visibility polygons
   const tSec = state.step / 60;
   for (let i = 0; i < state.cameras.length; i += 1) {
     const cam = state.cameras[i];
@@ -516,13 +628,17 @@ export function stepState(state, ctrl) {
     }
   }
 
-  // Player movement and dash
+  // Player movement, dash, and buffered click
   const p = state.player;
   p.prevX = p.x;
   p.prevY = p.y;
   if (p.invuln > 0) p.invuln -= 1;
   if (p.dashCd > 0) p.dashCd -= 1;
   if (p.fireCd > 0) p.fireCd -= 1;
+  if (p.fireBuffer > 0) p.fireBuffer -= 1;
+  if (p.recoil > 0) p.recoil -= 1;
+
+  if (ctrl.fire) p.fireBuffer = FIRE_BUFFER_STEPS;
 
   let mx = clamp(ctrl.mx || 0, -1, 1);
   let my = clamp(ctrl.my || 0, -1, 1);
@@ -534,6 +650,8 @@ export function stepState(state, ctrl) {
 
   const aimX = ctrl.aimX ?? p.x + Math.cos(p.aim) * 100;
   const aimY = ctrl.aimY ?? p.y + Math.sin(p.aim) * 100;
+  state.aimWorld[0] = aimX;
+  state.aimWorld[1] = aimY;
   p.aim = Math.atan2(aimY - p.y, aimX - p.x);
 
   if (ctrl.dash && p.dash <= 0 && p.dashCd <= 0) {
@@ -546,7 +664,7 @@ export function stepState(state, ctrl) {
       p.dashDx = Math.cos(p.aim);
       p.dashDy = Math.sin(p.aim);
     }
-    state.events.push({ kind: "dash" });
+    state.events.push({ kind: "dash", x: p.x });
     addRing(state, p.x, p.y, 165, "white", 24);
     alertNearby(state, p.x, p.y, 165, "dash");
   }
@@ -560,6 +678,7 @@ export function stepState(state, ctrl) {
   } else if (mLen > 0.01) {
     nextX += mx * PLAYER_SPEED;
     nextY += my * PLAYER_SPEED;
+    p.stride += 0.28;
     p.footTimer += 1;
     if (p.footTimer >= 22) {
       p.footTimer = 0;
@@ -570,14 +689,14 @@ export function stepState(state, ctrl) {
 
   // Player red-cone lock-on check
   const pVis = visionAt(state, p.x, p.y);
-  if (pVis.red && p.dash <= 0) {
+  if (pVis.red && p.dash <= 0 && state.entry === 0) {
     p.redLock = Math.min(1, p.redLock + LOCK_GAIN);
-    if (state.step % 10 === 0) state.events.push({ kind: "red-tick", level: p.redLock });
+    if (state.step % 10 === 0) state.events.push({ kind: "red-tick", level: p.redLock, x: p.x });
     if (p.redLock >= 1) {
       p.redLock = 0.65;
       state.alarmTimer = 210;
-      state.events.push({ kind: "alarm" });
-      addTag(state, p.x, p.y - 22, "HOSTILE LOCK // INTERCEPT", "red", 85);
+      state.events.push({ kind: "alarm", x: p.x });
+      setTag(state, p.x, p.y - 26, "HOSTILE LOCK: INTERCEPT", "red", 85);
       addRing(state, p.x, p.y, 260, "red", 36);
       for (let i = 0; i < state.enemies.length; i += 1) {
         const e = state.enemies[i];
@@ -617,10 +736,9 @@ export function stepState(state, ctrl) {
       }
       state.conesFlipped += flippedCount;
       state.score += 150 * flippedCount;
-      addTag(state, j.x, j.y - 18, "FEED: REASSIGNED", "yellow", 95);
-      addRing(state, j.x, j.y, 170, "yellow", 30);
-      state.events.push({ kind: "flip" });
-      // Notify any alive Relay Tech to come reset this junction
+      setTag(state, j.x, j.y - 24, "FEED REASSIGNED", "yellow", 85);
+      addRing(state, j.x, j.y, 175, "yellow", 30);
+      state.events.push({ kind: "flip", x: j.x });
       for (let i = 0; i < state.enemies.length; i += 1) {
         const e = state.enemies[i];
         if (e.alive && e.kind === "tech" && !e.repairTarget) {
@@ -632,17 +750,19 @@ export function stepState(state, ctrl) {
       ph.cd = PHONE_CD;
       ph.ringTimer = 95;
       state.phonesRung += 1;
-      addTag(state, ph.x, ph.y - 18, "INCOMING CALL", "blue", 95);
+      setTag(state, ph.x, ph.y - 24, "INCOMING CALL", "blue", 85);
       addRing(state, ph.x, ph.y, ph.range, "blue", 44);
-      state.events.push({ kind: "phone" });
+      state.events.push({ kind: "phone", x: ph.x });
       alertNearby(state, ph.x, ph.y, ph.range, "phone");
     }
   }
 
-  // Resolve current aim lock and firing
+  // Resolve current aim lock and fire (with click buffer!)
   state.aimLock = resolveAimLock(state, aimX, aimY);
-  if (ctrl.fire && p.fireCd <= 0) {
-    p.fireCd = 11;
+  if (p.fireBuffer > 0 && p.fireCd <= 0) {
+    p.fireBuffer = 0;
+    p.fireCd = FIRE_CD_MAX;
+    p.recoil = 6;
     if (state.aimLock && state.aimLock.kind === "enemy") {
       const e = state.aimLock.target;
       e.alive = false;
@@ -651,14 +771,14 @@ export function stepState(state, ctrl) {
       state.comboTimer = 210;
       if (state.combo > state.maxCombo) state.maxCombo = state.combo;
       state.score += 200 * state.combo;
-      const tag = pickTriageTag(state, e, state.combo);
+      const tag = drawTriageTag(state, e);
       state.triageLog.push(tag);
-      addTag(state, e.x, e.y - 18, tag, "yellow", 130);
+      setTag(state, e.x, e.y - 22, tag, "yellow", 120);
       state.tracers.push({ ax: p.x, ay: p.y, bx: e.x, by: e.y, tone: "yellow", life: 12, maxLife: 12 });
       addRing(state, e.x, e.y, 190, "yellow", 28);
       state.hitstop = 3;
-      state.shake = 4.2;
-      state.events.push({ kind: "kneecap", combo: state.combo, tag });
+      state.shake = 4.0;
+      state.events.push({ kind: "kneecap", combo: state.combo, tag, x: e.x });
       alertNearby(state, e.x, e.y, 200, "shot");
     } else if (state.aimLock && state.aimLock.kind === "camera") {
       const cam = state.aimLock.target;
@@ -667,11 +787,11 @@ export function stepState(state, ctrl) {
       state.camsBlinded += 1;
       state.shotsTaken += 1;
       state.score += 50;
-      addTag(state, cam.x, cam.y + 20, "OPTIC NERVE: SUSPENDED", "blue", 100);
+      setTag(state, cam.x, cam.y + 24, "OPTIC NERVE: SUSPENDED", "blue", 95);
       state.tracers.push({ ax: p.x, ay: p.y, bx: cam.x, by: cam.y, tone: "blue", life: 11, maxLife: 11 });
       addRing(state, cam.x, cam.y, 210, "blue", 30);
-      state.shake = 2.4;
-      state.events.push({ kind: "blind" });
+      state.shake = 2.2;
+      state.events.push({ kind: "blind", x: cam.x });
       alertNearby(state, cam.x, cam.y, 210, "camera");
     } else if (state.aimLock && state.aimLock.kind === "prop") {
       const prop = state.aimLock.target;
@@ -680,24 +800,24 @@ export function stepState(state, ctrl) {
       state.score = Math.max(0, state.score - 100);
       const tag = "ESPRESSO MACHINE: NON-RECOVERABLE";
       state.triageLog.push(tag);
-      addTag(state, prop.x, prop.y - 16, tag, "red", 135);
+      setTag(state, prop.x, prop.y - 20, tag, "red", 125);
       state.tracers.push({ ax: p.x, ay: p.y, bx: prop.x, by: prop.y, tone: "red", life: 10, maxLife: 10 });
       addRing(state, prop.x, prop.y, 220, "white", 30);
-      state.events.push({ kind: "prop" });
+      state.events.push({ kind: "prop", x: prop.x });
       alertNearby(state, prop.x, prop.y, 220, "prop");
     } else {
-      // Strictly useless in the dark or inside a red cone!
       state.dryClicks += 1;
+      p.recoil = 2;
       const isRed = state.aimLock && state.aimLock.kind === "hostile-feed";
-      addTag(
+      setTag(
         state,
         p.x,
-        p.y - 22,
-        isRed ? "HOSTILE FEED // FLIP JUNCTION" : "NO VISUAL LOCK",
+        p.y - 26,
+        isRed ? "HOSTILE FEED: FLIP BREAKER" : "NO VISUAL LOCK",
         isRed ? "red" : "dim",
-        65,
+        55,
       );
-      state.events.push({ kind: "dry", red: isRed });
+      state.events.push({ kind: "dry", red: isRed, x: p.x });
     }
   }
 
@@ -715,8 +835,10 @@ export function stepState(state, ctrl) {
     if (e.alert > 0) e.alert -= 1;
 
     const dPlayer = dist(e.x, e.y, p.x, p.y);
-    const sightRange = e.kind === "enforcer" ? 215 : e.kind === "tech" ? 200 : 230;
+    const litSight = e.kind === "enforcer" ? 215 : e.kind === "tech" ? 200 : 230;
+    const sightRange = pVis.yellow || pVis.red ? litSight : DARK_SIGHT;
     const canSeePlayer =
+      state.entry === 0 &&
       (dPlayer <= sightRange || state.alarmTimer > 0) &&
       !segmentHitsWalls(e.x, e.y, p.x, p.y, state.walls);
 
@@ -727,7 +849,6 @@ export function stepState(state, ctrl) {
       e.investigateReason = "player";
     }
 
-    // Firing windup
     if (e.windup > 0) {
       e.windup -= 1;
       e.facing = e.aimAngle;
@@ -754,12 +875,11 @@ export function stepState(state, ctrl) {
           e.shootCd = 58;
         }
         addRing(state, e.x, e.y, 130, "red", 24);
-        state.events.push({ kind: "enemy-shot" });
+        state.events.push({ kind: "enemy-shot", x: e.x, heavy: e.kind === "enforcer" });
       }
       continue;
     }
 
-    // Start windup if player visible and in range
     const fireRange = e.kind === "enforcer" ? 210 : 280;
     if (canSeePlayer && dPlayer <= fireRange && e.shootCd <= 0) {
       e.aimAngle = Math.atan2(p.y - e.y, p.x - e.x);
@@ -768,7 +888,6 @@ export function stepState(state, ctrl) {
       continue;
     }
 
-    // Relay Tech junction repair priority
     let goalX = null;
     let goalY = null;
     let speed = e.kind === "enforcer" ? 1.75 : e.kind === "tech" ? 2.25 : 1.95;
@@ -796,8 +915,8 @@ export function stepState(state, ctrl) {
             for (let c = 0; c < state.cameras.length; c += 1) {
               if (state.cameras[c].junction === j.id) state.cameras[c].side = "red";
             }
-            addTag(state, j.x, j.y - 18, "FEED: RECLAIMED", "red", 95);
-            state.events.push({ kind: "reclaimed" });
+            setTag(state, j.x, j.y - 24, "FEED RECLAIMED", "red", 90);
+            state.events.push({ kind: "reclaimed", x: j.x });
           }
           continue;
         } else {
@@ -843,11 +962,15 @@ export function stepState(state, ctrl) {
       e.facing = ang;
       e.vx = Math.cos(ang) * speed;
       e.vy = Math.sin(ang) * speed;
+      e.stride += 0.22;
       [e.x, e.y] = resolveCircleWalls(e.x + e.vx, e.y + e.vy, ENEMY_R, state.walls);
       e.footTimer += 1;
       if (e.footTimer >= 22) {
         e.footTimer = 0;
-        addRing(state, e.x, e.y, 46, e.seenYellow ? "yellow" : e.seenRed ? "red" : "foot", 30);
+        addRing(state, e.x, e.y, 46, e.seenYellow ? "yellow" : e.seenRed ? "red" : "foot", 42);
+        if (!e.seenYellow && !e.seenRed && dist(e.x, e.y, p.x, p.y) < 340) {
+          state.events.push({ kind: "footstep", x: e.x, loud: 1 - dist(e.x, e.y, p.x, p.y) / 380 });
+        }
       }
     }
   }
@@ -868,18 +991,18 @@ export function stepState(state, ctrl) {
       state.bullets.splice(i, 1);
       p.hp -= 1;
       p.invuln = 42;
-      state.shake = 5.5;
-      state.events.push({ kind: "player-hit", hp: p.hp });
+      state.shake = 5.2;
+      state.events.push({ kind: "player-hit", hp: p.hp, x: p.x });
       if (p.hp <= 0) {
         state.status = "downed";
-        addTag(state, p.x, p.y - 20, "ASSET: COMPROMISED", "red", 140);
+        setTag(state, p.x, p.y - 26, "ASSET COMPROMISED", "red", 130);
       } else {
-        addTag(state, p.x, p.y - 20, "KEVLAR: SPENT", "red", 95);
+        setTag(state, p.x, p.y - 26, "KEVLAR SPENT", "red", 90);
       }
     }
   }
 
-  // Decay rings, tracers, tags
+  // Decay rings, tracers, single active tag
   for (let i = state.rings.length - 1; i >= 0; i -= 1) {
     const r = state.rings[i];
     r.life -= 1;
@@ -890,25 +1013,27 @@ export function stepState(state, ctrl) {
     state.tracers[i].life -= 1;
     if (state.tracers[i].life <= 0) state.tracers.splice(i, 1);
   }
-  for (let i = state.tags.length - 1; i >= 0; i -= 1) {
-    state.tags[i].life -= 1;
-    state.tags[i].y -= 0.16;
-    if (state.tags[i].life <= 0) state.tags.splice(i, 1);
+  if (state.activeTag) {
+    state.activeTag.life -= 1;
+    state.activeTag.y -= 0.14;
+    if (state.activeTag.life <= 0) state.activeTag = null;
   }
 
   if (aliveCount === 0 && state.status === "playing") {
     state.status = "cleared";
-    state.events.push({ kind: "cleared" });
+    // Par time bonus
+    const secs = state.step / 60;
+    if (secs <= state.level.par) state.score += 500;
+    state.events.push({ kind: "cleared", x: p.x });
   }
 }
 
-// Built-in simulated players for automated verification and `?robot=` demonstrations.
 export function makeRobot(style = "tactical") {
   let strafeSign = 1;
   let seenAt = new Map();
   let lastFire = -999;
   const isHuman = style === "human";
-  const reactDelay = isHuman ? 18 : 0; // 300ms human reaction time
+  const reactDelay = isHuman ? 18 : 0;
   const fireInterval = isHuman ? 22 : 0;
   return (state) => {
     const p = state.player;
@@ -928,7 +1053,6 @@ export function makeRobot(style = "tactical") {
       }
     }
 
-    // Bullet evasion for tactical/human/cautious
     if (style !== "naive") {
       for (let i = 0; i < state.bullets.length; i += 1) {
         const b = state.bullets[i];
@@ -949,7 +1073,6 @@ export function makeRobot(style = "tactical") {
     }
 
     if (style === "naive") {
-      // Ignores cameras completely: runs straight at nearest enemy and shoots blindly in the dark.
       const target = alive.reduce((a, b) => (dist(p.x, p.y, a.x, a.y) < dist(p.x, p.y, b.x, b.y) ? a : b));
       const [wx, wy] = findNextWaypoint(state.nav, p.x, p.y, target.x, target.y, state.walls);
       const ang = Math.atan2(wy - p.y, wx - p.x);
@@ -963,7 +1086,6 @@ export function makeRobot(style = "tactical") {
       return ctrl;
     }
 
-    // Immediate yellow-cone takedown (respecting human reaction delay when style === "human")
     const yellowEnemies = alive.filter((e) => e.seenYellow);
     for (let i = 0; i < yellowEnemies.length; i += 1) {
       const e = yellowEnemies[i];
@@ -982,7 +1104,6 @@ export function makeRobot(style = "tactical") {
       }
     }
 
-    // If an enemy is inside a yellow cone behind a wall, move to get LOS
     if (yellowEnemies.length) {
       const e = yellowEnemies[0];
       const [wx, wy] = findNextWaypoint(state.nav, p.x, p.y, e.x, e.y, state.walls);
@@ -995,7 +1116,6 @@ export function makeRobot(style = "tactical") {
     }
 
     if (style === "cautious") {
-      // Never flips junctions; camps near first yellow cone and rings nearest payphone.
       const phone = state.phones[0];
       if (phone) {
         if (dist(p.x, p.y, phone.x, phone.y) > 42) {
@@ -1012,8 +1132,6 @@ export function makeRobot(style = "tactical") {
       return ctrl;
     }
 
-    // TACTICAL ROBOT: fights for cones!
-    // 1. If standing in a red cone with lock building, blind that red camera or dash out!
     if (p.redLock > 0.25) {
       const threatCam = state.cameras.find((c) => c.side === "red" && isPointInCam(p.x, p.y, c, state.walls));
       if (threatCam && !segmentHitsWalls(p.x, p.y, threatCam.x, threatCam.y, state.walls)) {
@@ -1024,7 +1142,6 @@ export function makeRobot(style = "tactical") {
       if (p.redLock > 0.55) ctrl.dash = true;
     }
 
-    // 2. If there is an unflipped junction, push to flip it (blinding red cams along the way)
     const unflipped = state.junctions
       .filter((j) => state.cameras.some((c) => c.junction === j.id && c.side === "red"))
       .sort((a, b) => dist(p.x, p.y, a.x, a.y) - dist(p.x, p.y, b.x, b.y));
@@ -1035,7 +1152,6 @@ export function makeRobot(style = "tactical") {
         ctrl.use = true;
         return ctrl;
       }
-      // Blind any active red camera within tactical range while advancing
       const redCam = state.cameras.find(
         (c) =>
           c.side === "red" &&
@@ -1057,7 +1173,6 @@ export function makeRobot(style = "tactical") {
       return ctrl;
     }
 
-    // 3. All junctions flipped: ring a ready payphone or lure remaining enemies into yellow cones!
     const readyPhone = state.phones
       .filter((ph) => ph.cd <= 0)
       .sort((a, b) => dist(p.x, p.y, a.x, a.y) - dist(p.x, p.y, b.x, b.y))[0];
@@ -1073,7 +1188,6 @@ export function makeRobot(style = "tactical") {
       return ctrl;
     }
 
-    // 4. Bait remaining guards toward nearest yellow cone by dashing near them then retreating into yellow!
     const yellowCam = state.cameras.find((c) => c.side === "yellow" && !c.brownout);
     const target = alive[0];
     if (yellowCam) {
