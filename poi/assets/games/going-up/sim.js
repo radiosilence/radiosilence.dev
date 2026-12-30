@@ -85,7 +85,7 @@ export const run = ({ dice, floor = 1, isNew = true, isTaught = !isNew, scene, t
     if (w.stow?.kind === "gun") w.stow.stays -= 1;
     if (w.stow && (w.stow.kind !== "gun" || w.stow.stays < 0)) w.stow = undefined;
     say("");
-    Object.assign(w, { cast: cast.map((one) => mind({ ...one, inks })), props: props.map((is) => ({ ...is })), inks, look, isDark, lights, loose: [], marks: [], void: false, loosened: 0, slips: 0, isPair: false, waits: 0, t: 0, phase: "opening", bags: w.next.isTop ? 1 : BAGS + w.spare, clear: 0, fired: 0, ending: undefined });
+    Object.assign(w, { cast: cast.map((one) => mind({ ...one, inks })), props: props.map((is) => ({ ...is })), inks, look, isDark, lights, loose: [], marks: [], void: false, loosened: 0, slips: 0, isPair: false, waits: 0, t: 0, phase: "opening", bags: 1, clear: 0, fired: 0, ending: undefined });
     w.hadGuns = w.cast.some(isArmed);
     breath = 0;
     // A dark floor is dark before the doors open. Going dark in front of you and then light again would be a flash.
@@ -120,6 +120,8 @@ export const run = ({ dice, floor = 1, isNew = true, isTaught = !isNew, scene, t
       w.spare = Math.min(SPARE, w.spare + 1);
     }
     w.riders = w.riders.filter((is) => is.stays > 0);
+    // With whatever they left you, which is a bag for this floor.
+    if (!w.next.isTop) w.bags = BAGS + w.spare;
     w.runners = w.next.isTop ? [] : comers(someone);
     if (w.next.isTop) w.dog = undefined;
     tell("ding");
@@ -239,7 +241,8 @@ export const run = ({ dice, floor = 1, isNew = true, isTaught = !isNew, scene, t
         if (who.target === "you") who.turnsTo = Math.atan2(-who.x, who.z);
       }
     } else who.pace = 0;
-    if (isArmed(who) && !w.next?.isTop) threaten(who);
+    // The two on the roof keep to its own rules. Somebody behind you on the way there does what they would on any ride.
+    if (isArmed(who) && (who.isRider || !w.next?.isTop)) threaten(who);
   };
 
   const falls = (who, thing) => {
@@ -294,7 +297,6 @@ export const run = ({ dice, floor = 1, isNew = true, isTaught = !isNew, scene, t
   const reward = (isOne) => {
     if (w.loosened < 2 || w.slips || w.void || w.cast.some(isArmed)) return;
     w.isPair = true;
-    w.did.pairs += 1;
     const isMended = isOne && w.hits > 0;
     if (isMended) w.hits -= 1;
     say(`${isOne ? "Two guns with one bag!" : w.loosened > 2 ? "All three guns!" : "Both guns!"} ${isMended ? "One hit mended, and a bag to spare." : isOne ? "Two bags to spare." : "One bag to spare."}`);
@@ -348,7 +350,7 @@ export const run = ({ dice, floor = 1, isNew = true, isTaught = !isNew, scene, t
     } else if (zone === "thing" || (zone === "arm" && who.holds === "pistol")) {
       const near = !who.isRider && beside(who), spot = near && w.shape(near).find(isGun).is.slice(0, 3);
       tell("clean", { early: disarm(who) });
-      if (near) { disarm(near); w.flying.at(-1).path.push(spot); }
+      if (near) { disarm(near); w.did.pairs += 1; w.flying.at(-1).path.push(spot); }
       if (w.isPointing) { w.isPointing = false; say(""); }
       if (!who.isRider) reward(Boolean(near));
     } else if (zone === "leg" && who.state !== "down") {
@@ -467,7 +469,7 @@ export const run = ({ dice, floor = 1, isNew = true, isTaught = !isNew, scene, t
         w.hasMet = true;
         w.riders.push(Object.assign(one, { isRider: true, isRunner: false, home: one.place, walks: { at: 0, to: one.place, pace: 0.05 }, looks: undefined, boxes: undefined, shaped: undefined }));
         if (one.isNumber) w.number.boarded();
-        tell("in");
+        tell("in", { who: one });
       }
     }
   };
@@ -573,8 +575,6 @@ export const run = ({ dice, floor = 1, isNew = true, isTaught = !isNew, scene, t
       }
     } else if (w.phase === "closing") {
       const isHeld = ctl.hold && w.runners.length && w.t < 170;
-      if (isHeld && !w.wasHeld) tell("held");
-      w.wasHeld = isHeld;
       w.gap = Math.max(0, Math.min(1, w.gap + (isHeld ? 0.06 : -1 / (w.runners.some((is) => is.isOut) ? SHUTS * 1.7 : SHUTS))));
       if (w.gap <= 0) settle();
     }

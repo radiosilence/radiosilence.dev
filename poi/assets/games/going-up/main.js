@@ -143,7 +143,8 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     both: ({ isOne }) => (isOne ? [0, 4, 7, 12] : [0, 4, 7]).forEach((up, nth) => sound.tone({ from: 660 * 2 ** (up / 12), shape: "triangle", length: 0.3, loud: 0.1, at: 0.08 + nth * 0.07 })),
     growl: ({ x }) => [0, 0.3].forEach((late) => sound.tone({ from: 92, to: 74, shape: "sawtooth", length: 0.26, loud: 0.12, attack: 0.05, at: late, pan: pan(x) })),
     woof: () => [0, 0.2].forEach((late) => { sound.tone({ from: 420, to: 190, shape: "square", length: 0.09, loud: 0.09, at: late }); sound.noise({ filter: "bandpass", from: 900, to: 500, length: 0.07, loud: 0.15, at: late }); }),
-    held: () => { hinted.hold = true; },
+    // Somebody has had a ride, so holding the doors needs no more telling. A party gets in without it.
+    in: ({ who }) => { if (who.starts === undefined) hinted.hold = true; },
   };
 
   // There is always a lift to look at, with the choice of floors over it for somebody who has one.
@@ -257,7 +258,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       name.textContent = w.name;
       hits.forEach((is, index) => { is.classList.toggle("gone", index >= HITS - w.hits); is.hidden = index >= HITS; });
       bags.forEach((is, index) => { is.classList.toggle("gone", index >= w.bags); is.hidden = index >= Math.max(BAGS, w.bags); });
-      const text = paint.isLost ? "The browser has taken the picture away. The lift is waiting for it. Start again is quicker." : holds() || hint || w.said;
+      const text = paint.isLost ? "The browser has taken the picture away. The lift is waiting for it. Start again is quicker." : holds() ? `${w.isPair ? `${w.said} ` : ""}${holds()}` : hint || w.said;
       if (text !== told) { told = said.textContent = text; say(text); }
       keys.hold.classList.toggle("now", isAsked());
       // On the balloon in the mirror, until somebody has hit one.
