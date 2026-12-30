@@ -1,91 +1,130 @@
-// Five hand-authored sectors in a 960x540 tactical floorplan.
+// Nine hand-authored sectors in a 960x540 tactical floorplan.
 // Every wall is [x, y, w, h]. Angles are in radians (0 = +x, PI/2 = +y).
+// Themes: 0 = marble/terrazzo, 1 = wet slate, 2 = loading dock concrete, 3 = server grid, 4 = walnut/parquet.
 
 export const WORLD_W = 960;
 export const WORLD_H = 540;
 
 const D = Math.PI / 180;
 
+const OUTER = [
+  [0, 0, 960, 20],
+  [0, 520, 960, 20],
+  [0, 20, 20, 500],
+  [940, 20, 20, 500],
+];
+
 export const LEVELS = [
   {
     id: 1,
-    name: "01 // ATRIUM",
-    brief: "One friendly cam in the northwest, two hostile sweepers on the main floor. Bait or flip.",
+    name: "Atrium",
+    theme: 0,
+    par: 24,
+    brief: "Your gun locks in yellow light. Flip the east breaker. The dark hides you.",
     spawn: [110, 445],
     walls: [
-      // Outer boundary
-      [0, 0, 960, 20],
-      [0, 520, 960, 20],
-      [0, 20, 20, 500],
-      [940, 20, 20, 500],
-      // West alcove baffle (partial cover near spawn & payphone)
+      ...OUTER,
       [220, 320, 26, 125],
-      // Central column
       [435, 225, 90, 90],
-      // North divider
       [465, 20, 26, 115],
-      // East junction screen
       [710, 155, 26, 145],
-      // South-east cover bench
       [635, 395, 130, 26],
     ],
     cameras: [
-      { id: "c1", x: 52, y: 52, side: "yellow", base: 36 * D, sweep: 14 * D, speed: 0.45, fov: 56 * D, range: 390, phase: 0 },
+      { id: "c1", x: 52, y: 52, side: "yellow", base: 36 * D, sweep: 14 * D, speed: 0.45, fov: 56 * D, range: 395, phase: 0 },
       { id: "c2", x: 520, y: 44, side: "red", base: 82 * D, sweep: 38 * D, speed: 0.65, fov: 46 * D, range: 430, phase: 0.4, junction: "j1" },
       { id: "c3", x: 912, y: 470, side: "red", base: -146 * D, sweep: 32 * D, speed: 0.55, fov: 48 * D, range: 440, phase: 2.1, junction: "j1" },
     ],
     junctions: [
-      { id: "j1", x: 770, y: 225, label: "EAST JUNCTION" },
+      { id: "j1", x: 770, y: 225, label: "East breaker" },
     ],
     phones: [
-      { id: "p1", x: 248, y: 172, range: 360 },
+      { id: "p1", x: 248, y: 172, range: 370 },
     ],
     props: [
-      { id: "coffee1", kind: "espresso", x: 72, y: 315, r: 14 },
+      { id: "coffee1", kind: "espresso", x: 74, y: 315, r: 15 },
     ],
     enemies: [
-      { kind: "guard", x: 350, y: 170, route: [[350, 170], [350, 345], [565, 345], [565, 170]] },
-      { kind: "guard", x: 640, y: 130, route: [[640, 130], [845, 130], [845, 315], [640, 315]] },
-      { kind: "guard", x: 590, y: 445, route: [[590, 445], [345, 445]] },
-      { kind: "guard", x: 840, y: 440, route: [[840, 440], [840, 290]] },
+      { kind: "guard", x: 235, y: 205, route: [[235, 205], [350, 175], [350, 345], [565, 345], [565, 175]] },
+      { kind: "guard", x: 405, y: 145, route: [[405, 145], [270, 145], [355, 335], [585, 335]] },
+      { kind: "guard", x: 645, y: 130, route: [[645, 130], [845, 130], [845, 315], [645, 315]] },
+      { kind: "guard", x: 840, y: 440, route: [[840, 440], [585, 445], [355, 445]] },
     ],
     brownout: null,
   },
   {
     id: 2,
-    name: "02 // LOADING DOCK",
-    brief: "Two junctions, five hostiles including heavy enforcers. Do not trade shots with a shotgun in the dark.",
+    name: "Courtyard",
+    theme: 1,
+    par: 26,
+    brief: "Shoot a red lens to blind it for 3.5s, then dash to the central box.",
+    spawn: [96, 270],
+    walls: [
+      ...OUTER,
+      [205, 20, 28, 150],
+      [205, 370, 28, 150],
+      [385, 155, 86, 44],
+      [385, 341, 86, 44],
+      [645, 225, 76, 90],
+      [765, 92, 28, 96],
+      [765, 352, 28, 96],
+    ],
+    cameras: [
+      { id: "c1", x: 54, y: 484, side: "yellow", base: -38 * D, sweep: 16 * D, speed: 0.5, fov: 50 * D, range: 315, phase: 0 },
+      { id: "c2", x: 315, y: 44, side: "red", base: 90 * D, sweep: 34 * D, speed: 0.65, fov: 48 * D, range: 440, phase: 0.3, junction: "j1" },
+      { id: "c3", x: 315, y: 496, side: "red", base: -90 * D, sweep: 34 * D, speed: 0.62, fov: 48 * D, range: 440, phase: 2.5, junction: "j1" },
+      { id: "c4", x: 912, y: 270, side: "red", base: 180 * D, sweep: 38 * D, speed: 0.6, fov: 50 * D, range: 450, phase: 1.4, junction: "j2" },
+    ],
+    junctions: [
+      { id: "j1", x: 540, y: 270, label: "Courtyard box" },
+      { id: "j2", x: 848, y: 270, label: "East gate" },
+    ],
+    phones: [
+      { id: "p1", x: 168, y: 318, range: 305 },
+    ],
+    props: [
+      { id: "coffee2", kind: "espresso", x: 86, y: 84, r: 15 },
+    ],
+    enemies: [
+      { kind: "guard", x: 285, y: 335, route: [[285, 335], [290, 200], [348, 200]] },
+      { kind: "guard", x: 535, y: 112, route: [[535, 112], [535, 428]] },
+      { kind: "enforcer", x: 590, y: 270, route: [[590, 270], [505, 270], [505, 125]] },
+      { kind: "guard", x: 745, y: 120, route: [[745, 120], [870, 120], [870, 215]] },
+      { kind: "guard", x: 745, y: 420, route: [[745, 420], [870, 420], [870, 325]] },
+    ],
+    brownout: null,
+  },
+  {
+    id: 3,
+    name: "Loading Dock",
+    theme: 2,
+    par: 28,
+    brief: "Two breakers and heavy shotguns. Pull enforcers into lit lanes.",
     spawn: [95, 270],
     walls: [
-      [0, 0, 960, 20],
-      [0, 520, 960, 20],
-      [0, 20, 20, 500],
-      [940, 20, 20, 500],
-      // Entry bay pillars
+      ...OUTER,
       [215, 115, 34, 100],
       [215, 325, 34, 100],
-      // Freight crates
       [410, 165, 120, 46],
       [410, 330, 120, 46],
-      // East loading divider
       [690, 85, 32, 130],
       [690, 325, 32, 130],
     ],
     cameras: [
-      { id: "c1", x: 50, y: 60, side: "yellow", base: 42 * D, sweep: 20 * D, speed: 0.55, fov: 50 * D, range: 360, phase: 0 },
+      { id: "c1", x: 50, y: 60, side: "yellow", base: 42 * D, sweep: 20 * D, speed: 0.55, fov: 50 * D, range: 365, phase: 0 },
       { id: "c2", x: 470, y: 42, side: "red", base: 90 * D, sweep: 44 * D, speed: 0.7, fov: 46 * D, range: 430, phase: 0.8, junction: "j1" },
       { id: "c3", x: 470, y: 498, side: "red", base: -90 * D, sweep: 44 * D, speed: 0.65, fov: 46 * D, range: 430, phase: 3.1, junction: "j2" },
       { id: "c4", x: 912, y: 270, side: "red", base: 180 * D, sweep: 34 * D, speed: 0.6, fov: 50 * D, range: 420, phase: 1.5, junction: "j2" },
     ],
     junctions: [
-      { id: "j1", x: 590, y: 95, label: "NORTH BREAKER" },
-      { id: "j2", x: 760, y: 445, label: "SOUTH BREAKER" },
+      { id: "j1", x: 590, y: 95, label: "North breaker" },
+      { id: "j2", x: 760, y: 445, label: "South breaker" },
     ],
     phones: [
       { id: "p1", x: 180, y: 155, range: 370 },
     ],
     props: [
-      { id: "coffee2", kind: "espresso", x: 865, y: 80, r: 14 },
+      { id: "coffee3", kind: "espresso", x: 865, y: 80, r: 15 },
     ],
     enemies: [
       { kind: "guard", x: 335, y: 110, route: [[335, 110], [600, 110], [600, 265], [335, 265]] },
@@ -97,16 +136,14 @@ export const LEVELS = [
     brownout: null,
   },
   {
-    id: 3,
-    name: "03 // SERVER FLOOR",
-    brief: "Relay techs reset hijacked junctions. Flip a lane, then cut off whoever comes running for the breaker.",
+    id: 4,
+    name: "Server Floor",
+    theme: 3,
+    par: 32,
+    brief: "Relay techs reset hijacked breakers. Flip a lane and ambush the tech.",
     spawn: [90, 465],
     walls: [
-      [0, 0, 960, 20],
-      [0, 520, 960, 20],
-      [0, 20, 20, 500],
-      [940, 20, 20, 500],
-      // Server racks (4 vertical banks)
+      ...OUTER,
       [210, 110, 36, 270],
       [395, 160, 36, 270],
       [580, 110, 36, 270],
@@ -119,15 +156,15 @@ export const LEVELS = [
       { id: "c4", x: 690, y: 42, side: "red", base: 90 * D, sweep: 32 * D, speed: 0.75, fov: 46 * D, range: 460, phase: 1.1, junction: "j2" },
     ],
     junctions: [
-      { id: "j1", x: 320, y: 460, label: "AISLE B RACK" },
-      { id: "j2", x: 865, y: 110, label: "CORE SWITCH" },
+      { id: "j1", x: 320, y: 460, label: "Aisle B rack" },
+      { id: "j2", x: 865, y: 110, label: "Core switch" },
     ],
     phones: [
       { id: "p1", x: 145, y: 295, range: 380 },
       { id: "p2", x: 505, y: 95, range: 380 },
     ],
     props: [
-      { id: "coffee3", kind: "espresso", x: 875, y: 465, r: 14 },
+      { id: "coffee4", kind: "espresso", x: 875, y: 465, r: 15 },
     ],
     enemies: [
       { kind: "guard", x: 315, y: 170, route: [[315, 170], [315, 425]] },
@@ -140,21 +177,60 @@ export const LEVELS = [
     brownout: null,
   },
   {
-    id: 4,
-    name: "04 // CONCOURSE",
-    brief: "Zero friendly cameras at start. Blind a sweeper or dash across the open floor to claim your first junction.",
+    id: 5,
+    name: "Exchange Hall",
+    theme: 0,
+    par: 34,
+    brief: "Two phones, crossing beams. Pull guards from one side into the other.",
+    spawn: [86, 270],
+    walls: [
+      ...OUTER,
+      [268, 142, 60, 60],
+      [268, 338, 60, 60],
+      [430, 238, 100, 64],
+      [632, 142, 60, 60],
+      [632, 338, 60, 60],
+    ],
+    cameras: [
+      { id: "c1", x: 52, y: 52, side: "yellow", base: 36 * D, sweep: 18 * D, speed: 0.54, fov: 50 * D, range: 310, phase: 0 },
+      { id: "c2", x: 480, y: 42, side: "red", base: 90 * D, sweep: 42 * D, speed: 0.74, fov: 48 * D, range: 440, phase: 0.4, junction: "j1" },
+      { id: "c3", x: 480, y: 498, side: "red", base: -90 * D, sweep: 42 * D, speed: 0.70, fov: 48 * D, range: 440, phase: 2.6, junction: "j2" },
+      { id: "c4", x: 912, y: 52, side: "red", base: 145 * D, sweep: 32 * D, speed: 0.68, fov: 48 * D, range: 450, phase: 1.5, junction: "j1" },
+      { id: "c5", x: 912, y: 488, side: "red", base: -145 * D, sweep: 32 * D, speed: 0.66, fov: 48 * D, range: 450, phase: 3.4, junction: "j2" },
+    ],
+    junctions: [
+      { id: "j1", x: 480, y: 112, label: "North desk" },
+      { id: "j2", x: 480, y: 428, label: "South desk" },
+    ],
+    phones: [
+      { id: "p1", x: 165, y: 195, range: 305 },
+      { id: "p2", x: 765, y: 365, range: 390 },
+    ],
+    props: [
+      { id: "coffee5", kind: "espresso", x: 86, y: 462, r: 15 },
+    ],
+    enemies: [
+      { kind: "guard", x: 375, y: 105, route: [[375, 105], [585, 105], [585, 210]] },
+      { kind: "guard", x: 375, y: 435, route: [[375, 435], [585, 435], [585, 330]] },
+      { kind: "enforcer", x: 375, y: 270, route: [[375, 270], [375, 120], [210, 120]] },
+      { kind: "tech", x: 585, y: 270, route: [[585, 270], [585, 115], [585, 425]] },
+      { kind: "enforcer", x: 795, y: 175, route: [[795, 175], [795, 365]] },
+      { kind: "guard", x: 865, y: 270, route: [[865, 270], [765, 105], [765, 435]] },
+    ],
+    brownout: null,
+  },
+  {
+    id: 6,
+    name: "Concourse",
+    theme: 1,
+    par: 36,
+    brief: "No friendly cameras at start. Blind a sweeper or dash to West Kiosk.",
     spawn: [95, 270],
     walls: [
-      [0, 0, 960, 20],
-      [0, 520, 960, 20],
-      [0, 20, 20, 500],
-      [940, 20, 20, 500],
-      // Ticket kiosks
+      ...OUTER,
       [250, 145, 76, 46],
       [250, 350, 76, 46],
-      // Central concourse island
       [445, 230, 84, 80],
-      // East escalators
       [660, 130, 74, 44],
       [660, 366, 74, 44],
     ],
@@ -165,14 +241,14 @@ export const LEVELS = [
       { id: "c4", x: 912, y: 472, side: "red", base: -145 * D, sweep: 36 * D, speed: 0.7, fov: 48 * D, range: 450, phase: 3.6, junction: "j2" },
     ],
     junctions: [
-      { id: "j1", x: 375, y: 270, label: "WEST KIOSK" },
-      { id: "j2", x: 840, y: 270, label: "EAST GATE" },
+      { id: "j1", x: 375, y: 270, label: "West kiosk" },
+      { id: "j2", x: 840, y: 270, label: "East gate" },
     ],
     phones: [
       { id: "p1", x: 580, y: 270, range: 400 },
     ],
     props: [
-      { id: "coffee4", kind: "espresso", x: 100, y: 90, r: 14 },
+      { id: "coffee6", kind: "espresso", x: 100, y: 90, r: 15 },
     ],
     enemies: [
       { kind: "guard", x: 375, y: 110, route: [[375, 110], [565, 110], [565, 200]] },
@@ -185,16 +261,106 @@ export const LEVELS = [
     brownout: null,
   },
   {
-    id: 5,
-    name: "05 // BLACKOUT SUITE",
-    brief: "Rolling power drops kill one camera every nine seconds. Track footsteps through the dark and strike on the cycle.",
+    id: 7,
+    name: "Archive Vault",
+    theme: 4,
+    par: 38,
+    brief: "Tight shelves slice every cone. Ring phones to pull guards into view.",
+    spawn: [88, 92],
+    walls: [
+      ...OUTER,
+      [180, 148, 205, 28],
+      [180, 364, 205, 28],
+      [468, 86, 28, 152],
+      [468, 302, 28, 152],
+      [575, 188, 185, 28],
+      [575, 324, 185, 28],
+      [832, 138, 28, 264],
+    ],
+    cameras: [
+      { id: "c1", x: 54, y: 484, side: "yellow", base: -34 * D, sweep: 22 * D, speed: 0.52, fov: 50 * D, range: 410, phase: 0 },
+      { id: "c2", x: 420, y: 44, side: "red", base: 100 * D, sweep: 44 * D, speed: 0.74, fov: 48 * D, range: 445, phase: 0.4, junction: "j1" },
+      { id: "c3", x: 536, y: 496, side: "red", base: -80 * D, sweep: 44 * D, speed: 0.72, fov: 48 * D, range: 450, phase: 2.1, junction: "j1" },
+      { id: "c4", x: 908, y: 56, side: "red", base: 146 * D, sweep: 34 * D, speed: 0.76, fov: 48 * D, range: 460, phase: 1.3, junction: "j2" },
+      { id: "c5", x: 908, y: 484, side: "red", base: -146 * D, sweep: 34 * D, speed: 0.74, fov: 48 * D, range: 460, phase: 3.1, junction: "j2" },
+    ],
+    junctions: [
+      { id: "j1", x: 392, y: 270, label: "West stacks" },
+      { id: "j2", x: 778, y: 270, label: "Vault switch" },
+    ],
+    phones: [
+      { id: "p1", x: 135, y: 270, range: 410 },
+      { id: "p2", x: 665, y: 104, range: 410 },
+    ],
+    props: [
+      { id: "coffee7", kind: "espresso", x: 896, y: 270, r: 15 },
+    ],
+    enemies: [
+      { kind: "guard", x: 280, y: 270, route: [[280, 270], [420, 270], [420, 445], [220, 445]] },
+      { kind: "guard", x: 330, y: 88, route: [[330, 88], [430, 120], [330, 88], [160, 88], [160, 270]] },
+      { kind: "enforcer", x: 540, y: 270, route: [[540, 270], [720, 270]] },
+      { kind: "tech", x: 545, y: 118, route: [[545, 118], [765, 118], [765, 250]] },
+      { kind: "guard", x: 660, y: 425, route: [[660, 425], [785, 425], [785, 290]] },
+      { kind: "tech", x: 795, y: 165, route: [[795, 165], [795, 395]] },
+      { kind: "enforcer", x: 892, y: 185, route: [[892, 185], [892, 365], [760, 455]] },
+    ],
+    brownout: null,
+  },
+  {
+    id: 8,
+    name: "Dispatch Annex",
+    theme: 3,
+    par: 42,
+    brief: "Three breakers, three techs. Flip a lane and cut them down on the run.",
+    spawn: [86, 270],
+    walls: [
+      ...OUTER,
+      [185, 210, 26, 120],
+      [320, 125, 115, 30],
+      [320, 385, 115, 30],
+      [515, 225, 68, 90],
+      [720, 115, 32, 115],
+      [720, 310, 32, 115],
+    ],
+    cameras: [
+      { id: "c1", x: 52, y: 52, side: "yellow", base: 38 * D, sweep: 18 * D, speed: 0.56, fov: 48 * D, range: 270, phase: 0 },
+      { id: "c2", x: 375, y: 42, side: "red", base: 90 * D, sweep: 44 * D, speed: 0.78, fov: 48 * D, range: 440, phase: 0.5, junction: "j1" },
+      { id: "c3", x: 375, y: 498, side: "red", base: -90 * D, sweep: 44 * D, speed: 0.74, fov: 48 * D, range: 440, phase: 2.7, junction: "j2" },
+      { id: "c4", x: 912, y: 58, side: "red", base: 146 * D, sweep: 34 * D, speed: 0.78, fov: 48 * D, range: 460, phase: 1.4, junction: "j3" },
+      { id: "c5", x: 912, y: 482, side: "red", base: -146 * D, sweep: 34 * D, speed: 0.76, fov: 48 * D, range: 460, phase: 3.3, junction: "j3" },
+    ],
+    junctions: [
+      { id: "j1", x: 470, y: 95, label: "North bus" },
+      { id: "j2", x: 470, y: 445, label: "South bus" },
+      { id: "j3", x: 835, y: 270, label: "Main relay" },
+    ],
+    phones: [
+      { id: "p1", x: 245, y: 270, range: 290 },
+      { id: "p2", x: 640, y: 270, range: 410 },
+    ],
+    props: [
+      { id: "coffee8", kind: "espresso", x: 88, y: 465, r: 15 },
+    ],
+    enemies: [
+      { kind: "guard", x: 300, y: 92, route: [[300, 92], [470, 92], [470, 210]] },
+      { kind: "tech", x: 465, y: 205, route: [[465, 205], [465, 345], [630, 345]] },
+      { kind: "enforcer", x: 375, y: 270, route: [[375, 270], [260, 175], [260, 365]] },
+      { kind: "guard", x: 470, y: 450, route: [[470, 450], [665, 450], [665, 295]] },
+      { kind: "tech", x: 655, y: 120, route: [[655, 120], [655, 420]] },
+      { kind: "enforcer", x: 815, y: 175, route: [[815, 175], [815, 365]] },
+      { kind: "tech", x: 870, y: 390, route: [[870, 390], [870, 150]] },
+    ],
+    brownout: null,
+  },
+  {
+    id: 9,
+    name: "Blackout Suite",
+    theme: 4,
+    par: 45,
+    brief: "Cameras dim then drop every nine seconds. Watch the fade and strike.",
     spawn: [95, 455],
     walls: [
-      [0, 0, 960, 20],
-      [0, 520, 960, 20],
-      [0, 20, 20, 500],
-      [940, 20, 20, 500],
-      // Conference glass/concrete baffles
+      ...OUTER,
       [215, 290, 110, 26],
       [240, 105, 26, 120],
       [445, 145, 76, 76],
@@ -203,21 +369,21 @@ export const LEVELS = [
       [660, 340, 125, 26],
     ],
     cameras: [
-      { id: "c1", x: 52, y: 60, side: "yellow", base: 42 * D, sweep: 24 * D, speed: 0.62, fov: 50 * D, range: 390, phase: 0 },
-      { id: "c2", x: 485, y: 42, side: "red", base: 90 * D, sweep: 48 * D, speed: 0.82, fov: 48 * D, range: 450, phase: 0.5, junction: "j1" },
-      { id: "c3", x: 912, y: 65, side: "red", base: 140 * D, sweep: 36 * D, speed: 0.78, fov: 50 * D, range: 460, phase: 1.9, junction: "j2" },
-      { id: "c4", x: 485, y: 498, side: "red", base: -90 * D, sweep: 46 * D, speed: 0.76, fov: 48 * D, range: 440, phase: 3.0, junction: "j1" },
+      { id: "c1", x: 52, y: 60, side: "yellow", base: 42 * D, sweep: 24 * D, speed: 0.62, fov: 50 * D, range: 395, phase: 0 },
+      { id: "c2", x: 485, y: 42, side: "red", base: 90 * D, sweep: 48 * D, speed: 0.82, fov: 48 * D, range: 455, phase: 0.5, junction: "j1" },
+      { id: "c3", x: 912, y: 65, side: "red", base: 140 * D, sweep: 36 * D, speed: 0.78, fov: 50 * D, range: 465, phase: 1.9, junction: "j2" },
+      { id: "c4", x: 485, y: 498, side: "red", base: -90 * D, sweep: 46 * D, speed: 0.76, fov: 48 * D, range: 445, phase: 3.0, junction: "j1" },
     ],
     junctions: [
-      { id: "j1", x: 375, y: 270, label: "SUITE PANEL A" },
-      { id: "j2", x: 775, y: 235, label: "SUITE PANEL B" },
+      { id: "j1", x: 375, y: 270, label: "Suite panel A" },
+      { id: "j2", x: 775, y: 235, label: "Suite panel B" },
     ],
     phones: [
-      { id: "p1", x: 185, y: 180, range: 390 },
-      { id: "p2", x: 590, y: 275, range: 390 },
+      { id: "p1", x: 185, y: 180, range: 395 },
+      { id: "p2", x: 590, y: 275, range: 395 },
     ],
     props: [
-      { id: "coffee5", kind: "espresso", x: 870, y: 455, r: 14 },
+      { id: "coffee9", kind: "espresso", x: 870, y: 455, r: 15 },
     ],
     enemies: [
       { kind: "guard", x: 340, y: 110, route: [[340, 110], [340, 240], [585, 240]] },
@@ -227,7 +393,8 @@ export const LEVELS = [
       { kind: "enforcer", x: 810, y: 285, route: [[810, 285], [585, 285]] },
       { kind: "tech", x: 865, y: 390, route: [[865, 390], [600, 455]] },
       { kind: "guard", x: 730, y: 445, route: [[730, 445], [545, 445]] },
+      { kind: "tech", x: 595, y: 270, route: [[595, 270], [375, 270], [775, 235]] },
     ],
-    brownout: { period: 540, offFor: 180 },
+    brownout: { period: 540, offFor: 180, warnFor: 90 },
   },
 ];
