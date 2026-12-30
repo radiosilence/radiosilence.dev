@@ -1,0 +1,11 @@
+draft: yes
+title: Going Up
+teaser: The lift doors open. You have about three seconds to understand somebody else's very bad evening.
+about: You have a beanbag gun, and a lift that stops at every floor. When the doors open, find whoever has a real gun and knock it out of their hand. A knee stops them for a moment. Anybody else you hit costs you the floor.
+about: Three hits, on you or on somebody you were meant to look after, and you're back in the lobby. Hold the doors for people if you like. They might be grateful.
+needs: Mouse, touch or keyboard
+control: Mouse, or arrows and Space | Aim and fire a beanbag
+control: Right button, Shift or S | Get behind the door for as long as you hold it
+control: E | Hold the doors
+calm: The view stays still when somebody fires or is hit.
+ceiling: 100 KB
