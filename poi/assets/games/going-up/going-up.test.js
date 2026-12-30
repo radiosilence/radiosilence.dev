@@ -1,0 +1,109 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { dice } from "../shared/loop.js";
+import { boxes, meet } from "./people.js";
+import { robot } from "./robot.js";
+import { SCENES } from "./scenes.js";
+import { DOOR, HALF, HITS, LEAST, TOP, run } from "./sim.js";
+
+const climb = ({ seed, floor = 1, isNew = true, watch, ...how }) => {
+  const { w, step } = run({ dice: dice(seed), floor, isNew });
+  const player = robot({ dice: dice(seed + 1000), ...how });
+  for (let many = 0; many < 60 * 600 && w.phase !== "over" && w.phase !== "won"; many += 1) {
+    step(player(w));
+    watch?.(w);
+    w.events.length = 0;
+  }
+  return w;
+};
+const middle = (all) => all.sort((a, b) => a - b)[all.length >> 1];
+const seeds = (many) => Array.from({ length: many }, (_, at) => at + 1);
+
+/** Whether the end of a gun is in plain view, worked out from the boxes that are drawn and not from the rules. */
+const isPlain = (w, who) => {
+  const { muzzle } = w.shape(who);
+  if (!muzzle) return false;
+  const across = w.cam[0] + ((muzzle[0] - w.cam[0]) * (DOOR - w.cam[2])) / (muzzle[2] - w.cam[2]);
+  if (Math.abs(across) > w.gap * HALF) return false;
+  const way = muzzle.map((is, side) => is - w.cam[side]);
+  const isHidden = (is) => meet(w.cam, way, is) < 0.97;
+  return !w.props.some((prop) => isHidden(prop.now)) && !w.cast.some((one) => one !== who && w.shape(one).some(({ is }) => isHidden(is)));
+};
+
+test("nobody fires until their gun has been in plain view for 700 ms, on any floor and in any scene", () => {
+  let shots = 0;
+  for (const name of Object.keys(SCENES)) {
+    for (const isTrue of [true, false]) {
+      for (const floor of [1, 10, TOP]) {
+        for (const seed of [1, 2, 3]) {
+          const { w, step } = run({ dice: dice(seed), floor, scene: { name, isTrue } });
+          const plain = new Map();
+          for (let many = 0; many < 400 && w.phase !== "over" && w.floor === floor && w.past.length < 2; many += 1) {
+            step();
+            for (const who of w.cast) if (who.holds === "pistol") plain.set(who, (plain.get(who) ?? 0) + isPlain(w, who));
+            for (const { what, who } of w.events) if (what === "bang") {
+              shots += 1;
+              assert.ok(plain.get(who) >= LEAST, `${name} on ${floor}: fired after ${plain.get(who)} steps in view`);
+              plain.set(who, 0);
+            }
+            w.events.length = 0;
+          }
+        }
+      }
+    }
+  }
+  assert.ok(shots > 100, `${shots} shots`);
+});
+
+test("everybody with a gun gets to use it on somebody who does nothing, so that no gun is out of sight", () => {
+  for (const name of Object.keys(SCENES)) {
+    for (const floor of [Math.max(1, SCENES[name].from), TOP]) {
+      for (const seed of [1, 2, 3, 4]) {
+        const { w, step } = run({ dice: dice(seed), floor, scene: { name, isTrue: true } });
+        const fired = new Set();
+        let armed;
+        for (let many = 0; many < 200 && w.phase === "ride"; many += 1) step();
+        armed = w.cast.filter((who) => who.holds === "pistol" || who.draws);
+        for (let many = 0; many < 900 && w.phase !== "ride"; many += 1) {
+          w.hits = 0;
+          step();
+          for (const { what, who } of w.events) if (what === "bang") fired.add(who);
+          w.events.length = 0;
+        }
+        for (const who of armed) assert.ok(fired.has(who) || who.isHurt, `${name} on ${floor}, seed ${seed}: one of ${armed.length} never fired`);
+      }
+    }
+  }
+});
+
+test("somebody quicker gets further, and so does somebody who can tell a gun from a hairdryer", () => {
+  const far = (how) => middle(seeds(40).map((seed) => climb({ seed, ...how }).floor));
+  const [quick, usual, slow] = [250, 400, 600].map((react) => far({ react }));
+  assert.ok(quick >= usual + 1 && usual >= slow + 2, `floors ${quick}, ${usual} and ${slow}`);
+  assert.ok(usual > far({ react: 400, reads: false }), "reading is worth nothing");
+  assert.ok(slow >= 6, `a slow player sees only ${slow} floors`);
+});
+
+test("doing nothing gets nowhere, and hiding all the time gets no further", () => {
+  assert.equal(climb({ seed: 1, react: 1e6 }).floor, 1);
+  const { w, step } = run({ dice: dice(1) });
+  for (let many = 0; many < 60 * 60; many += 1) step({ duck: true });
+  assert.ok(w.floor === 1 && w.hits < HITS);
+});
+
+test("the same seed and the same hand are the same run", () => {
+  const [a, b] = [0, 0].map(() => { const seen = []; climb({ seed: 9, react: 400, watch: (w) => seen.push(w.phase, w.hits, w.gap, w.cast.length) }); return seen; });
+  assert.deepEqual(a, b);
+});
+
+test("a shut door sends a beanbag to whoever is behind you", () => {
+  const { w, step } = run({ dice: dice(1) });
+  for (let many = 0; many < 5; many += 1) step();
+  const who = { x: 0.7, z: -0.8, face: Math.PI, pose: "aim", holds: "pistol", target: "you", at_: [0, 1.38, 0, 1], state: "out", eased: 1, isRider: true, home: [0.7, -0.8], stays: 3, wind: 0, t: 0, cool: 0 };
+  w.riders.push(who);
+  step();
+  const [x, y, z] = boxes({ ...who, at: who.at_ }).find(({ zone }) => zone === "thing").is;
+  const to = [x - w.cam[0], y - w.cam[1], 2 * DOOR - z - w.cam[2]], long = Math.hypot(...to);
+  step({ shot: { from: [...w.cam], way: to.map((is) => is / long) } });
+  assert.ok(w.did.guns === 1 && !who.holds);
+});
