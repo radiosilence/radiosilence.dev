@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lines, play } from "./play.js";
 import { EARS } from "./robot.js";
-import { CALLS, HEARD } from "./script.js";
+import { CALLS, HEARD, LAST } from "./script.js";
 import { listen, parse } from "./wire.js";
 
 const everyFlag = (name) => name === "box3";
@@ -123,4 +123,15 @@ test("everything that can come of ringing somebody in can be brought about by so
     if (rule.says.empty && !brings(rule, { ...was, flags: ["mended"] }, true)) missed.push(`${rule.call} to ${rule.to}, with nobody there`);
   }
   assert.deepEqual(missed, []);
+});
+
+test("each last phone has its own endings, and each of those can be the one", () => {
+  for (const [last, endings] of Object.entries(LAST)) for (const [when, ending] of endings) {
+    const flags = ["lockDone", ...when.split(" ").filter((flag) => flag && flag !== "helped"), ...(when ? [] : ["robbed"])];
+    const game = play({ was: { night: 3, taken: [1, 2, 3, 4, 5, 6, 7].filter((id) => id !== Number(last)), flags, known: [] } });
+    game.jump.home();
+    // Box 2 has an ending of its own for a driver who was never robbed.
+    if (last === "2" && !when) game.jump.flags.delete("robbed"), game.jump.home();
+    assert.equal(game.s.lastly, ending, `Box ${last}, ${when}`);
+  }
 });

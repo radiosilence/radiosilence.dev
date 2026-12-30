@@ -14,7 +14,7 @@ const make = (tag, props = {}, ...inside) => {
 };
 
 export const mount = ({ stage, dice, input, sound, save, settings, asked, say }) => {
-  if (asked.has("frame")) return import("./frame.js").then(({ frame }) => frame({ stage, settings }));
+  if (asked.has("frame")) return import("./frame.js").then(({ frame }) => frame({ stage, settings, say }));
 
   const root = make("div", { className: "ooo" });
   const street = make("canvas", { className: "street" });

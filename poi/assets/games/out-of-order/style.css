@@ -40,3 +40,4 @@
   .ooo .paper div { grid-template-columns: 4.6em 1fr; }
   .ooo canvas.lanes { height: 22cqh; }
 }
+.still { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
