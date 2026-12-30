@@ -1,4 +1,3 @@
-draft: yes
 title: Two Steps Behind
 teaser: The porter follows in your footsteps. Run them backwards to get him out.
 about: A number came up at the Bellow Street fish auction. It belongs to a porter carrying a birthday cake. Clear the way to the freight lift.

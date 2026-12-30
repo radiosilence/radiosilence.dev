@@ -73,6 +73,37 @@ test("single catches are refused for linked guards and the lift has a deadline",
   assert.match(play(4, "R75 S15 R92 U34 R33 S15 R301").lost, /lift left/);
 });
 
+test("a short return can lift ice without a guard or a misleading warning", () => {
+  const s = play(4, "R58 S15");
+  assert.equal(s.ice, null);
+  assert.equal(s.notice, "");
+  assert.equal(s.pulled, 0);
+  const together = play(4, "R113 S15");
+  assert.equal(together.ice, null);
+  assert.equal(together.pulled, 1);
+  assert.equal(together.lost, "");
+});
+
+test("the outer edge of the leader can trip a guard ring", () => {
+  const s = play(1, "R77");
+  assert.ok(s.guards[0].x - s.player.x > 24);
+  assert.equal(s.guards[0].age, 0);
+});
+
+test("only the porter can sound the bell", () => {
+  assert.ok(play(8, "R57").bell);
+  assert.equal(play(8, "R123").bell, null);
+});
+
+test("a partial collection leaves all the numbered slips in place", () => {
+  const partial = play(5, "R110 S15 D30 R105 S15");
+  assert.equal(partial.tickets.length, 2);
+  assert.match(partial.notice, /lowest number/);
+  const done = play(5, runs[5]);
+  assert.equal(done.tickets, null);
+  assert.deepEqual(done.hits.map((hit) => hit.kind), ["guard", "slip", "slip"]);
+});
+
 for (const [index, room] of rooms.entries()) {
   test(room.name + " rewards timed pulls over repeated or missing presses", () => {
     const s = play(index, runs[index]);
