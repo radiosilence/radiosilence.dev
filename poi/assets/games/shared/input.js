@@ -12,14 +12,23 @@ export const input = (stage) => {
   const nowhere = { x: 0, y: 0, kind: "mouse" }, pointer = { ...nowhere };
   let isLive = false;
 
+  /** What a finger went down on, for as long as it's down. */
+  const under = new Map();
+
+  const release = (action, by) => held.get(action)?.delete(by);
+  /** Whether anything holds it. A button that the game has taken away, or hidden, lets go of itself. */
+  const isHeld = (action) => {
+    const all = held.get(action);
+    if (!all) return false;
+    for (const by of all) if (under.has(by) && !(under.get(by).isConnected && under.get(by).checkVisibility?.() !== false)) all.delete(by);
+    return all.size > 0;
+  };
   const press = (action, by) => {
     if (!isLive || !action) return;
+    if (!isHeld(action)) fresh.add(action);
     if (!held.has(action)) held.set(action, new Set());
-    const all = held.get(action);
-    if (!all.size) fresh.add(action);
-    all.add(by);
+    held.get(action).add(by);
   };
-  const release = (action, by) => held.get(action)?.delete(by);
   const clear = () => { held.clear(); fresh.clear(); };
 
   const on = (event) => {
@@ -60,6 +69,12 @@ export const input = (stage) => {
   stage.addEventListener("pointercancel", (event) => { if (event.isPrimary !== false) letGo(); });
   // A finger on something inside the stage has a capture of its own, which isn't this one.
   stage.addEventListener("lostpointercapture", (event) => { if (event.composedPath()[0] === stage) letGo(); });
+  // A button may have gone by the time its finger lifts, and then only the page hears of it.
+  for (const kind of ["pointerup", "pointercancel"]) stage.ownerDocument.addEventListener(kind, ({ pointerId }) => {
+    const by = `finger ${pointerId}`;
+    under.delete(by);
+    for (const all of held.values()) all.delete(by);
+  }, true);
   stage.addEventListener("contextmenu", (event) => { if (isLive && actions.has("Pointer2")) event.preventDefault(); });
 
   return {
@@ -78,17 +93,18 @@ export const input = (stage) => {
         // A finger that plays the game shouldn't move the page as well.
         stage.style.touchAction = actions.has("Pointer") ? "none" : "manipulation";
       },
-      held: (action) => Boolean(held.get(action)?.size),
+      held: isHeld,
       /** Whether it went down since the last step. */
       pressed: (action) => fresh.has(action),
       /** Makes an element on the stage hold an action for as long as it's pressed, with any finger. */
       button(element, action) {
         element.dataset.own = "";
         element.style.touchAction = "none";
-        element.addEventListener("pointerdown", (event) => press(action, `finger ${event.pointerId}`));
-        for (const kind of ["pointerup", "pointercancel", "pointerleave"]) {
-          element.addEventListener(kind, (event) => release(action, `finger ${event.pointerId}`));
-        }
+        element.addEventListener("pointerdown", ({ pointerId }) => {
+          under.set(`finger ${pointerId}`, element);
+          press(action, `finger ${pointerId}`);
+        });
+        element.addEventListener("pointerleave", ({ pointerId }) => release(action, `finger ${pointerId}`));
         // From a keyboard, a press has no pointer and no length.
         element.addEventListener("click", (event) => { if (!event.detail && isLive) fresh.add(action); });
       },
