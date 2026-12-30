@@ -22,11 +22,12 @@ const calmly = matchMedia("(prefers-reduced-motion: reduce)");
 const storage = (() => { try { return isStill ? null : localStorage; } catch { return null; } })();
 const chosen = save("poi.games", storage);
 // Only what somebody has chosen here is kept, so that the system's own setting counts until then.
-const choices = chosen.game.read(1) ?? {};
-const settings = { calm: calmly.matches || asked.has("calm"), half: false, ...choices };
+const settings = { calm: calmly.matches || asked.has("calm"), half: false, ...chosen.game.read(1) };
+// Another tab may have chosen the other one.
+chosen.game.joins((was, now) => ({ ...was, ...now }));
 const kept = save(`poi.games.${root.dataset.game}`, storage, () => {
   if (!isStill) part("note").textContent = "This browser won't let the page keep anything, so your progress goes when you leave.";
-});
+}, () => setTimeout(heed)); // Later, since the game is in the middle of a step.
 
 // The stage is behind a shadow root, so that the site's styles stay out of the game and the game's stay in it.
 const shade = host.attachShadow({ mode: "open" });
@@ -116,6 +117,7 @@ const clear = () => {
   try { old?.destroy?.(); } catch (error) { console.error(error); }
   keys.unbind();
   heard.empty();
+  kept.begin();
   stage.replaceChildren();
 };
 
@@ -161,13 +163,31 @@ const start = async () => {
   } else go();
 };
 
+const BEHIND = {
+  forgotten: "Your progress was forgotten in another tab.",
+  ahead: "You've played on in another tab. Play goes on from there.",
+};
+/** A game that another tab has left behind is thrown away, since all it can do is to bring the old progress back. */
+const heed = () => {
+  const how = kept.behind();
+  if (!how) return;
+  const isHere = state === "playing" && [host, document.body].includes(document.activeElement);
+  turn += 1;
+  clear();
+  set("ready", BEHIND[how], "Play");
+  if (isHere) play.focus({ preventScroll: true });
+};
+addEventListener("storage", heed);
+// The browser may have put the page away, and told it nothing meanwhile.
+addEventListener("pageshow", heed);
+
 const shown = () => {
   button("half").textContent = `Half speed: ${settings.half ? "on" : "off"}`;
   button("calm").textContent = `Calm: ${settings.calm ? "on" : "off"}`;
 };
 const choose = (name) => {
-  settings[name] = choices[name] = !settings[name];
-  chosen.game.write(1, choices);
+  settings[name] = !settings[name];
+  chosen.game.write(1, { [name]: settings[name] });
   shown();
   if (state === "paused" || state === "still") safely(() => game.draw(0));
 };
@@ -198,7 +218,7 @@ const does = {
     if (is.dataset.sure) {
       kept.forget();
       settle("Forgotten");
-      if (game) start();
+      if (game || state === "loading") start();
     } else {
       is.dataset.sure = "yes";
       is.textContent = "Forget it all?";

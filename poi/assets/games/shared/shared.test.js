@@ -157,18 +157,20 @@ test("a game can't have the keys that get somebody out of it", () => {
   for (const code of ["Tab", "Escape", "ControlLeft"]) assert.throws(() => on.bind({ out: [code] }), code);
 });
 
-test("a record is there next time, unless its shape has changed or it was forgotten", () => {
+const storage = () => {
   const all = new Map();
-  const kept = {
-    getItem: (name) => all.get(name) ?? null, setItem: (name, value) => all.set(name, value), removeItem: (name) => all.delete(name),
-  };
+  return { all, getItem: (name) => all.get(name) ?? null, setItem: (name, value) => all.set(name, value), removeItem: (name) => all.delete(name) };
+};
+
+test("a record is there next time, unless its shape has changed or it was forgotten", () => {
+  const kept = storage();
   save("one", kept).game.write(1, { best: 3 });
   assert.deepEqual(save("one", kept).game.read(1), { best: 3 });
   assert.equal(save("one", kept).game.read(2), null);
   assert.equal(save("two", kept).game.read(1), null);
   save("one", kept).forget();
   assert.equal(save("one", kept).exists(), false);
-  all.set("one", "not JSON");
+  kept.all.set("one", "not JSON");
   assert.equal(save("one", kept).game.read(1), null);
 });
 
@@ -179,4 +181,73 @@ test("a record lasts as long as the page where nothing can be kept, and that's s
   here.game.write(1, "b");
   assert.equal(here.game.read(1), "b");
   assert.equal(told, 1);
+});
+
+/** The same game in so many tabs, each of which has read what there was. */
+const tabs = (kept, many, how) => Array.from({ length: many }, () => {
+  const told = [], tab = save("one", kept, undefined, () => told.push(tab.behind()));
+  if (how) tab.game.joins(how);
+  return { ...tab, told, was: tab.game.read(1), write: (record) => tab.game.write(1, record) };
+});
+const most = (was, now) => ({ best: Math.max(was.best, now.best) });
+
+test("the better of two scores is kept, whichever tab writes last", () => {
+  const kept = storage(), [one, two] = tabs(kept, 2, most);
+  one.write({ best: 9 });
+  assert.deepEqual(two.write({ best: 4 }), { best: 9 }, "and the tab with the worse one is told of it");
+  assert.deepEqual(two.write({ best: 12 }), { best: 12 });
+  assert.deepEqual(one.write({ best: 10 }), { best: 12 });
+  assert.deepEqual(save("one", kept).game.read(1), { best: 12 });
+  assert.deepEqual([...one.told, ...two.told], []);
+});
+
+test("a story is one tab's or the other's, and the one left behind doesn't write", () => {
+  const kept = storage();
+  save("one", kept).game.write(1, { night: 1, taken: [2] });
+  const [one, two] = tabs(kept, 2);
+  one.write({ night: 2, taken: [2, 1] });
+  one.write({ night: 3, taken: [2, 1, 4] });
+  assert.equal(one.behind(), "");
+  assert.equal(two.behind(), "ahead");
+  two.write({ night: 1, taken: [2, 7] });
+  assert.deepEqual(two.told, ["ahead"]);
+  assert.deepEqual(save("one", kept).game.read(1), { night: 3, taken: [2, 1, 4] });
+  // The game that takes its place goes on from there.
+  two.begin();
+  assert.equal(two.behind(), "");
+  assert.deepEqual(two.game.read(1), { night: 3, taken: [2, 1, 4] });
+  two.write({ night: 3, taken: [2, 1, 4, 5] });
+  assert.equal(one.behind(), "ahead");
+});
+
+test("what was forgotten in one tab isn't brought back by another", () => {
+  for (const how of [most, undefined]) for (const first of [JSON.stringify({ version: 1, record: { best: 20 } }), null]) {
+    const kept = storage();
+    if (first) kept.setItem("one", first); else save("one", kept).game.write(1, { best: 20 });
+    const [one, two] = tabs(kept, 2, how);
+    one.forget();
+    assert.equal(two.behind(), "forgotten");
+    two.write({ best: 21 });
+    assert.equal(kept.getItem("one"), null);
+    // Something new has been kept since, before the other tab had looked.
+    one.begin();
+    if (how) one.game.joins(how);
+    one.game.read(1);
+    one.write({ best: 2 });
+    assert.equal(two.behind(), "forgotten");
+    two.write({ best: 21 });
+    assert.deepEqual(two.told, ["forgotten", "forgotten"]);
+    assert.deepEqual(save("one", kept).game.read(1), { best: 2 });
+  }
+});
+
+test("a record that the storage won't take is still the game's own", () => {
+  const kept = storage(), [one] = tabs(kept, 1, most);
+  one.write({ best: 3 });
+  kept.setItem = () => { throw new Error("full"); };
+  assert.deepEqual(one.write({ best: 5 }), { best: 5 });
+  assert.deepEqual(one.write({ best: 4 }), { best: 5 });
+  assert.equal(one.behind(), "");
+  one.forget();
+  assert.equal(one.exists(), false);
 });

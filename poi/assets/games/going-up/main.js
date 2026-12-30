@@ -24,6 +24,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     left: ["ArrowLeft"], right: ["ArrowRight"], up: ["ArrowUp"], down: ["ArrowDown"],
   });
   const record = save.read(1) ?? { best: 1 };
+  save.joins((was, now) => (was.best > now.best ? was : now));
   const isRobot = asked.has("robot"), one = asked.get("scene");
   const at = Number(asked.get("floor")) || undefined;
   const play = isRobot && robot({ react: Number(asked.get("robot")) || 400, dice, reads: !asked.has("waits") });
@@ -53,7 +54,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
   };
   const over = () => {
     record.best = Math.max(record.best, w.floor);
-    save.write(1, record);
+    record.best = save.write(1, record).best;
     const { guns, early, sorry, rides } = w.did;
     const line = [
       `${guns || "No"} ${guns === 1 ? "gun" : "guns"} out of hands${early ? `, ${early} of them early` : ""}.`,

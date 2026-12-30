@@ -322,6 +322,11 @@ export const mount = ({ stage, asked, input, sound, settings, save, say }) => {
   });
   const robot = asked.get("robot") === "1";
   const record = robot || asked.has("level") ? {} : save.read(1) ?? {};
+  save.joins((was, now) => {
+    const furthest = was.unlocked > now.unlocked && rooms[was.unlocked] ? was.unlocked : now.unlocked;
+    const fewest = rooms.map((_, i) => Math.min(was.best?.[i] || Infinity, now.best[i] || Infinity));
+    return { level: furthest + 1, unlocked: furthest, best: fewest.map((pulls) => (pulls < Infinity ? pulls : null)) };
+  });
   const level = Number(asked.get("level") ?? record.level) - 1;
   const best = Array.isArray(record.best) ? record.best : [];
   let s, moves, last, background, hold, menu = null;
@@ -368,7 +373,11 @@ export const mount = ({ stage, asked, input, sound, settings, save, say }) => {
         if (s.won) {
           unlocked = Math.max(unlocked, Math.min(rooms.length - 1, s.index + 1));
           best[s.index] = Math.min(best[s.index] || Infinity, s.returns);
-          if (!robot && !asked.has("level")) save.write(1, { level: unlocked + 1, unlocked, best });
+          if (!robot && !asked.has("level")) {
+            const joined = save.write(1, { level: unlocked + 1, unlocked, best });
+            unlocked = joined.unlocked;
+            Object.assign(best, joined.best);
+          }
         }
       }
       const advice = menu === null ? hint(s) : "Room " + (menu + 1) + ". " + rooms[menu].name + ". Enter to play.";

@@ -167,8 +167,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     next: ["Enter"],
   });
 
-  function readProgress() {
-    const raw = save.read(SAVE_VERSION);
+  function readProgress(raw) {
     const best = {};
     if (raw && raw.best && typeof raw.best === "object" && !Array.isArray(raw.best)) {
       for (const [k, v] of Object.entries(raw.best)) {
@@ -180,7 +179,13 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     return { best };
   }
 
-  const progress = readProgress();
+  const better = (a, b) => (a && b ? { time: Math.min(a.time, b.time), score: Math.max(a.score, b.score) } : a ?? b);
+  const progress = readProgress(save.read(SAVE_VERSION));
+  save.joins((was, now) => {
+    const kept = readProgress(was).best;
+    for (const [id, best] of Object.entries(now.best)) kept[id] = better(kept[id], best);
+    return { best: kept };
+  });
   const triageBag = createTriageDeck(dice);
 
   const askedLevel = Number.parseInt(asked.get("level"), 10);
@@ -445,12 +450,8 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
         if (state.status === "cleared") {
           const secs = Number((state.step / 60).toFixed(2));
           if (!robot) {
-            const prev = progress.best[state.level.id];
-            progress.best[state.level.id] = {
-              time: prev ? Math.min(prev.time, secs) : secs,
-              score: prev ? Math.max(prev.score, state.score) : state.score,
-            };
-            save.write(SAVE_VERSION, progress);
+            progress.best[state.level.id] = better(progress.best[state.level.id], { time: secs, score: state.score });
+            progress.best = save.write(SAVE_VERSION, progress).best;
             updateLevelButtons();
           }
           say(`${state.level.name} cleared in ${secs.toFixed(1)} seconds.`);
