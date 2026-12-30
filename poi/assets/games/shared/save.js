@@ -14,8 +14,8 @@ export const save = (name, kept, failed = () => {}, refused = () => {}, locks = 
   // storage hasn't got it: until it's this tab's turn, or for good if there's no room.
   let seen, own = null, join, hasFailed = false;
   const stored = () => { try { return kept?.getItem(name) ?? null; } catch { return null; } };
-  const whole = (version) => {
-    const was = recordIn(stored(), version), now = recordIn(own, version);
+  const whole = (version, mine = own) => {
+    const was = recordIn(stored(), version), now = recordIn(mine, version);
     return join && was !== null && now !== null ? join(was, now) : now ?? was;
   };
   /** What another tab has done that leaves this one's game behind: "forgotten", "ahead" or nothing. */
@@ -28,11 +28,14 @@ export const save = (name, kept, failed = () => {}, refused = () => {}, locks = 
   };
 
   const waiting = new Set();
-  /** Does something when it's this tab's turn, and answers with what came of it. */
-  const alone = (does) => new Promise((done) => {
-    const once = () => { if (waiting.delete(once)) done(does()); };
+  /** Does something when it's this tab's turn, and answers with what came of it. Whatever that is, the turn ends. */
+  const alone = (does) => new Promise((done, fail) => {
+    const once = () => {
+      if (!waiting.delete(once)) return;
+      try { done(does()); } catch (error) { fail(error); }
+    };
     waiting.add(once);
-    if (locks) locks.request(name, () => new Promise((over) => setTimeout(() => over(once()), ARRIVES))).catch(once);
+    if (locks) locks.request(name, async () => { await new Promise((over) => setTimeout(over, ARRIVES)); once(); }).catch(once);
     else once();
   });
   const put = () => {
@@ -62,10 +65,14 @@ export const save = (name, kept, failed = () => {}, refused = () => {}, locks = 
       /** Keeps a record, and answers with what is kept. */
       write(version, now) {
         if (behind()) { refused(); return now; }
-        const mine = recordIn(own, version);
-        own = JSON.stringify({ version, record: join && mine !== null ? join(mine, now) : now });
-        const is = join ? whole(version) : now;
-        alone(put);
+        const last = recordIn(own, version);
+        const mine = JSON.stringify({ version, record: join && last !== null ? join(last, now) : now });
+        const is = join ? whole(version, mine) : now;
+        own = mine;
+        // The game has what's kept from here on, so it's behind if that is forgotten.
+        seen = stored();
+        // What can't be joined isn't tried again.
+        alone(put).catch((error) => { own = null; console.error(error); });
         return is;
       },
     },

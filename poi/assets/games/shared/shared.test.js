@@ -322,6 +322,46 @@ test("what two tabs do at the same time is done in turn, and looked at again", a
   assert.deepEqual(save("one", kept).game.read(1), { night: 2 });
 });
 
+test("a score that was handed to a tab with none is forgotten there too", async () => {
+  const kept = storage(), locks = turns(), [one, two] = tabs(kept, 2, most, locks);
+  one.write({ best: 20 });
+  await locks.next();
+  const gone = one.forget(), turn = locks.next(), record = two.write({ best: 4 });
+  assert.deepEqual(record, { best: 20 });
+  await turn;
+  assert.equal(await gone, true);
+  await locks.next();
+  two.write(record);
+  while (locks.all.length) await locks.next();
+  assert.equal(kept.getItem("one"), null);
+  assert.equal(two.behind(), "forgotten");
+});
+
+test("two records that can't be joined lose only the new one, and nobody waits for it", async (t) => {
+  const said = t.mock.method(console, "error", () => {});
+  let tries = 0;
+  const how = (was, now) => { tries += 1; return { best: Math.max(...was.best, ...now.best) }; };
+  for (const isClosing of [false, true]) {
+    const kept = storage(), locks = turns(), [one] = tabs(kept, 1, how, locks);
+    one.write({ best: [3] });
+    const odd = JSON.stringify({ id: 1, version: 1, record: { best: 5 } });
+    kept.setItem("one", odd);
+    tries = 0;
+    if (isClosing) one.hurry();
+    await locks.next();
+    assert.equal(tries, 1);
+    assert.equal(said.mock.callCount(), isClosing ? 2 : 1);
+    assert.equal(kept.getItem("one"), odd);
+    // The game hears of it at its next write, and the one after it starts from what's kept.
+    assert.throws(() => one.write({ best: [4] }), TypeError);
+    one.begin();
+    assert.deepEqual(one.game.read(1), { best: 5 });
+    const gone = one.forget();
+    await locks.next();
+    assert.equal(await gone, true);
+  }
+});
+
 test("a page that closes doesn't wait for its turn", async () => {
   const kept = storage(), locks = turns(), [one, two] = tabs(kept, 2, most, locks);
   const record = { best: 5 };
