@@ -3,7 +3,7 @@
 //
 // The same scene has more than one truth, so knowing it from the last run is a warning and not an answer.
 
-import { doorOf, COAT, GOWN, LOOKS, STONE, SUIT, WALL, WHITES, at, facing, gobo, gun, inksOf, later, pick, row, some, who } from "./floor.js";
+import { doorOf, dress, COAT, GOWN, LOOKS, STONE, SUIT, WALL, WHITES, at, facing, gobo, gun, inksOf, later, pick, row, some, who } from "./floor.js";
 import { HABITS } from "./number.js";
 import * as P from "./props.js";
 
@@ -36,8 +36,8 @@ export const SCENES = {
     return { name: "Hair and beauty", cast, props };
   } },
   returns: { from: 3, look: "sky", gobo: "none", line: "They'd both like a refund.", after: "No receipt, no refund.", make: (d, n, isTrue) => {
-    const side = d.below(2), one = (x, nth) => who(d, x, 4.2, { pose: "aim", ...(isTrue && side === nth ? { holds: "pistol", target: 2, at: 34 } : { holds: "dryer", looks: 2 }) });
-    return { name: "Returns and exchanges", cast: [one(-1.5, 0), one(1.5, 1), who(d, 0, 5.45, { pose: "scared", wear: { apron: "deep", top: "paper" }, turns: isTrue ? undefined : then(72, "fold") })], props: [at(P.counter(1, 1, 0.3), 0, 4.9), at(P.shelves(1, 2.1, 4), -2.6, 6.9), at(P.shelves(1, 2.1, 4), 2.6, 6.9), at(P.hanging(2.4, "paper"), 0, 5)] };
+    const isBoth = isTrue && n > 8 && d() < 0.6, side = d.below(2), one = (x, nth) => who(d, x, 4.2, { pose: "aim", ...(isTrue && (isBoth || side === nth) ? { holds: "pistol", target: 2, at: side === nth ? 34 : 70 } : { holds: "dryer", looks: 2 }) });
+    return { name: "Returns and exchanges", after: isBoth ? "They'd both lost the receipt." : undefined, cast: [one(-1.5, 0), one(1.5, 1), who(d, 0, 5.45, { pose: "scared", wear: { apron: "deep", top: "paper" }, turns: isTrue ? undefined : then(72, "fold") })], props: [at(P.counter(1, 1, 0.3), 0, 4.9), at(P.shelves(1, 2.1, 4), -2.6, 6.9), at(P.shelves(1, 2.1, 4), 2.6, 6.9), at(P.hanging(2.4, "paper"), 0, 5)] };
   } },
   lost: { from: 3, look: "olive", gobo: "none", line: "Nobody has claimed the fish.", make: (d, n, isTrue) => ({
     name: "Lost property",
@@ -86,6 +86,21 @@ export const SCENES = {
     cast: [gun(d, -1.7, 4.4, "you", { at: 20, wear: SUIT }), gun(d, 1.8, 4.7, "you", { at: 90 + n * 1.6, wear: SUIT }), who(d, 0.1, 5.7, { pose: "scared", wear: SUIT })],
     props: [at(P.table(0.95, 0.4, 0.76, "ink"), 0.1, 5.1), at(P.shelves(1.2, 2.5, 5, ["rust", "deep", "ink", "wine"]), -2.4, 7), at(P.shelves(1.2, 2.5, 5, ["deep", "rust", "ink"]), 2.4, 7)],
   }) },
+  duel: { from: 7, isArmed: true, look: "sand", gobo: "leaves", after: "Honour is satisfied.", make: (d) => {
+    // Their guns are side by side, so that one bag is enough for both.
+    const wear = { ...SUIT, top: "ink", hat: "top", coat: true, glasses: false }, second = (x, more) => who(d, x, 5.4, { pose: "scared", wear: SUIT, ...more });
+    return { name: "Pistols at one pace", cast: [gun(d, -0.88, 4.3, 1, { at: 62, wear }), gun(d, 0.88, 4.3, 0, { at: 100, wear: { ...wear, top: "wine" } }), second(-2.4, { face: 0.8 }), second(2.4, { pose: "read", holds: "book", face: -0.8 })], props: [at(P.fir(2.7), -3.3, 6.6), at(P.fir(2.4), 3.4, 6.5), at(P.fir(2), 1.9, 7), at(P.bench(0.8), 0, 6.6)] };
+  } },
+  conga: { from: 9, to: 35, not: [14, 23, 32], isArmed: true, look: "coral", gobo: "none", after: "Mind your backs.", someone: "conga", make: (d) => {
+    const side = d.below(2) ? 1 : -1, wear = { hat: "party", main: "rust" };
+    return { name: "Year-end party", cast: [gun(d, side * 1.9, 4.4, 1, { at: 40, wear: SUIT }), who(d, side * -0.7, 4.9, { pose: "scared", face: side * 0.7, wear }), who(d, side * -2.4, 4.4, { pose: "aim", holds: "popper", looks: "you", wear })], props: [at(P.bunting(4, 2.85), 0, 6.8), at(P.balloons(), -3.1, 6), at(P.balloons(["paper", "rust"]), 3, 6.2), at(P.cloth(0.5, 0.74), 0.3, 6.1), at(P.cake(3), 0.3, 6.1), at(P.glitter(2.75), -1.2, 5.6)] };
+  } },
+  hats: { from: 99, look: "teal", gobo: "window", line: "They all saw yours, and wanted one.", after: "It didn't suit them.", make: (d, n, isTrue, { hat = "pillbox", fan } = {}) => {
+    const own = { hat, hue: "rust", main: "rust" }, odd = pick(d, [0, 1, 3, 4]);
+    return { name: "Hats", cast: row(5, -2.4, 2.4, (x, one) => (one === 2 ? { ...who(d, x, 4.1, { pose: "tada", turns: then(60, "salute") }), wear: { ...dress(d), ...fan, ...own } }
+      : isTrue && one === odd ? gun(d, x, 4.6 + (one % 2) * 0.5, "you", { at: 40, wear: own })
+      : who(d, x, 4.6 + (one % 2) * 0.5, { pose: pick(d, ["hip", "stand", "fold"]), wear: own, turns: then(44 + one * 6, "salute") }))), props: [at(P.looking(0.4, 0.6, 1.5), -2, 7.3), at(P.looking(0.4, 0.6, 1.5), 2, 7.3), at(P.counter(1.3, 0.95, 0.3, "ink"), 0, 6.5), ...[-0.8, 0, 0.8].map((x) => at([P.T("rust", 0, 0.98, 0, 0.11, 0, 1.1, 0, 0.11, 1, true), P.T("paper", 0, 0.98, 0, 0.114, 0, 1, 0, 0.114, 1, true)], x, 6.4))] };
+  } },
   standoff: { from: 12, isArmed: true, look: "teal", gobo: "blinds", after: "They've agreed to disagree.", make: (d) => ({
     name: "Mediation", cast: [gun(d, -1.7, 4.5, 1, { at: 34, wear: SUIT }), gun(d, 1.6, 4.5, 0, { at: 72, wear: SUIT }), who(d, 0, 5.5, { pose: "carry", holds: "pot", wear: { top: "paper" } })], props: [at(P.table(1, 0.4, 0.74), 0, 6.3), at(P.plant(), -3, 6.5), at(P.plant(), 3, 6.5)],
   }) },
@@ -235,9 +250,9 @@ export const SCENES = {
     const odd = d.below(4), wear = (one) => ({ ...STONE("bread"), ...[SUIT, COAT, { ...SUIT, top: "rust" }, { ...SUIT, top: "paper", tie: "ink" }][one], cut: "bald" });
     return { name: "Menswear", cast: [...row(4, -2.5, 2.5, (x, one) => (isTrue && one === odd ? later(d, x, 4.7, ["hip", "slouch", "stand", "hip"][one], { at: 58, wear: wear(one) }) : who(d, x, 4.7, { pose: ["hip", "slouch", "stand", "hip"][one], wear: wear(one), wrong: "That was a shop dummy." }))), who(d, 0, 3.9, { pose: "tie", face: 0.6, wear: { ...SUIT, top: "paper", glasses: true }, turns: isTrue ? undefined : then(70, "hip", { facing: -0.7 }) })], props: [at(P.rail(), -2.2, 6.4), at(P.rail(["paper", "rust", "ink", "pale", "deep", "ink"]), 2.2, 6.5), wall(P.framed(0.4, 0.9, 1.4, "ink", "pale"), 0)] };
   } },
-  twins: { from: 10, isArmed: true, look: "coral", gobo: "window", after: "That was the other one.", make: (d) => {
-    const wear = { ...GOWN, top: "sky", skirt: "sky", gown: false, cut: "bob", hair: "hair2", skin: "skin4", glasses: false, beard: false }, side = d.below(2) ? 1 : -1;
-    return { name: "Twins", cast: [gun(d, side * 0.75, 4.4, "you", { at: 40, pose: "aim", wear }), who(d, side * -0.75, 4.4, { pose: "aim", holds: pick(d, ["phone", "remote", "banana"]), looks: "you", wear }), who(d, side * 2.4, 5.2, { pose: "scared", face: -side * 0.6 })], props: [wall(P.framed(0.45, 0.6, 1.8, "ink", "pale"), -1), wall(P.framed(0.45, 0.6, 1.8, "ink", "pale"), 1), at(P.sofa(0.8, "deep"), 0, 6.3), at(P.standing(), -2.1, 6.4), at(P.standing(), 2.1, 6.4), at(P.rug(1.8, 0.8, "deep"), 0, 4.6)] };
+  twins: { from: 10, isArmed: true, look: "coral", gobo: "window", after: "That was the other one.", make: (d, n) => {
+    const wear = { ...GOWN, top: "sky", skirt: "sky", gown: false, cut: "bob", hair: "hair2", skin: "skin4", glasses: false, beard: false }, side = d.below(2) ? 1 : -1, isBoth = n > 13 && d() < 0.6, x = isBoth ? 0.36 : 0.75;
+    return { name: "Twins", after: isBoth ? "They do everything together." : undefined, cast: [gun(d, side * x, 4.4, "you", { at: 40, pose: "aim", wear }), isBoth ? gun(d, side * -x, 4.4, "you", { at: 80, pose: "aim", wear }) : who(d, side * -x, 4.4, { pose: "aim", holds: pick(d, ["phone", "remote", "banana"]), looks: "you", wear }), who(d, side * 2.4, 5.2, { pose: "scared", face: -side * 0.6 })], props: [wall(P.framed(0.45, 0.6, 1.8, "ink", "pale"), -1), wall(P.framed(0.45, 0.6, 1.8, "ink", "pale"), 1), at(P.sofa(0.8, "deep"), 0, 6.3), at(P.standing(), -2.1, 6.4), at(P.standing(), 2.1, 6.4), at(P.rug(1.8, 0.8, "deep"), 0, 4.6)] };
   } },
   cookery: { from: 6, look: "tomato", gobo: "none", line: "It hasn't risen. Nobody is to say anything.", after: "Now it'll never rise.", make: (d, n, isTrue) => ({
     name: "Soufflé",
@@ -286,8 +301,8 @@ export const SCENES = {
     props: [at(P.cloth(0.75, 0.74, "deep"), 0, 4.75), at(P.candles(0.76, 3), 0, 4.75), at(P.moon(-2.4, 2.4, 0.4), 0, BACK - 0.1)],
   }) },
   grotto: { from: 10, look: "green", gobo: "none", line: "They're from the same agency.", after: "Nothing for that one this year.", make: (d, n, isTrue) => {
-    const wear = { ...WHITES, top: "rust", legs: "rust", waist: "ink", hat: "party", hue: "rust", hair: "paper", beard: "long", stout: 1.4, glasses: false, coat: true, shoes: "ink" }, side = d.below(2) ? 1 : -1;
-    return { name: "Grotto", cast: [isTrue ? gun(d, side * 1.4, 4.4, "you", { at: 40, wear }) : who(d, side * 1.4, 4.4, { pose: "aim", holds: "crook", looks: 1, wear, turns: then(72, "tada") }), who(d, side * -1.3, 4.4, { pose: isTrue ? "up" : "aim", holds: isTrue ? undefined : "crook", ...(isTrue ? {} : { looks: 0 }), wear, turns: isTrue ? undefined : then(72, "tada") }), who(d, 0, 5.6, { pose: "scared", wear: { top: "leaf", legs: "leaf", hat: "party", hue: "leaf", skirt: undefined }, turns: isTrue ? undefined : then(80, "fold") })], props: [at(P.fir(2.5), -2.9, 6), at(P.baubles("rust"), -2.9, 6.05), at(P.fir(2.5), 2.9, 6), at(P.baubles("cream"), 2.9, 6.05), at(P.present("rust", 0.22), -1.8, 5.6), at(P.present("sky", 0.17), -2.4, 5), at(P.present("paper", 0.2), 2, 5.5), at(P.snowman(), 0.9, 6.7)] };
+    const wear = { ...WHITES, top: "rust", legs: "rust", waist: "ink", hat: "party", hue: "rust", hair: "paper", beard: "long", stout: 1.4, glasses: false, coat: true, shoes: "ink" }, side = d.below(2) ? 1 : -1, isBoth = isTrue && d() < 0.5, x = isBoth ? 0.95 : 1.4;
+    return { name: "Grotto", after: isBoth ? "They were from rival agencies." : undefined, cast: [isTrue ? gun(d, side * x, 4.4, isBoth ? 1 : "you", { at: 40, wear }) : who(d, side * 1.4, 4.4, { pose: "aim", holds: "crook", looks: 1, wear, turns: then(72, "tada") }), isBoth ? gun(d, side * -x, 4.4, 0, { at: 76, wear }) : who(d, side * -1.3, 4.4, { pose: isTrue ? "up" : "aim", holds: isTrue ? undefined : "crook", ...(isTrue ? {} : { looks: 0 }), wear, turns: isTrue ? undefined : then(72, "tada") }), who(d, 0, 5.6, { pose: "scared", wear: { top: "leaf", legs: "leaf", hat: "party", hue: "leaf", skirt: undefined }, turns: isTrue ? undefined : then(80, "fold") })], props: [at(P.fir(2.5), -2.9, 6), at(P.baubles("rust"), -2.9, 6.05), at(P.fir(2.5), 2.9, 6), at(P.baubles("cream"), 2.9, 6.05), at(P.present("rust", 0.22), -1.8, 5.6), at(P.present("sky", 0.17), -2.4, 5), at(P.present("paper", 0.2), 2, 5.5), at(P.snowman(), 0.9, 6.7)] };
   } },
   chess: { from: 6, look: "sand", gobo: "blinds", line: "Mate in nine. They'll get there.", after: "That isn't in the rules.", make: (d, n, isTrue) => ({
     name: "Chess final",
@@ -336,8 +351,8 @@ export const SCENES = {
     return { name: "Knitting circle", cast: row(4, -2.3, 2.3, (x, one) => (isTrue && one === odd ? later(d, x, 4.5 + (one % 3 ? 0.5 : 0), "carry", { at: 50, holds: "fiddler", wear: { ...wear, top: "ink", legs: "ink" } }) : who(d, x, 4.5 + (one % 3 ? 0.5 : 0), { pose: "sit", holds: "fiddler", does: "type", face: x * -0.2, wear: { ...wear, top: pick(d, ["ink", "deep", "rust"]) }, turns: isTrue ? undefined : then(64 + one * 5, "sit", { holds: "fiddler", looks: "you" }) }))), props: [...row(4, -2.3, 2.3, (x, one) => at(P.chair("ink", "rust"), x, 4.55 + (one % 3 ? 0.5 : 0), x * -0.2)), at(P.standing("paper"), 3.4, 6), wall(P.framed(0.5, 0.4, 1.8, "ink", "paper"), 0), at(P.rug(1.7, 0.9, "deep"), 0, 4.7)].filter((_, one) => !(isTrue && one === odd)) };
   } },
   spies: { from: 15, look: "slate", gobo: "blinds", line: "They swapped cards.", after: "Not on the list. That was the list.", make: (d, n, isTrue) => {
-    const odd = d.below(5), wear = { ...COAT, top: "ink", hat: "fedora", hue: "ink", glasses: true, beard: false };
-    return { name: "Trade fair", cast: row(5, -2.6, 2.6, (x, one) => (isTrue && one === odd ? later(d, x, 4.2 + (one % 2) * 0.8, "read", { at: 46, through: "coat", holds: "book", wear }) : who(d, x, 4.2 + (one % 2) * 0.8, { pose: "read", holds: "book", wear, turns: { at: 44 + one * 2, pose: "coat", holds: "", then: then(66 + one * 2, "show", { holds: one % 2 ? "letter" : "phone", looks: "you" }) } }))), props: [at(P.plant("leaf", 1.4), -3.2, 6), at(P.plant("leaf", 1.4), 3.2, 6), at(P.standing("ink"), 0, 6.6), wall(P.panes(1.2, 0.9, 1.8, "ink", "pale", 2, 1), 0)] };
+    const odd = d.below(5), too = d() < 0.6 ? (odd + 2) % 5 : odd, wear = { ...COAT, top: "ink", hat: "fedora", hue: "ink", glasses: true, beard: false };
+    return { name: "Trade fair", cast: row(5, -2.6, 2.6, (x, one) => (isTrue && (one === odd || one === too) ? later(d, x, 4.2 + (one % 2) * 0.8, "read", { at: one === odd ? 46 : 84, through: "coat", holds: "book", wear }) : who(d, x, 4.2 + (one % 2) * 0.8, { pose: "read", holds: "book", wear, turns: { at: 44 + one * 2, pose: "coat", holds: "", then: then(66 + one * 2, "show", { holds: one % 2 ? "letter" : "phone", looks: "you" }) } }))), props: [at(P.plant("leaf", 1.4), -3.2, 6), at(P.plant("leaf", 1.4), 3.2, 6), at(P.standing("ink"), 0, 6.6), wall(P.panes(1.2, 0.9, 1.8, "ink", "pale", 2, 1), 0)] };
   } },
   seek: { from: 10, look: "mint", gobo: "window", line: "Found you.", after: "That's not how you play it.", make: (d, n, isTrue) => ({
     name: "Hide and seek",
@@ -382,7 +397,7 @@ export const SCENES = {
     cast: [isTrue ? gun(d, -0.8, 4.4, "you", { at: 32, wear: { ...WHITES, top: "ink", legs: "ink", hat: "hood" } }) : who(d, -0.8, 4.6, { pose: "carry", face: 2.8, wear: { ...WHITES, top: "ink", legs: "ink", hat: "hood" }, turns: then(64, "sip", { looks: "you" }) }), who(d, 0.9, 5, { pose: "carry", face: 2.8, wear: { ...WHITES, top: "ink", legs: "ink", hat: "hood" }, turns: isTrue ? undefined : then(70, "sip", { looks: "you" }) }), who(d, 2.7, 4.6, { pose: "lounge", face: -0.6, wear: { ...SUIT, hat: "cap", hue: "ink" } })],
     props: [wall([...P.framed(0.8, 1, 1.75, "cream", "rust"), P.T("paper", 0, 2.1, 0.03, 0.24, 0, 2.14, 0.03, 0.24, 0.05), P.T("ink", 0, 1.2, 0.03, 0.42, 0, 1.6, 0.03, 0.2, 0.05)], 0), wall(P.framed(0.5, 0.6, 1.8, "ink", "sky"), -2.4), wall(P.framed(0.5, 0.6, 1.8, "ink", "leaf"), 2.4), at(P.chair(), 2.7, 4.7, -0.6), at(P.plinth(), -2.9, 5.6), at(P.vase(0.93), -2.9, 5.6)],
   }) },
-  thanks: { from: 99, look: "tomato", gobo: "window", line: "They've come to say thank you. They were in the area.", make: (d, n, isTrue, sorry = 0) => ({
+  thanks: { from: 99, look: "tomato", gobo: "window", line: "They've come to say thank you. They were in the area.", make: (d, n, isTrue, { sorry = 0 } = {}) => ({
     name: "Personnel",
     cast: row(6, -2.8, 2.8, (x, one) => who(d, x, 4.4 + (one % 2) * 0.7, { pose: "stand", turns: then(54 + one * 4, one < sorry ? "fold" : pick(d, ["tada", "raise", "pray", "salute"])) })), props: [at(P.bunting(4.2, 2.8), 0, 6.9), at(P.plant(), -3.4, 6.4), at(P.plant(), 3.4, 6.4)], line: sorry ? `${sorry} of them ${sorry === 1 ? "is" : "are"} still waiting for an apology.` : undefined,
   }) },
@@ -390,28 +405,36 @@ export const SCENES = {
 
 /** What comes on the way up the first time, so that each new trouble is met by itself. */
 const FIRST = [
-  ["reception"], ["service"], ["hair", false], ["library", true], ["fish", false], ["pair"], ["returns", true, "joins"], ["surrender"], ["camera", true, "runs"], ["hair", true], ["party", false], ["dark", true],
+  ["reception"], ["service"], ["hair", false], ["library", true], ["fish", false], ["pair"], ["duel"], ["surrender"], ["hair", true, "joins"], ["conga"], ["party", false], ["dark", true],
 ];
 /** One floor in three has nothing wrong with it. The salon comes back, which is the joke. */
 const AGAIN = { 3: "hair", 10: "hair", 24: "hair", 38: "hair", 39: "thanks" };
 
-/** The scene for a floor. `past` is what this run has seen, and `isNew` is somebody who hasn't been up here before. */
-export const choose = (d, n, past, isNew, sorry) => {
+/** The scene for a floor. `past` is what this run has seen, and `isNew` is somebody who hasn't been up here before. `seen` is
+ * what a floor may know of the run: `hasMet` once somebody has had a ride, `isConga` with a party in the lift, how many are `sorry`,
+ * the `hat` you have on, and the `fan` of it who has been delivered, with the floor they got out at. */
+export const choose = (d, n, past, isNew, seen = {}) => {
   // The same floor again is the same room, and a gun that was left there is still somewhere in it. After three goes it is
-  // another room, or one that somebody can't do would be the end of the building. The first two floors are for learning on.
-  const last = past.at(-1), isStuck = n > 2 && last?.n === n && past.at(-3)?.n === n, isAgain = last?.n === n && !isStuck;
-  let [name, isTrue, someone] = isStuck ? [] : isAgain ? [last.name, last.isQuiet ? undefined : true] : (isNew && FIRST[n - 1]) || [AGAIN[n]];
+  // another room with a gun in it, and after six one with none, or what somebody can't do would be the end of the building.
+  // The first two floors are for learning on.
+  const last = past.at(-1), isAgain = last?.n === n, isStuck = isAgain && n > 2 && [-2, -3].every((is) => past.at(is)?.n === n && past.at(is).name === last.name);
+  const isHatted = seen.fan && n > seen.fan.at + 6 && n < 37 && !past.some((is) => is.name === "hats");
+  let [name, isTrue, someone] = isStuck ? [undefined, past.at(-6)?.n !== n] : isAgain ? [last.name, last.isQuiet ? undefined : true] : (isNew && FIRST[n - 1]) || [AGAIN[n] ?? (isHatted ? "hats" : undefined)];
+  if (seen.isConga && !isStuck) isTrue = false;
   if (!name) {
-    const seen = new Set(past.map((one) => one.name)), all = Object.keys(SCENES).filter((is) => is !== "hair" && SCENES[is].from <= n + 1 && (n < 12 || SCENES[is].from > 3));
-    const may = all.filter((is) => !seen.has(is));
+    const been = new Set(past.map((one) => one.name)), all = Object.keys(SCENES).filter((is) => { const { from, to = 99, not = [], isArmed } = SCENES[is]; return is !== "hair" && !(isArmed && isTrue === false) && from <= n + 1 && n <= to && !not.includes(n) && (n < 12 || from > 3); });
+    const may = all.filter((is) => !been.has(is));
     name = pick(d, may.length ? may : all);
   }
   // Quiet floors are a rest, and two in a row are plenty. Higher up there is never more than one, and floor 39 is one.
   const quiet = past.length - 1 - past.findLastIndex((is) => !is.isQuiet), isHigh = n > 30;
+  if (name === "hats" && !isAgain && !seen.isConga) isTrue = quiet >= (isHigh ? 1 : 2);
   isTrue ??= quiet >= (isHigh ? 1 : 2) || n === 38 || d() < (isHigh ? 0.8 : 0.68);
   if (!isNew) someone = undefined;
+  // Somebody wants the lift early on, and again on the next floor if the doors shut on them.
+  if (!seen.hasMet && n > 2 && (isNew || d() < 0.6)) someone = "runs";
   if (n > 5 && !someone && d() < 0.4) someone = d() < 0.6 ? "runs" : "joins";
-  return build(d, name, n, isTrue, someone, sorry);
+  return build(d, name, n, isTrue, seen.isConga ? undefined : SCENES[name].someone ?? someone, seen);
 };
 
 /** What the higher floors add to any scene: somebody late, who may have a gun, and somebody who only wants to get past. */
@@ -444,11 +467,11 @@ const finish = (d, scene, made, more) => {
     if (typeof to === "number") one.face = facing(one, made.cast[to]);
     else if (to === "you") one.face = facing(one, { x: 0, z: -0.4 });
   }
-  return { ...more, ...made, line: made.line ?? scene.line, after: scene.after, props: [...made.props, ...gobo(look)], isDark: Boolean(scene.isDark), look, inks: inksOf(look) };
+  return { ...more, ...made, line: made.line ?? scene.line, after: made.after ?? scene.after, props: [...made.props, ...gobo(look)], isDark: Boolean(scene.isDark), look, inks: inksOf(look) };
 };
-export const build = (d, name, n, isTrue, someone, sorry) => {
-  const scene = SCENES[name], isOdd = scene.isArmed || (isTrue && name !== "thanks"), made = scene.make(d, n, isOdd, sorry);
-  if (n > 11 && !["office", "pair", "standoff", "other", "thanks"].includes(name)) crowd(d, made.cast, n, isOdd);
+export const build = (d, name, n, isTrue, someone, seen) => {
+  const scene = SCENES[name], isOdd = scene.isArmed || (isTrue && name !== "thanks"), made = scene.make(d, n, isOdd, seen);
+  if (n > 11 && !["office", "pair", "duel", "standoff", "other", "thanks", "conga", "hats"].includes(name) && !seen?.isConga) crowd(d, made.cast, n, isOdd);
   return finish(d, scene, made, { key: name, isTrue: isOdd, someone: someone ?? scene.someone });
 };
 

@@ -18,8 +18,10 @@ export const HABITS = {
   lines: [
     "“Is this going up?”", "“You're very good at that.”", "“Do you do weddings?”", "“I only wanted the third floor.”", "“Has it always been this slow?”", "“I'd have taken the stairs, but there's a man on them.”",
     "“Lovely evening for it.”", "“You missed one.”", "“Is that loaded? With what?”", "“I'm late for a thing about punctuality.”", "“My sister's on nine. Don't stop at nine.”", "“They said there'd be a barman.”", "“Is it always this tune?”",
-    "“Would you press fourteen? Thank you. I know you can't.”", "“I'm nobody. Carry on.”", "“That hat suits you.”", "“Every time I come here I say never again.”", "“Do you get a break?”", "“I think that was my dentist.”", "“Somebody should ring somebody.”",
+    "“Would you press fourteen? Thank you. I know you can't.”", "“I'm nobody. Carry on.”", "“Every time I come here I say never again.”", "“Do you get a break?”", "“I think that was my dentist.”", "“Somebody should ring somebody.”",
   ],
+  /** What whoever gets in first says, and what the next one says once a party has left you theirs. */
+  hats: { first: "“That hat suits you.”", party: "“I preferred the other hat.”" },
 };
 const does = (name) => (one, w, pose) => {
   const { pose: to, does: busy, faces } = DO[name];
@@ -32,6 +34,14 @@ const watches = (name) => { const first = does(name); return (one, w, pose) => {
 /** Anybody else who wants the lift. They may do one of the things that the number does, but it isn't what they are told by. */
 export const passenger = (d, number, isTrouble, brings = pick(d, ["phone", "sandwich", "banana", "letter", "ring", "remote", "duster", "fish"])) => ({
   isTrouble, brings: isTrouble ? "pistol" : brings, wear: dress(d), habit: does(pick(d, number.others)),
+});
+
+/** The first of them in any run. It is your hat that they have come about, and what is in their coat can wait for the next ride. */
+export const admirer = (d) => { const wear = dress(d); return { isAdmirer: true, isTrouble: false, brings: "sandwich", wear, habit: (one, w, pose) => { if (one.rides || one.isHurt || one.walks) return; if (w.t > 16 && w.t < 92 && !one.looks) { one.looks = "you"; pose(one, "point", 14); } if (w.t === 92) { one.looks = undefined; pose(one, "stand", 14); } } }; };
+/** A party on its way up one floor, round and round behind you. */
+export const dancer = (d, nth, ink = ["wine", "deep", "rust", "slate"][nth]) => ({
+  isConga: true, isTrouble: false, pose: "conga", does: "conga", stays: 1, wear: dress(d, { hat: "party", main: "rust", coat: undefined, shirt: undefined, tie: undefined, top: ink, legs: ink, sleeve: ink }),
+  habit: (one, w) => { if (one.isHurt || one.walks) return; const turn = w.t * 0.045 + nth * 1.571; one.x += (Math.cos(turn) * 0.76 - one.x) * 0.12; one.z += (-1.24 + Math.sin(turn) * 0.34 - one.z) * 0.12; one.faces = Math.atan2(-Math.sin(turn), -Math.cos(turn) * 0.5); },
 });
 
 export const meetNumber = (d, from = 1) => {
@@ -49,9 +59,9 @@ export const meetNumber = (d, from = 1) => {
       return been ? [it, { isOther: true, wear: dress(dice), habit: (isDanger ? does : watches)(pick(dice, others)) }] : [it];
     },
     /** What is said on the way to a floor, when there is something to say. */
-    word(floor, from) {
+    word(floor, from, isTaught) {
       if (floor === from && floor > 10) return `Number ${id}, somewhere in this building. So far: ${known(Math.floor(floor / 10)).join(", ")}.`;
-      if (floor === 2) return `Tonight's number is ${id}. They'll be in this lift sooner or later.`;
+      if (floor === 2) return isTaught ? `Tonight it's number ${id}.` : `Tonight's number is ${id}. They'll be in this lift sooner or later.`;
       if (floor === 7) return `About number ${id}. They're the one who ${known(1)[0]}.`;
       if (floor === 13 || floor === 22) return `Number ${id} also ${known(floor === 13 ? 2 : 3).at(-1)}.`;
       if (floor === 31) return "If two people ride together, see which of them is watching the other.";
@@ -63,7 +73,7 @@ export const meetNumber = (d, from = 1) => {
   return number;
 };
 
-const INKS = { ink: [0.09, 0.08, 0.11], paper: [0.96, 0.94, 0.89], red: [0.88, 0.28, 0.18], grey: [0.55, 0.57, 0.62], bread: [0.79, 0.56, 0.33] };
+const INKS = { ink: [0.09, 0.08, 0.11], paper: [0.96, 0.94, 0.89], red: [0.88, 0.28, 0.18], grey: [0.55, 0.57, 0.62], bread: [0.79, 0.56, 0.33], tan: [0.76, 0.5, 0.27], rust: [0.85, 0.32, 0.17] };
 const MODELS = {
   balloon: [T("red", 0, 1.62, 0, 0.14, 0, 1.7, 0, 0.17), T("red", 0, 1.45, 0, 0.03, 0, 1.48, 0, 0.01), T("paper", 0, 0.55, 0, 0.004, 0, 1.46, 0, 0.004)],
   parcel: [B("bread", 0, 0.62, 0, 0.17, 0.13, 0.13), B("paper", 0, 0.62, 0, 0.03, 0.133, 0.133), T("ink", 0, 0, 0, 0.17, 0, 0.49, 0, 0.15, 1, true)],
@@ -75,4 +85,16 @@ export const stowed = ({ kind, x, z, t, isCross }, inks, squeeze) => {
   const y = kind === "balloon" ? Math.sin(t * 0.04) * 0.05 : kind === "parcel" ? (t % 30 < 3 ? 0.012 : 0) : isCross ? Math.abs(Math.sin(t * 0.3)) * 0.35 : 0;
   const face = kind === "pigeon" ? Math.PI + Math.sin(Math.floor(t / 22) * 2.4) * 0.8 : kind === "gun" ? 2.8 : Math.PI + Math.sin(t * 0.02) * 0.2;
   return put(MODELS[kind], [x * squeeze, y, z], turned(face), (name) => INKS[name]);
+};
+
+/** A dog, which has a nose for guns. `wag` is how pleased it is. */
+export const hound = ({ x, z, face, t, wag, pace }, squeeze) => {
+  const step = (at) => (pace ? Math.sin(t * 0.55 + at) * 0.07 : 0), tail = Math.sin(t * 0.5) * 0.1 * wag;
+  const leg = (side, along, at) => T("tan", side * 0.075, 0.32, along, 0.05, side * 0.08, 0.035, along + step(at), 0.034);
+  return put([
+    T("tan", 0, 0.42, -0.24, 0.115, 0, 0.45, 0.2, 0.135), T("paper", 0, 0.4, 0.24, 0.1, 0, 0.5, 0.29, 0.09), T("tan", 0, 0.5, 0.25, 0.085, 0, 0.68, 0.36, 0.08),
+    T("tan", 0, 0.72, 0.36, 0.105, 0, 0.72, 0.42, 0.095), T("paper", 0, 0.68, 0.46, 0.06, 0, 0.67, 0.6, 0.045), T("ink", 0, 0.695, 0.635, 0.026, 0, 0.695, 0.645, 0.026),
+    ...[-1, 1].flatMap((side) => [T("ink", side * 0.1, 0.77, 0.36, 0.045, side * 0.14, 0.6, 0.38, 0.035, 0.5), T("ink", side * 0.048, 0.755, 0.485, 0.014, side * 0.048, 0.755, 0.49, 0.014)]),
+    T("rust", 0, 0.545, 0.27, 0.098, 0, 0.57, 0.28, 0.098, 1, true), leg(-1, -0.24, 0), leg(1, -0.24, 3.1), leg(-1, 0.2, 3.1), leg(1, 0.2, 0), T("tan", 0, 0.46, -0.32, 0.035, tail, 0.7, -0.5, 0.018),
+  ], [x * squeeze, 0, z], turned(face), (name) => INKS[name]);
 };

@@ -4,7 +4,7 @@
 // you. Shut doors are a mirror, for light and for beanbags.
 
 import { THINGS, boxes } from "./people.js";
-import { HABITS, meetNumber, passenger, stowed } from "./number.js";
+import { HABITS, admirer, dancer, hound, meetNumber, passenger, stowed } from "./number.js";
 import { solids } from "./floor.js";
 import { build, choose, finale } from "./scenes.js";
 import { meet, tube, unit } from "./solid.js";
@@ -15,6 +15,12 @@ export const [HITS, BAGS, TOP, SPARE] = [3, 4, 40, 3];
 export const LEAST = 42;
 /** How long nobody begins to aim after a hit, so that there is something to learn from it before the next. */
 const REST = 40;
+/** How long nobody begins to aim once you are back from behind the door that they hit. It is what hiding is for. */
+const breather = (n) => Math.round(Math.max(24, 64 - n * 1.1));
+/** How near two guns have to be for one bag to have them both. */
+const REACH = 0.8;
+/** For how many floors a dog stays. */
+const WALK = 5;
 export const LANDINGS = [1, 11, 21, 31];
 const [OPENS, SHUTS, DRAWS, DOWN] = [50, 26, 24, 80];
 const PLACES = [[-0.74, -0.95], [0.76, -1], [-0.62, -1.45], [0.62, -1.5]];
@@ -25,14 +31,15 @@ export const needs = (n) => Math.max(LEAST, Math.round(94 - 2.2 * (n - 1)));
  * behind the door saves nobody else, so somebody else is always given longer. */
 const patience = (n, who) => (who.target === "you" ? Math.max(0.25, 1.25 - n * 0.031) : Math.max(1, 1.25 - n * 0.006));
 
-export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
+/** `isNew` is somebody who hasn't been far up, and `isTaught` somebody who has hit something in the mirror before. */
+export const run = ({ dice, floor = 1, isNew = true, isTaught = !isNew, scene, top = TOP }) => {
   const w = {
     phase: "ride", t: 0, floor, from: floor, hits: 0, bags: BAGS, spare: 0, gap: 0, duck: 0, behind: 0, squeeze: 1, cam: [0, EYE, STAND],
     cast: [], props: [], riders: [], flying: [], loose: [], marks: [], events: [], past: [], stow: undefined, runners: [],
-    name: "", said: "", light: 1, next: undefined, waits: 0, dents: [], steps: 0, shots: 0, number: meetNumber(dice, floor),
-    did: { guns: 0, early: 0, knees: 0, sorry: 0, rides: 0 },
+    name: "", said: "", light: 1, next: undefined, waits: 0, dents: [], steps: 0, shots: 0, number: meetNumber(dice, floor), hat: "pillbox", dog: undefined,
+    did: { guns: 0, early: 0, knees: 0, sorry: 0, rides: 0, pairs: 0 },
   };
-  let troubles = 0, rest = 0, cooling = 0, moment = 0, pressed = 0, lines = [];
+  let troubles = 0, rest = 0, breath = 0, walked = -Infinity, cooling = 0, moment = 0, pressed = 0, lines = [];
 
   const tell = (what, more = {}) => w.events.push({ what, ...more });
   const say = (text) => { w.said = text; };
@@ -50,7 +57,7 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
   const line = (all) => { if (!lines.length) lines = [...all]; return lines.splice(dice.below(lines.length), 1)[0]; };
 
   const plan = () => {
-    w.next = scene ? build(dice, scene.name, w.floor, scene.isTrue, scene.someone) : w.floor === TOP && top === TOP ? finale(dice, w.number) : choose(dice, w.floor, w.past, isNew, w.did.sorry);
+    w.next = scene ? build(dice, scene.name, w.floor, scene.isTrue, scene.someone) : w.floor === TOP && top === TOP ? finale(dice, w.number) : choose(dice, w.floor, w.past, isNew, { sorry: w.did.sorry, hat: w.hat, fan: w.fan, hasMet: w.hasMet, isConga: w.riders.some((is) => is.isConga) });
     w.past.push({ n: w.floor, name: w.next.key, isQuiet: !w.next.isTrue });
     w.name = w.next.name;
   };
@@ -60,11 +67,14 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
     if (w.riders.length > 2 || (!someone && !isDue)) return [];
     const side = dice.below(2) ? 1 : -1;
     const come = (more, nth) => {
-      const one = mind({ x: side * (3.4 + nth * 0.9), z: 5 + nth * 0.3, face: 0, pose: "stand", age: 0, isRunner: true, stays: 2 + dice.below(2), starts: someone === "joins" ? 34 + nth * 8 : undefined, ...more });
+      const one = mind({ x: side * (4.3 + nth * 0.9), z: 5 + nth * 0.3, face: 0, pose: "stand", age: 0, isRunner: true, stays: 2 + dice.below(2), starts: someone === "joins" ? 34 + nth * 8 : undefined, ...more });
       one.place = PLACES.filter(([x, z]) => !w.riders.some((is) => is.home[0] === x && is.home[1] === z))[nth];
       return one;
     };
     if (isDue) return number.party(dice).map((one, nth) => come({ stays: 1, ...one }, nth));
+    // Far enough apart that no more than three of them pass in front of you in any second, which would be a flash.
+    if (someone === "conga") return PLACES.slice(w.riders.length).map((_, nth) => come({ ...dancer(dice, nth), x: side * (4.3 + nth * 2), z: 5, pace: 0.06, starts: 30 }, nth));
+    if (!w.hasMet) return [come(admirer(dice), 0)];
     // Somebody has reached into a coat behind you once, for nothing worse than a sandwich, before anybody does it for a gun.
     const isTrouble = Boolean(w.isWarned) && (!troubles || dice() < 0.2);
     if (isTrouble) troubles += 1;
@@ -75,17 +85,34 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
     if (w.stow?.kind === "gun") w.stow.stays -= 1;
     if (w.stow && (w.stow.kind !== "gun" || w.stow.stays < 0)) w.stow = undefined;
     say("");
-    Object.assign(w, { cast: cast.map((one) => mind({ ...one, inks })), props: props.map((is) => ({ ...is })), inks, look, isDark, lights, loose: [], marks: [], void: false, waits: 0, t: 0, phase: "opening", bags: w.next.isTop ? 1 : BAGS + w.spare, clear: 0, fired: 0, ending: undefined });
+    Object.assign(w, { cast: cast.map((one) => mind({ ...one, inks })), props: props.map((is) => ({ ...is })), inks, look, isDark, lights, loose: [], marks: [], void: false, loosened: 0, slips: 0, isPair: false, waits: 0, t: 0, phase: "opening", bags: 1, clear: 0, fired: 0, ending: undefined });
     w.hadGuns = w.cast.some(isArmed);
+    breath = 0;
     // A dark floor is dark before the doors open. Going dark in front of you and then light again would be a flash.
     w.light = isDark ? 0.34 : 1;
     // Long enough for the last of them to have fired, and for you to have something left to do about it. A floor with
     // nothing wrong with it lasts for as long as its joke.
+    const isConga = w.riders.some((is) => is.isConga);
+    if (isConga) w.cast.forEach((one, nth) => { one.turns = { at: 40 + nth * 9, pose: nth % 3 ? "dance" : "tada", does: "jig", facing: 0 }; });
     const armed = w.cast.filter(isArmed), slow = needs(w.floor), beat = Math.max(0, ...w.cast.map((is) => (is.turns?.at ?? 0)));
     const last = armed.map((is) => is.at * patience(w.floor, is) + (is.draws ? 40 : 0) + (is.walks?.at ?? 0) + slow * (is.need ?? 1));
-    w.lasts = armed.length ? Math.round(Math.max(90, 112 - w.floor / 2, ...last) + 24 + armed.length * 16) : Math.max(64, beat - 50 + 58);
+    w.lasts = armed.length ? Math.round(Math.max(90, 112 - w.floor / 2, ...last) + 24 + armed.length * 16) : Math.max(isConga ? 170 : !w.hasMet && someone ? 110 : 64, beat - 50 + 58);
     // Whose floor it is gets out, past you and into whatever is going on.
-    for (const one of w.riders.filter((is) => is.stays <= 0)) {
+    let hasHat = false;
+    for (const [nth, one] of w.riders.filter((is) => is.stays <= 0).entries()) {
+      if (one.isConga) {
+        // All the same way, one behind another, and they have left you a hat.
+        w.cast.push({ ...one, z: 1.9, x: one.x * 1.2, state: "plain", pose: "conga", age: 0, gaze: 0, turn: 0, isLeaving: true, face: Math.PI, walks: { at: 20 + nth * 24, to: [5.5, 4.4], pace: 0.042 } });
+        w.did.rides += 1;
+        if (hasHat) continue;
+        hasHat = true;
+        w.hat = "party";
+        say(w.hits > 0 ? "They left you a hat and a plaster. One hit mended." : "They left you a hat, and a bag.");
+        if (w.hits > 0) { w.hits -= 1; tell("mend"); }
+        w.spare = Math.min(SPARE, w.spare + 1);
+        continue;
+      }
+      if (one.isAdmirer && !one.isDone) w.fan = { ...one.wear, at: w.floor };
       w.cast.push({ ...one, z: 1.9, x: one.x * 1.2, state: "plain", pose: "stand", does: undefined, holds: undefined, gaze: 0, turn: 0, looks: undefined, isLeaving: true, face: Math.PI, walks: { at: 6, to: [Math.sign(one.x) * 5.5, 4.4], pace: 0.03 } });
       w.did.rides += 1;
       if (one.isDone) continue;
@@ -93,7 +120,10 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
       w.spare = Math.min(SPARE, w.spare + 1);
     }
     w.riders = w.riders.filter((is) => is.stays > 0);
+    // With whatever they left you, which is a bag for this floor.
+    if (!w.next.isTop) w.bags = BAGS + w.spare;
     w.runners = w.next.isTop ? [] : comers(someone);
+    if (w.next.isTop) w.dog = undefined;
     tell("ding");
   };
 
@@ -110,6 +140,7 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
 
   const hurt = (isRider) => {
     w.hits += 1;
+    w.slips += 1;
     tell("hit", { isRider });
     rest = REST;
     w.lasts += REST;
@@ -128,7 +159,8 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
     if (isMissed) {
       // Somebody who has just missed has to start again, and the doors wait for it.
       who.cool = Math.max(20, 66 - w.floor * 1.3);
-      if (w.waits < 2) w.lasts += 60;
+      breath = breather(w.floor);
+      if (w.waits < 3) w.lasts += 60 + breath;
       w.waits += 1;
       w.dents.push([dice() * 1.4 - 0.75, dice() * 1.2 - 0.45]);
       tell("miss");
@@ -173,7 +205,7 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
       return;
     }
     if (who.t < (who.at ?? 0) * patience(w.floor, who)) return;
-    if (!canSee || rest) return;
+    if (!canSee || rest || (breath && !who.wind && !who.isRider)) return;
     // They don't all start at once. Two in the same moment would be one more than anybody has hands for.
     if (!who.wind && w.cast.some((is) => is !== who && isArmed(is) && is.wind > 0 && is.wind < Math.max(20, 44 - w.floor * 0.6))) return;
     who.since ??= w.steps;
@@ -209,7 +241,8 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
         if (who.target === "you") who.turnsTo = Math.atan2(-who.x, who.z);
       }
     } else who.pace = 0;
-    if (isArmed(who) && !w.next?.isTop) threaten(who);
+    // The two on the roof keep to its own rules. Somebody behind you on the way there does what they would on any ride.
+    if (isArmed(who) && (who.isRider || !w.next?.isTop)) threaten(who);
   };
 
   const falls = (who, thing) => {
@@ -244,6 +277,33 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
     w.t = 0;
   };
 
+  const disarm = (who) => {
+    const isEarly = !who.wind;
+    w.did.guns += 1;
+    if (isEarly) w.did.early += 1;
+    falls(who, "pistol");
+    Object.assign(who, { holds: undefined, draws: undefined, isDone: true, state: "plain", wind: 0, does: undefined });
+    pose(who, "scared", 7);
+    if (!who.isRider) w.loosened += 1;
+    return isEarly;
+  };
+  const isGun = (is) => is.zone === "thing";
+  /** Somebody else's gun, near enough to `who`'s for the same bag to go on to it. */
+  const beside = (who) => {
+    const centre = (one) => w.shape(one).find(isGun)?.is, from = centre(who);
+    return from && w.cast.find((one) => { const to = one !== who && one.holds === "pistol" && isArmed(one) && centre(one); return to && Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) < REACH; });
+  };
+  /** Every gun on a floor that had more than one, with nobody hurt: worth a bag, and more if it only took one. */
+  const reward = (isOne) => {
+    if (w.loosened < 2 || w.slips || w.void || w.cast.some(isArmed)) return;
+    w.isPair = true;
+    const isMended = isOne && w.hits > 0;
+    if (isMended) w.hits -= 1;
+    say(`${isOne ? "Two guns with one bag!" : w.loosened > 2 ? "All three guns!" : "Both guns!"} ${isMended ? "One hit mended, and a bag to spare." : isOne ? "Two bags to spare." : "One bag to spare."}`);
+    w.earned = isOne && !isMended ? 2 : 1;
+    tell("both", { isOne });
+  };
+
   /** Follows a beanbag, off the doors if they are in the way. */
   const shoot = ({ from, way, wider = 0 }) => {
     if (cooling || w.bags <= 0 || w.duck > 0.25) { if (!w.bags && !cooling) tell("empty"); return; }
@@ -261,7 +321,8 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
     const thing = { far: Infinity };
     if (isThrough || isDoor) {
       if (isThrough) for (const prop of w.props) { if (prop.isShow) continue; for (const part of prop.now) { const far = meet(start, on, part); if (far < best.far) best = { far }; } }
-      else if (w.stow) for (const part of w.stow.now) if (meet(start, on, part, 0.07 + wider) < best.far) best = { far: meet(start, on, part, 0.07 + wider), isStow: true };
+      if (w.dog && !(isThrough && !w.dog.isOut)) for (const part of w.dog.now) { const far = meet(start, on, part, wider); if (far < best.far) best = { far, isDog: true }; }
+      if (!isThrough && w.stow) for (const part of w.stow.now) if (meet(start, on, part, 0.07 + wider) < best.far) best = { far: meet(start, on, part, 0.07 + wider), isStow: true };
       for (const who of all) {
         for (const part of w.shape(who)) {
           if (part.zone === "cable") continue;
@@ -276,6 +337,7 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
     path.push(start.map((is, side) => is + on[side] * best.far));
     if (!isThrough) tell("clang");
     w.flying.push({ path: isThrough ? [from, path[2]] : path, t: 0 });
+    if (best.isDog) { w.bags += 1; w.fired -= 1; w.dog.wag = 1; w.dog.cheer = 60; say("It caught it, and gave it back."); tell("woof"); return; }
     if (best.isStow) { knock(); return; }
     const { who, zone } = best;
     if (w.next?.isTop && isThrough) { settleTop(who); return; }
@@ -286,12 +348,11 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
       if (had) falls(who, had);
       wrong(who, THINGS[had]?.name);
     } else if (zone === "thing" || (zone === "arm" && who.holds === "pistol")) {
-      w.did.guns += 1;
-      if (!who.wind) w.did.early += 1;
-      falls(who, "pistol");
-      Object.assign(who, { holds: undefined, draws: undefined, isDone: true, state: "plain", wind: 0, does: undefined });
-      pose(who, "scared", 7);
-      tell("clean", { early: !who.wind });
+      const near = !who.isRider && beside(who), spot = near && w.shape(near).find(isGun).is.slice(0, 3);
+      tell("clean", { early: disarm(who) });
+      if (near) { disarm(near); w.did.pairs += 1; w.flying.at(-1).path.push(spot); }
+      if (w.isPointing) { w.isPointing = false; say(""); }
+      if (!who.isRider) reward(Boolean(near));
     } else if (zone === "leg" && who.state !== "down") {
       w.did.knees += 1;
       Object.assign(who, { state: "down", t: 0, wind: 0, since: undefined });
@@ -312,15 +373,15 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
 
   // What got in by itself. On a ride with nobody else there is always something behind you, and the doors show it.
   const STOWS = {
-    balloon: { say: "Something got in behind you. Hit it, off the doors.", hit: "One bag to spare.", sound: "pop", isGift: true },
+    balloon: { say: "A balloon got in behind you. The doors are a mirror: hit it in there.", hit: "One bag to spare.", sound: "pop", isGift: true },
     parcel: { say: "Somebody has left a parcel. It's ticking.", hit: "It was a clock. There was a bag in with it.", sound: "clean", isGift: true },
     pigeon: { say: "There's a pigeon. It hasn't said which floor.", hit: "It's fine. It's furious.", sound: "coo" },
     gun: { say: "That gun has slid in behind you. Somebody will want it.", hit: "Down the gap, and down the shaft.", sound: "shaft", isGift: true },
   };
   const board = (kind) => {
-    const side = dice.below(2) ? 1 : -1;
+    const side = w.dog ? -w.dog.side : dice.below(2) ? 1 : -1;
     w.stow = { kind, x: side * (0.5 + dice() * 0.3), z: -1.1 - dice() * 0.3, t: 0, stays: 3, now: [] };
-    say(STOWS[kind].say);
+    say(kind === "balloon" && isTaught ? "A balloon, behind you." : STOWS[kind].say);
   };
   const knock = () => {
     const { hit, sound, isGift } = STOWS[w.stow.kind];
@@ -330,29 +391,40 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
     if (w.stow.kind === "pigeon") Object.assign(w.stow, { isCross: true, t: 0 }); else { tell("gift"); w.stow = undefined; }
   };
 
+  const chat = () => {
+    const first = w.riders.find((is) => is.isAdmirer && !is.rides);
+    if (first) return HABITS.hats.first;
+    if (w.riders.some((is) => is.isConga)) return "“Don't mind us. We're only going up one.”";
+    if (w.hat === "party" && !w.isTeased) { w.isTeased = true; return HABITS.hats.party; }
+    return w.riders.some((is) => is.isNumber || is.isOther) ? "" : line(HABITS.lines);
+  };
   const ride = () => {
     if (w.t === 1) {
+      const last = w.past.at(-1);
       plan();
       w.isTold = false;
-      for (const one of w.riders) one.stays -= 1;
+      for (const one of w.riders) { one.rides = one.rides === undefined ? 0 : one.rides + 1; one.stays -= 1; }
+      const word = w.number.word(w.floor, w.from, isTaught), hasGuest = w.riders.some((is) => is.isConga || is.isNumber || (is.isAdmirer && !is.rides));
       if (w.next.isTop) say(w.number.last[0]);
-      else if (!w.riders.length) {
-        const word = w.number.word(w.floor, w.from);
+      else if (!w.riders.length || (word && !hasGuest)) {
         if (word) say(word);
         w.isTold = Boolean(word);
-        if (w.stow) { if (!word) say(STOWS.gun.say); } else if (w.floor === 1 || !word) board(w.did.rides + w.past.length < 3 ? "balloon" : ["balloon", "parcel", "pigeon"][dice.below(3)]);
-      } else say(w.riders.some((is) => is.isNumber || is.isOther) ? "" : line(HABITS.lines));
-      if (w.isStuck && !w.isTold && w.stow?.kind !== "gun") say("Somebody up there still has a gun. Same floor again.");
+        if (w.dog?.isFresh) { if (!word) say("There's a dog in the lift. It points at guns."); w.isTold = true; } else if (w.stow) { if (!word) say(STOWS.gun.say); } else if ((w.floor === 1 || !word) && !w.riders.length) board(w.did.rides + w.past.length < 3 ? "balloon" : ["balloon", "parcel", "pigeon"][dice.below(3)]);
+      } else say(chat());
+      if (w.dog?.stays <= 0 && !hasGuest && !w.isTold && (!w.riders.length || w.dog.stays < -1)) { w.dog = undefined; w.spare = Math.min(SPARE, w.spare + 1); say("The dog got out there. It left you a bag, chewed."); w.isTold = true; tell("woof"); }
+      if (last?.n === w.floor && last.name !== w.next.key) { say(w.next.isTrue ? "That room is shut. There's a gun in this one, too." : "That room is shut. Have an easy one."); w.isTold = true; }
+      else if (w.isStuck && !w.isTold && w.stow?.kind !== "gun") say("Somebody up there still has a gun. Same floor again.");
     }
     if (w.t === 210 && w.next.isTop) say(w.number.last[1]);
     for (const one of w.riders) one.habit?.(one, w, pose);
     const acts = w.riders.find((is) => is.acts);
     if (w.t === 26 && !acts) {
-      const one = w.riders.find((is) => !is.hasActed && is.brings);
+      const one = w.riders.find((is) => !is.hasActed && is.brings && (!is.isAdmirer || is.rides));
       if (one) {
         Object.assign(one, { acts: true, hasActed: true, t: 0, does: undefined });
         // A gun on the floor is a gun in somebody's hand.
         if (w.stow?.kind === "gun" && w.isWarned) Object.assign(one, { isTrouble: true, isFound: true });
+        if (w.dog && one.isTrouble) { say("The dog is growling at them."); tell("growl", { x: one.x }); }
       }
     }
     if (acts) {
@@ -372,10 +444,12 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
       if (acts.isTrouble && acts.isDone) { Object.assign(acts, { stays: 0, isTrouble: false, acts: false }); w.t = Math.min(w.t, 90); }
     }
     for (const one of w.riders) if (one.isHurt) { one.acts = false; one.stays = Math.min(one.stays, 0); }
+    // Nobody needs the way up from the lobby again who has been here before.
+    const isBrief = isTaught && !scene && w.floor < 4 && w.past.length < 5;
     // Somebody new gets as long as they need with the first thing in the mirror. Anybody else gets long enough to read.
-    const isFirst = isNew && !scene && w.floor === 1 && w.past.length === 1;
+    const isFirst = isNew && !isTaught && !scene && w.floor === 1 && w.past.length === 1;
     if (isFirst && w.t > 60 && !w.stow && !w.taught) w.taught = w.t;
-    const long = w.next.isTop ? 400 : isFirst ? (w.taught ? w.taught + 45 : 600) : w.riders.some((is) => is.isNumber) ? 150 : w.riders.length ? 108 : w.isTold ? 210 : 100;
+    const long = w.next.isTop ? 400 : isFirst ? (w.taught ? w.taught + 45 : 600) : w.riders.some((is) => is.isNumber || is.isConga) ? 150 : w.riders.length && !w.isTold ? 108 : !isBrief ? (w.isTold ? 210 : 100) : w.past.length === 1 ? 56 : 84;
     if (w.t > long && !w.riders.some((is) => is.acts)) arrive();
   };
 
@@ -385,18 +459,42 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
         // They come when things are quiet, or as the doors start to shut.
         const isQuiet = settled() || !w.hadGuns, isLast = w.clear > 8 || w.t > w.lasts - 24;
         if (w.void || w.phase !== "open" || !isQuiet || !(one.starts === undefined ? isLast : w.t > one.starts)) continue;
-        Object.assign(one, { isOut: true, walks: { at: 0, to: [one.place[0] * 0.5, DOOR + 0.25], pace: 0.055 }, age: 1, inks: { ...w.inks } });
+        Object.assign(one, { isOut: true, walks: { at: 0, to: [one.place[0] * 0.5, DOOR + 0.25], pace: one.isConga ? 0.06 : 0.055 }, age: 1, inks: { ...w.inks } });
         w.cast.push(one);
         tell("wait");
       } else if (one.isHurt) w.runners = w.runners.filter((is) => is !== one);
       else if (one.z < DOOR + 0.35 && w.gap > 0.45) {
         w.cast = w.cast.filter((is) => is !== one);
         w.runners = w.runners.filter((is) => is !== one);
+        w.hasMet = true;
         w.riders.push(Object.assign(one, { isRider: true, isRunner: false, home: one.place, walks: { at: 0, to: one.place, pace: 0.05 }, looks: undefined, boxes: undefined, shaped: undefined }));
         if (one.isNumber) w.number.boarded();
-        tell("in");
+        tell("in", { who: one });
       }
     }
+  };
+
+  // A dog that got in goes out in front of you, and stands with its nose to whoever has a gun. If nobody has, it sits.
+  const roam = () => {
+    const { dog } = w, isOut = w.phase === "opening" || w.phase === "open", armed = w.cast.filter(isArmed);
+    dog.t += 1;
+    if (w.phase === "opening" && w.t === 1) dog.scent = armed.sort((a, b) => a.at - b.at)[0];
+    const one = armed.includes(dog.scent) ? dog.scent : armed[0], to = isOut && w.gap > 0.35 ? (one ? [Math.max(-0.72, Math.min(0.72, one.x * 0.3)), 2.9] : [dog.side * 0.5, 2.9]) : dog.home;
+    const [dx, dz] = [to[0] - dog.x, to[1] - dog.z], far = Math.hypot(dx, dz);
+    dog.pace = far > 0.06 ? 0.062 : 0;
+    if (dog.pace) { dog.x += (dx / far) * dog.pace; dog.z += (dz / far) * dog.pace; }
+    dog.isOut = dog.z > DOOR;
+    const face = dog.pace ? Math.atan2(dx, -dz) : isOut && one ? Math.atan2(one.x - dog.x, -(one.z - dog.z)) : isOut ? 0 : Math.PI;
+    dog.face += Math.atan2(Math.sin(face - dog.face), Math.cos(face - dog.face)) * 0.2;
+    if (dog.cheer) dog.cheer -= 1;
+    dog.wag = dog.cheer || (isOut && !one) || w.phase === "ride" ? 1 : 0;
+    if (w.phase === "opening" && w.t === 30 && one) {
+      const side = one.x / (one.z + 0.4);
+      w.isPointing = true;
+      if (!w.said) say(`The dog is pointing ${Math.abs(side) < 0.2 ? "straight ahead" : side < 0 ? "left" : "right"}.`);
+      tell("growl", { x: one.x });
+    }
+    dog.now = hound(dog, w.squeeze);
   };
 
   const settle = () => {
@@ -406,12 +504,21 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
     w.isStuck = armed && !w.void;
     if (done) {
       if (!w.hadGuns && !w.fired && w.next.line) w.spare = Math.min(SPARE, w.spare + 1);
+      if (w.isPair) w.spare = Math.min(SPARE, w.spare + w.earned);
       if (w.floor === top) { w.phase = "won"; w.t = 0; tell("won"); return; }
       const isLeft = w.hadGuns && !w.riders.length && !w.stow && w.floor > 6 && w.loose.some((is) => is.thing === "pistol") && dice() < 0.3;
+      if (w.dog) { w.dog.stays -= 1; w.dog.isFresh = false; }
+      // It comes in off a floor with nothing wrong with it, and there is one about every fifteen floors.
+      else if (!w.hadGuns && w.floor > 4 && w.floor < TOP - 6 && w.floor - walked > 14 && !w.riders.length && (isNew || dice() < 0.6)) {
+        const side = dice.below(2) ? 1 : -1;
+        walked = w.floor;
+        w.dog = { x: side * 0.62, z: 0.1, home: [side * 0.62, -0.3], side, face: Math.PI, t: 0, wag: 1, stays: WALK, isFresh: true, now: [] };
+      }
       w.floor += 1;
       if (isLeft) board("gun");
     }
     for (const one of w.riders) one.inks = { ...w.inks };
+    w.isPointing = false;
     Object.assign(w, { phase: "ride", t: 0, cast: [], props: [], gap: 0, isDark: false, light: 1, bags: BAGS + w.spare, runners: [] });
   };
 
@@ -441,6 +548,7 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
     moment += 1;
     if (cooling) cooling -= 1;
     if (rest) rest -= 1;
+    if (breath && w.duck < 0.25) breath -= 1;
     if (pressed) pressed -= 1;
     const isUp = w.phase === "opening" || w.phase === "open" || w.phase === "closing" || w.phase === "ride";
     w.duck = Math.max(0, Math.min(1, w.duck + (ctl.duck && isUp ? 0.14 : -0.14)));
@@ -456,9 +564,10 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
     } else if (w.phase === "open" && !w.next.isTop) {
       w.clear = settled() || w.void ? w.clear + 1 : 0;
       // What the floor has to say for itself comes with the end of its joke, or once nobody there can shoot.
+      if (!w.void && w.t === w.lasts - 60 && w.cast.some((is) => is.isConga && is.isLeaving)) say("The whole floor has joined in.");
       if (!w.void && !w.said && (w.hadGuns ? w.clear === 6 && w.next.after : w.t === Math.max(20, w.lasts - 52) && w.next.line)) say(w.hadGuns ? w.next.after : w.next.line);
-      const isWaiting = w.runners.some((is) => is.starts !== undefined) && !w.void && w.t < 210 && !w.cast.some(isArmed);
-      if ((w.t > w.lasts || w.clear > 26) && !isWaiting) { w.phase = "closing"; w.t = 0; tell("shut"); }
+      const isWaiting = w.runners.some((is) => is.starts !== undefined) && !w.void && w.t < 330 && !w.cast.some(isArmed);
+      if ((w.t > w.lasts || w.clear > (w.isPair ? 50 : 26)) && !isWaiting) { w.phase = "closing"; w.t = 0; tell("shut"); }
       else if (ctl.close && !pressed) {
         // It is connected about one time in three.
         pressed = 24;
@@ -466,8 +575,6 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
       }
     } else if (w.phase === "closing") {
       const isHeld = ctl.hold && w.runners.length && w.t < 170;
-      if (isHeld && !w.wasHeld) tell("held");
-      w.wasHeld = isHeld;
       w.gap = Math.max(0, Math.min(1, w.gap + (isHeld ? 0.06 : -1 / (w.runners.some((is) => is.isOut) ? SHUTS * 1.7 : SHUTS))));
       if (w.gap <= 0) settle();
     }
@@ -486,6 +593,7 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
     }
     if (w.phase !== "over" && w.phase !== "won") for (const who of [...w.cast, ...w.riders]) { live(who); if (w.phase === "over") break; }
     for (const one of w.riders) if (!one.walks && one.isRider) one.face += ((one.faces ?? Math.PI) - one.face) * 0.2;
+    if (w.dog && w.phase !== "over" && w.phase !== "won") roam();
     if (w.stow) { w.stow.t += 1; w.stow.now = stowed(w.stow, w.inks ?? {}, w.squeeze); }
     for (const one of w.loose) {
       one.v[1] -= 0.0045;

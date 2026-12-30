@@ -3,7 +3,7 @@ import { SIDES, WALL } from "./floor.js";
 import { band } from "./music.js";
 import { boxes, loose } from "./people.js";
 import { robot } from "./robot.js";
-import { BAGS, DOOR, HALF, HIGH, HITS, LANDINGS, LENS, SPARE, STAND, TOP, needs, ray, run } from "./sim.js";
+import { BAGS, DOOR, HALF, HIGH, HITS, LANDINGS, LENS, SPARE, STAND, TOP, needs, ray, run, seen } from "./sim.js";
 import { B, T, box, put } from "./solid.js";
 
 const YELLOW = [0.933, 0.913, 0.235], INK = [0.09, 0.082, 0.106], PAPER = [0.965, 0.941, 0.886];
@@ -27,7 +27,7 @@ const CAR = [
   ...[-1, 0, 1].flatMap((x) => [B("panel", x * 0.94, 1.72, -2.04, 0.4, 0.62, 0.012), B("panel", x * 0.94, 0.5, -2.04, 0.4, 0.36, 0.012)]), T("brass", -1.4, 0.98, -1.96, 0.028, 1.4, 0.98, -1.96, 0.028),
   ...[-1.1, 0, 1.1].map((x) => T("brass", x, 0.98, -2.05, 0.02, x, 0.98, -1.96, 0.02)), { ...T("lamp", 0, 2.75, -0.8, 0.42, 0, 2.72, -0.8, 0.42, 1, true), glows: true },
 ];
-const CLOTHES = { inks: { ...LIFT, red: [0.79, 0.2, 0.16], skin1: [0.86, 0.62, 0.44], hair0: INK, sky: [0.56, 0.82, 0.88], main: [0.79, 0.2, 0.16] }, wear: { top: "red", legs: "ink", hat: "pillbox", hue: "red", skin: "skin1", hair: "hair0", cut: "short", gloves: "paper", shoes: "ink" } };
+const CLOTHES = { inks: { ...LIFT, red: [0.79, 0.2, 0.16], skin1: [0.86, 0.62, 0.44], hair0: INK, sky: [0.56, 0.82, 0.88], main: [0.79, 0.2, 0.16] }, wear: { top: "red", legs: "ink", hat: "pillbox", hue: "red", main: "red", skin: "skin1", hair: "hair0", cut: "short", gloves: "paper", shoes: "ink" } };
 
 /** What happened on the roof, by what you did: first if the number was in danger, then if they were the danger. */
 const ENDS = {
@@ -42,7 +42,8 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
   const words = make("div", "up", stage);
   // Known before the first touch, since the first ride is when somebody needs to know which buttons they have.
   words.classList.toggle("touch", Boolean(globalThis.matchMedia?.("(pointer: coarse)").matches));
-  const left = make("div", "left", words), right = make("div", "right", words), number = make("b", "", left), name = make("div", "name", words), said = make("div", "said", words);
+  const left = make("div", "left", words), right = make("div", "right", words), number = make("b", "", left), name = make("div", "name", words), said = make("div", "said", words), label = make("div", "label", words);
+  label.textContent = "Balloon, behind you";
   const cross = make("div", "cross", words), hand = make("div", "hand", words), menu = make("div", "menu", words);
   const hits = Array.from({ length: HITS }, () => make("i", "", left)), bags = Array.from({ length: BAGS + SPARE }, () => make("i", "", right));
   const keys = Object.fromEntries([["Hide", "duck"], ["Close", "close"], ["Hold", "hold"]].map(([label, action]) => { const is = Object.assign(make("button", "", hand), { textContent: label }); input.button(is, action); return [action, is]; }));
@@ -63,13 +64,15 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
   const isKept = !isRobot && !at && !one;
   const play = isRobot && robot({ react: Number(asked.get("robot")) || 400, dice, reads: !asked.has("waits") });
   const scene = one ? { name: one, isTrue: asked.get("odd") !== "no", someone: asked.get("someone") ?? undefined } : undefined;
-  let going, w, wide = 1, high = 1, ratio = 1, lens = LENS(16 / 9), aim = [0, 0], pointed = [0, 0], shake = 0, told = "", shut = 0, start = 1, ending = 0, pushed = 0, byKeys = false, isFresh = true, hint = "", raised = 1;
+  let going, w, wide = 1, high = 1, ratio = 1, lens = LENS(16 / 9), aim = [0, 0], pointed = [0, 0], shake = 0, told = "", shut = 0, start = 1, ending = 0, pushed = 0, byKeys = false, isFresh = true, isTaught = false, hint = "", raised = 1;
   const music = band(sound);
 
   const begin = (floor) => {
     start = floor;
     isFresh = record.best < 11;
-    going = run({ dice, floor, isNew: isFresh, scene });
+    // Whoever has been past the lobby, or has hit the balloon since the page was opened, needn't wait for it again.
+    isTaught ||= record.best > 1;
+    going = run({ dice, floor, isNew: isFresh, isTaught, scene });
     w = going.w;
     w.squeeze = lens.squeeze;
     menu.hidden = true;
@@ -93,9 +96,9 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       if (w.phase === "won") record.wins += 1;
       keep();
     }
-    const { guns, early, sorry, rides } = w.did, end = w.phase === "won" && w.ending && ENDS[w.ending][w.number.isDanger ? 1 : 0];
+    const { guns, early, sorry, rides, pairs } = w.did, end = w.phase === "won" && w.ending && ENDS[w.ending][w.number.isDanger ? 1 : 0];
     const line = [
-      `${guns || "No"} ${guns === 1 ? "gun" : "guns"} out of hands${early ? `, ${early} of them early` : ""}.`,
+      `${guns || "No"} ${guns === 1 ? "gun" : "guns"} out of hands${early ? `, ${early} of them early` : ""}.${pairs ? ` ${pairs} ${pairs === 1 ? "pair" : "pairs"} at once.` : ""}`,
       sorry ? `${sorry} ${sorry === 1 ? "person is" : "people are"} owed an apology.` : "Nobody is owed an apology.",
       rides ? `${rides} delivered to their floor.` : "",
     ];
@@ -110,12 +113,13 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
   const hinted = { duck: 0, close: 0 };
   const isTouch = () => words.classList.contains("touch");
   const remind = () => {
-    if (!isFresh || play || w.past.length < 2 || w.next.isTop || w.isTold || w.riders.length || w.stow?.kind === "gun") return "";
+    if (!isFresh || play || w.past.length < 2 || w.next.isTop || w.isTold || w.riders.some((is) => is.isAdmirer || is.isConga || is.isNumber || is.isOther) || w.stow?.kind === "gun") return "";
     if (hinted.hit && hinted.duck < 2) { hinted.duck += 1; return `${isTouch() ? "Hide" : "Shift, or the other button,"} gets you behind the door, until they've fired.`; }
     if (w.floor > 4 && hinted.close < 2) { hinted.close += 1; return `${isTouch() ? "Close" : "C"} shuts the doors, about one time in three.`; }
     return "";
   };
-  const holds = () => (isFresh && !play && !hinted.hold && w.runners.some((is) => is.isOut && is.starts === undefined) ? (isTouch() ? "Hold the doors?" : "E holds the doors.") : "");
+  const isAsked = () => isFresh && !play && !hinted.hold && !w.void && w.runners.some((is) => is.isOut && is.starts === undefined);
+  const holds = () => (isAsked() ? (isTouch() ? "Somebody wants the lift. Hold the doors?" : "Somebody wants the lift. E holds the doors.") : "");
   const pan = (x) => Math.max(-1, Math.min(1, x / 3));
   const heard = {
     ding: () => music.ding(w.floor),
@@ -136,7 +140,11 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     won: () => { if (w.ending === "right") music.win(); },
     shut: () => sound.noise({ filter: "lowpass", from: 300, to: 500, length: 0.4, loud: 0.08, attack: 0.2 }),
     wait: () => sound.tone({ from: 520, to: 700, shape: "triangle", length: 0.2, loud: 0.1 }),
-    held: () => { hinted.hold = true; },
+    both: ({ isOne }) => (isOne ? [0, 4, 7, 12] : [0, 4, 7]).forEach((up, nth) => sound.tone({ from: 660 * 2 ** (up / 12), shape: "triangle", length: 0.3, loud: 0.1, at: 0.08 + nth * 0.07 })),
+    growl: ({ x }) => [0, 0.3].forEach((late) => sound.tone({ from: 92, to: 74, shape: "sawtooth", length: 0.26, loud: 0.12, attack: 0.05, at: late, pan: pan(x) })),
+    woof: () => [0, 0.2].forEach((late) => { sound.tone({ from: 420, to: 190, shape: "square", length: 0.09, loud: 0.09, at: late }); sound.noise({ filter: "bandpass", from: 900, to: 500, length: 0.07, loud: 0.15, at: late }); }),
+    // Somebody has had a ride, so holding the doors needs no more telling. A party gets in without it.
+    in: ({ who }) => { if (who.starts === undefined) hinted.hold = true; },
   };
 
   // There is always a lift to look at, with the choice of floors over it for somebody who has one.
@@ -157,7 +165,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     // A roof has nothing over it.
     if (w.next?.isTop) all.splice(2, 1);
     for (const prop of w.props) all.push(...prop.now);
-    all.push(...people(w.cast), ...lights(w.cast));
+    all.push(...people(w.cast), ...lights(w.cast), ...(w.dog?.isOut ? w.dog.now : []));
     for (const one of w.loose) all.push(...loose(one));
     return all;
   };
@@ -174,8 +182,8 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
   /** What is in the lift, for the doors to show: you are, too. */
   const inside = () => {
     const { way } = ray(w.cam, lens, ...aim), to = w.cam.map((is, side) => is + way[side] * 3);
-    const me = boxes({ x: 0, z: -0.62, face: Math.PI, pose: "aim", was: "low", holds: "beanbag", at: [...to, 1], eased: raised, age: w.steps, ...CLOTHES });
-    return [...car, ...people(w.riders), ...lights(w.riders), ...(w.stow?.now ?? []), ...me];
+    const me = boxes({ x: 0, z: -0.62, face: Math.PI, pose: "aim", was: "low", holds: "beanbag", at: [...to, 1], eased: raised, age: w.steps, inks: CLOTHES.inks, wear: { ...CLOTHES.wear, hat: w.hat } });
+    return [...car, ...people(w.riders), ...lights(w.riders), ...(w.stow?.now ?? []), ...(w.dog && !w.dog.isOut ? w.dog.now : []), ...me];
   };
   const front = () => {
     const half = HALF * w.squeeze, lamp = w.squeeze < 1 ? 0.075 : 0.1, lit = w.gap > 0.02 && w.look ? w.look.wall : EDGE;
@@ -212,7 +220,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       // Your own arm would be in front of whoever you aim at, which is where their hands are.
       raised += ((w.riders.length ? 0 : 1) - raised) * 0.14;
       shake *= 0.86;
-      for (const event of w.events) { heard[event.what]?.(event); if (event.what === "hit") { shake = 1; hinted.hit ||= !event.isRider; } if (event.what === "bang") shake = Math.max(shake, 0.4); if (event.what === "over") ending = 50; if (event.what === "won") ending = 1; }
+      for (const event of w.events) { heard[event.what]?.(event); if (event.what === "pop") isTaught = true; if (event.what === "hit") { shake = 1; hinted.hit ||= !event.isRider; } if (event.what === "bang") shake = Math.max(shake, 0.4); if (event.what === "over") ending = 50; if (event.what === "won") ending = 1; }
       w.events.length = 0;
       // Long enough to see who it was.
       if (ending && !(ending -= 1)) over();
@@ -250,8 +258,18 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       name.textContent = w.name;
       hits.forEach((is, index) => { is.classList.toggle("gone", index >= HITS - w.hits); is.hidden = index >= HITS; });
       bags.forEach((is, index) => { is.classList.toggle("gone", index >= w.bags); is.hidden = index >= Math.max(BAGS, w.bags); });
-      const text = paint.isLost ? "The browser has taken the picture away. The lift is waiting for it. Start again is quicker." : hint || w.said || holds();
+      const text = paint.isLost ? "The browser has taken the picture away. The lift is waiting for it. Start again is quicker." : holds() ? `${w.isPair ? `${w.said} ` : ""}${holds()}` : hint || w.said;
       if (text !== told) { told = said.textContent = text; say(text); }
+      keys.hold.classList.toggle("now", isAsked());
+      // On the balloon in the mirror, until somebody has hit one.
+      const isNamed = w.phase === "ride" && w.stow?.kind === "balloon" && w.stow.now.length > 0 && isFresh && !isTaught && !play;
+      label.hidden = !isNamed || !menu.hidden;
+      if (isNamed) {
+        const [x, y, z] = w.stow.now[0].ends, [across_, along_] = seen(w.cam, lens, [x, y, 2 * DOOR - z]);
+        label.classList.toggle("over", across_ > 0);
+        label.style.left = `${(across_ + 1) * 50}%`;
+        label.style.top = `${(1 - along_) * 50}%`;
+      }
       cross.style.left = `${(aim[0] + 1) * 50}%`;
       cross.style.top = `${(1 - aim[1]) * 50}%`;
       cross.hidden = !menu.hidden;

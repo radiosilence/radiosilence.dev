@@ -1,11 +1,12 @@
 // A player made of a delay. It sees what is on the screen as it was `react` milliseconds ago, moves its hand no faster than
 // a hand moves, and misses a little. Now and then it is looking somewhere else, which is `lapses`. `reads` is whether it can tell a gun from a hairdryer, or only waits for the yellow.
+// One that `hides` gets behind the door whenever somebody is about to fire, and does its shooting in between.
 
 import { DOOR, HALF, LENS, needs, ray, seen } from "./sim.js";
 
 const steps = (ms) => Math.round((ms * 60) / 1000);
 
-export const robot = ({ react, reads = true, ducks = true, holds = true, lapses = 0.08, dice }) => {
+export const robot = ({ react, reads = true, ducks = true, holds = true, hides = false, lapses = 0.08, dice }) => {
   const lens = LENS(16 / 9);
   const known = new Map();
   let aim = [0, 0], now = 0, busy = 0, plan, hiding = 0;
@@ -50,6 +51,7 @@ export const robot = ({ react, reads = true, ducks = true, holds = true, lapses 
     const out = { duck: false, hold: false };
     if (holds && w.phase === "closing" && w.runners.some((is) => is.isOut) && w.hits < 3) out.hold = true;
     const due = [...known.values()].filter((is) => is.isKnown).sort((a, b) => b.wind - a.wind);
+    if (hides && w.phase !== "ride" && (w.duck > 0.5 ? w.cast.some((is) => is.wind > 0) : due.some((is) => is.isMine && is.glints))) hiding = Math.max(hiding, 2);
     // Behind the door the hand goes to where the next one was.
     if (hiding > 0) {
       hiding -= 1;

@@ -6,7 +6,7 @@ import { robot } from "./robot.js";
 import { chord, key, players, score } from "./music.js";
 import { HABITS, meetNumber } from "./number.js";
 import { SCENES } from "./scenes.js";
-import { DOOR, HALF, HITS, LEAST, STAND, TOP, run } from "./sim.js";
+import { BAGS, DOOR, HALF, HITS, LANDINGS, LEAST, STAND, TOP, run } from "./sim.js";
 import { meet } from "./solid.js";
 
 const climb = ({ seed, floor = 1, isNew = true, watch, ...how }) => {
@@ -111,6 +111,8 @@ test("the lift waits for somebody new to try the mirror, and goes once they have
   const long = (more, ctl) => { const { w, step } = run({ dice: dice(4), ...more }); let many = 0; for (; w.phase === "ride"; many += 1) step(ctl?.(w)); return many; };
   const hit = (w) => { const at = w.t === 90 && w.stow?.now[0].ends, to = at && [at[0] - w.cam[0], at[1] - w.cam[1], 2 * DOOR - at[2] - w.cam[2]], far = to && Math.hypot(...to); return to ? { shot: { from: [...w.cam], way: to.map((is) => is / far) } } : {}; };
   assert.ok(long({}) === 601 && long({}, hit) < 150 && long({ isNew: false }) < 110);
+  // Whoever has done it once goes straight up, new or not.
+  assert.ok(long({ isTaught: true }) < 70);
 });
 
 test("doing nothing gets nowhere, and hiding all the time gets no further", () => {
@@ -236,4 +238,143 @@ test("the first passenger to reach into a coat has a sandwich, and there are gun
     guns += all.filter((is) => is === "pistol").length;
   }
   assert.ok(guns > 6, `${guns} guns`);
+});
+
+/** The ray to the gun of somebody behind you, by way of the doors. */
+const mirrored = (w, who) => { const [x, y, z] = w.shape(who).find((is) => is.zone === "thing").is, way = [x - w.cam[0], y - w.cam[1], 2 * DOOR - z - w.cam[2]], long = Math.hypot(...way); return { from: [...w.cam], way: way.map((is) => is / long) }; };
+/** The ray to somebody's gun. */
+const towards = (w, who) => { const way = w.shape(who).find((is) => is.zone === "thing").is.slice(0, 3).map((is, side) => is - w.cam[side]), long = Math.hypot(...way); return { from: [...w.cam], way: way.map((is) => is / long) }; };
+
+test("somebody who gets behind the door at every ring still has a moment to shoot in", () => {
+  for (const name of ["pair", "reception", "sofa"]) for (const floor of [6, 20, 35]) {
+    const clear = seeds(8).filter((seed) => {
+      const { w, step } = run({ dice: dice(seed), floor, isNew: false, scene: { name, isTrue: true } }), player = robot({ react: 600, hides: true, lapses: 0, dice: dice(seed + 1000) });
+      for (let many = 0; many < 2400 && w.past.length < 2; many += 1) step(player(w));
+      return w.floor > floor;
+    });
+    assert.ok(clear.length >= 7, `${name} on ${floor}: ${clear.length} of 8 got through`);
+  }
+});
+
+test("one bag takes two guns that are side by side, and that is worth two", () => {
+  for (const seed of seeds(6)) for (const hits of [0, 1]) {
+    const { w, step } = run({ dice: dice(seed), floor: 8, isNew: false, scene: { name: "duel", isTrue: true } });
+    while (w.phase !== "open") step();
+    w.hits = hits;
+    step({ shot: towards(w, w.cast.find((is) => is.holds === "pistol")) });
+    assert.ok(w.did.guns === 2 && w.did.pairs === 1 && w.hits === 0, `seed ${seed}`);
+    const { bags } = w;
+    while (w.phase !== "ride") step();
+    assert.equal(w.bags, bags + (hits ? 2 : 3), `seed ${seed}`);
+  }
+});
+
+test("two guns with a bag each are worth one bag, and are not a pair at once", () => {
+  const { w, step } = run({ dice: dice(1), floor: 20, isNew: false, scene: { name: "pair", isTrue: true } });
+  for (let many = 0; many < 400 && !w.isPair; many += 1) { w.hits = 0; const who = w.phase === "open" && w.cast.find((is) => is.holds === "pistol" && !is.isDone); step(who ? { shot: towards(w, who) } : {}); }
+  assert.ok(w.isPair && w.did.guns === 2 && w.did.pairs === 0 && /^Both guns!/.test(w.said), w.said);
+});
+
+test("what somebody leaves you as they get out is there on that floor, and on the next if you don't use it", () => {
+  let many = 0, kept = 0;
+  for (const seed of seeds(8)) {
+    const { w, step } = run({ dice: dice(seed), floor: 10, isNew: true }), player = robot({ react: 250, dice: dice(seed + 1000) });
+    let left;
+    for (let steps = 0; steps < 60 * 60 && w.floor < 13 && w.phase !== "over"; steps += 1) {
+      const { spare, phase } = w, isGift = w.phase === "ride" && w.riders.some((is) => is.isConga);
+      step(left ? {} : player(w));
+      if (isGift && w.phase === "opening") { many += 1; left = spare; assert.equal(w.bags, BAGS + Math.min(3, spare + 1), `seed ${seed}`); }
+      if (left !== undefined && phase === "closing" && w.phase === "ride") { kept += 1; assert.ok(w.bags >= BAGS + Math.min(3, left + 1), `seed ${seed}: ${w.bags}`); break; }
+    }
+  }
+  assert.ok(many >= 3 && kept === many, `${many} parties, ${kept} bags kept`);
+});
+
+test("somebody with a gun behind you on the way to the roof fires it, or is stopped, and the lift gets there", () => {
+  for (const seed of seeds(6)) for (const bags of [0, BAGS]) {
+    const { w, step } = run({ dice: dice(seed), floor: TOP, isNew: false });
+    const who = { x: 0.7, z: -0.8, face: Math.PI, pose: "stand", isTrouble: true, brings: "pistol", isRider: true, home: [0.7, -0.8], stays: 3, state: "plain", eased: 1, stride: 0, wind: 0, t: 0, cool: 0 };
+    w.riders.push(who);
+    w.bags = bags;
+    for (let many = 0; many < 1500 && w.phase === "ride"; many += 1) step(bags && who.wind > 5 ? { shot: mirrored(w, who) } : {});
+    assert.equal(w.phase, bags ? "opening" : "over", `seed ${seed}, ${bags} bags`);
+    if (bags) assert.ok(w.did.guns === 1 && w.hits === 0 && w.bags === 1, `seed ${seed}`);
+  }
+});
+
+test("every run ends, from every landing, for somebody who wastes their bags in the lift", () => {
+  let armed = 0;
+  for (const floor of LANDINGS) for (const seed of seeds(floor === 31 ? 120 : 25)) {
+    const { w, step } = run({ dice: dice(seed), floor, isNew: seed % 2 === 0 }), player = robot({ react: 250, dice: dice(seed + 1000) });
+    let rides = 0, isLast = false;
+    while (w.phase !== "over" && w.phase !== "won") {
+      const ctl = player(w), isRide = w.phase === "ride";
+      rides = isRide ? rides + 1 : 0;
+      assert.ok(rides < 1200 && w.steps < 60 * 900, `from ${floor}, seed ${seed}: ${w.phase} on ${w.floor}`);
+      isLast ||= isRide && Boolean(w.next?.isTop) && w.riders.some((is) => is.holds === "pistol");
+      // At the wall, until there are none.
+      step(isRide && w.t % 10 === 0 ? { ...ctl, shot: { from: [...w.cam], way: [0.55, 0.75, 1] } } : ctl);
+      w.events.length = 0;
+    }
+    armed += isLast;
+  }
+  assert.ok(armed >= 2, `${armed} with a gun in the lift on the way to the roof`);
+});
+
+test("somebody wants the lift from floor 3 until one of them has had a ride, and it is your hat they talk about", () => {
+  for (const seed of seeds(6)) {
+    const { w, step } = run({ dice: dice(seed), isNew: true }), player = robot({ react: 400, dice: dice(seed + 1000), holds: false }), early = [];
+    let said;
+    for (let many = 0; many < 60 * 90 && !said && w.phase !== "over"; many += 1) {
+      step({ ...player(w), hold: w.floor > 3 });
+      if (w.phase === "open" && w.t === 1 && w.floor > 2 && w.floor < 5) early.push(w.runners.length);
+      if (w.riders.length) { step(); said = w.said; while (w.phase !== "ride") step(); step(); said = w.said; }
+    }
+    assert.ok(early.length && early.every((is) => is === 1), `seed ${seed}: ${early}`);
+    assert.equal(said, HABITS.hats.first, `seed ${seed}`);
+  }
+});
+
+test("a party gets out on a floor with no guns, where everybody dances, and leaves you a hat", () => {
+  let many = 0;
+  for (const seed of seeds(8)) {
+    let was;
+    climb({ seed, react: 250, watch: (w) => {
+      if (w.phase !== "opening" || w.t !== 1 || !w.cast.some((is) => is.isConga)) return;
+      many += 1;
+      was = w.hat;
+      assert.ok(!w.hadGuns && was === "party" && w.cast.every((is) => is.isConga || is.isLeaving || is.does === "jig" || is.turns?.does === "jig"), `seed ${seed}`);
+    } });
+  }
+  assert.ok(many >= 4, `${many} parties`);
+});
+
+test("a dog goes to whoever has a gun, sits if nobody has, and is gone after a few floors", () => {
+  let points = 0, sits = 0;
+  for (const seed of seeds(6)) {
+    const with_ = new Map();
+    climb({ seed, react: 400, watch: (w) => {
+      const { dog } = w;
+      if (!dog) return;
+      if (!with_.has(dog)) with_.set(dog, new Set());
+      with_.get(dog).add(w.floor);
+      if (w.phase !== "open" || w.t !== 1) return;
+      assert.ok(dog.isOut);
+      if (w.hadGuns) { points += 1; assert.ok(!dog.scent || dog.scent.holds === "pistol" || dog.scent.draws || dog.scent.isDone, `seed ${seed}`); } else { sits += 1; assert.ok(!w.said.startsWith("The dog"), w.said); }
+    } });
+    for (const floors of with_.values()) assert.ok(floors.size < 11, `seed ${seed}: ${floors.size} floors`);
+  }
+  assert.ok(points > 6 && sits > 2, `${points} and ${sits}`);
+});
+
+test("somebody who can't do a room gets another with a gun in it, and then one without", () => {
+  for (const seed of seeds(10)) {
+    const { w, step } = run({ dice: dice(seed), floor: 12, isNew: false });
+    for (let many = 0; many < 60 * 90 && w.past.length < 8 && w.floor === 12; many += 1) { w.hits = 0; step(); }
+    const goes = w.past.filter((is) => is.n === 12);
+    if (goes[0].isQuiet) continue;
+    assert.equal(new Set(goes.slice(0, 3).map((is) => is.name)).size, 1);
+    assert.ok(goes[3].name !== goes[0].name && !goes[3].isQuiet, `seed ${seed}`);
+    if (goes[6]) assert.ok(goes[6].isQuiet || goes[6].name !== goes[3].name, `seed ${seed}`);
+  }
 });

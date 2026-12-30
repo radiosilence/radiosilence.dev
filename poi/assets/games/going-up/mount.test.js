@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { dice } from "../shared/loop.js";
 import { save as keeper } from "../shared/save.js";
 import { mount } from "./main.js";
-import { TOP } from "./sim.js";
+import { DOOR, LENS, TOP, ray, run, seen } from "./sim.js";
 
 // Enough of a page to put the game on. Whatever it asks the graphics for, it gets something.
 const anything = new Proxy(function () {}, { get: (_, key) => (key === Symbol.toPrimitive ? () => 1 : key === Symbol.iterator ? undefined : anything), apply: () => anything });
@@ -19,9 +19,9 @@ const page = () => {
   };
   return all;
 };
-const start = (records, query = "", { seed = 3, held = [], kept } = {}) => {
+const start = (records, query = "", { seed = 3, held = [], pressed = [], pointer = { x: 0, y: 0 }, kept } = {}) => {
   const all = page(), written = [], silence = { tone() {}, noise() {}, always() {} };
-  const input = { bind() {}, button() {}, held: (what) => held.includes(what), pressed: () => false, pointer: { x: 0, y: 0 } };
+  const input = { bind() {}, button() {}, held: (what) => held.includes(what), pressed: (what) => pressed.includes(what), pointer };
   const heard = [], save = kept ?? { read: (version) => records[version] ?? null, joins() {}, write(version, record) { written.push({ version, ...record }); return record; } };
   const game = mount({ stage: { append() {} }, dice: dice(seed), input, sound: silence, save, settings: { calm: false }, asked: new URLSearchParams(query), say: (text) => heard.push(text) });
   game.resize(1280, 720, 1);
@@ -64,7 +64,7 @@ test("a run is saved when it is over, and not if a robot played it or it began o
 });
 
 test("a new floor is saved as it is reached, for somebody who leaves in the middle", () => {
-  const climbs = [1, 2, 3, 4, 5, 6].map((seed) => {
+  const climbs = Array.from({ length: 48 }, (_, at) => at + 1).map((seed) => {
     const { all, go, menu, written } = start({ 2: { best: 11, wins: 0 } }, "", { seed, held: ["duck"] });
     all.filter((is) => is.dataset.floor).at(-1).click();
     go(2400);
@@ -105,8 +105,35 @@ test("the game waits while the browser has taken the picture away, and goes on w
 });
 
 test("what somebody new is told never covers the roof, and is told twice at the most", () => {
-  const hints = (query) => { const { go, heard } = start({}, query); for (let many = 0; many < 9000; many += 1) go(1); return heard.filter((is) => /behind the door|shuts the doors/.test(is)); };
+  const hints = (query, seed) => { const { go, heard } = start({}, query, { seed }); for (let many = 0; many < 5000; many += 1) go(1); return heard.filter((is) => /behind the door|shuts the doors/.test(is)); };
   assert.deepEqual(hints("floor=40"), []);
-  const told = hints("floor=5");
-  assert.ok(told.length > 0 && told.length <= 4, told.join(" "));
+  const told = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => hints("floor=3", seed));
+  assert.ok(told.some((is) => is.length > 0) && told.every((is) => is.length <= 4), JSON.stringify(told));
+});
+
+test("somebody new is told how to hold the doors until somebody has got in, and hears what two guns were worth as well", () => {
+  const lens = LENS(1280 / 720);
+  let missed = 0, both = 0, after = 0;
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const held = [], pressed = [], pointer = { x: 0, y: 0 }, query = "floor=8&scene=duel&someone=runs";
+    const { go, heard } = start({}, query, { seed, held, pressed, pointer });
+    // The same run beside it, to see where to aim.
+    const { w, step } = run({ dice: dice(seed), floor: 8, isNew: true, isTaught: false, scene: { name: "duel", isTrue: true, someone: "runs" } });
+    let floors = 0, told = 0;
+    for (let many = 0; many < 60 * 60 && floors < 3 && w.phase !== "over"; many += 1) {
+      const gun = w.phase === "open" && w.t > 4 && w.cast.find((is) => is.holds === "pistol" && !is.isDone);
+      const at = gun && seen(w.cam, lens, w.shape(gun).find((is) => is.zone === "thing").is);
+      if (at) Object.assign(pointer, { x: (at[0] + 1) * 640, y: (1 - at[1]) * 360 });
+      pressed.splice(0, 9, ...(at ? ["fire"] : []));
+      // On the first floor the doors are held for a moment, and let go too soon.
+      const isHeld = floors === 0 ? w.phase === "closing" && w.t < 4 : w.phase === "closing";
+      held.splice(0, 9, ...(isHeld ? ["hold"] : []));
+      const was = w.phase, boarded = w.hasMet, from = heard.length;
+      step({ hold: isHeld, duck: false, shot: at && ray(w.cam, lens, (pointer.x / 1280) * 2 - 1, 1 - (pointer.y / 720) * 2) });
+      go(1);
+      for (const text of heard.slice(from)) if (/holds the doors/.test(text)) { told += 1; assert.ok(!boarded, `seed ${seed}: told after somebody had got in`); if (w.isPair) { both += 1; assert.match(text, /^(Two guns with one bag|Both guns)!.*Somebody wants the lift/); } }
+      if (was === "closing" && w.phase === "ride") { floors += 1; if (floors === 1 && !w.hasMet) missed += 1; if (floors === 2 && missed && told > 1) after += 1; }
+    }
+  }
+  assert.ok(missed > 2 && both > 2 && after > 2, `${missed} missed, ${both} with a reward, ${after} told again`);
 });
