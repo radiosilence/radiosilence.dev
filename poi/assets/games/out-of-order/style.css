@@ -26,7 +26,7 @@
 .ooo .calls button { text-align: left; }
 .ooo .live::before { content: ""; display: inline-block; width: .6em; height: .6em; background: #ffd98a; box-shadow: 0 0 6px #f2a03d; margin-right: .7em; }
 .ooo .paper { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: .15em; line-height: 1.35; mask-image: linear-gradient(transparent, #000 1.4em); }
-.ooo .paper div { display: grid; grid-template-columns: 7em 1fr; gap: .8em; }
+.ooo .paper div { display: grid; grid-template-columns: 8.4em 1fr; gap: .8em; }
 .ooo .paper b { font-weight: 400; text-align: right; }
 .ooo .paper .a b { color: #5dbbb2; } .ooo .paper .b b { color: #f2a03d; } .ooo .paper .c b { color: #ec6a55; }
 .ooo .paper .aside > span { font-style: italic; color: #b4bfdb; }
@@ -34,7 +34,7 @@
 .ooo .inside > .pair { min-height: 0; padding: 0 .5em; background: none; border: 0; text-align: left; font-size: 14px; }
 .ooo .pair:hover, .ooo .pair.on { background: none; }
 .ooo .pair:hover { box-shadow: inset 0 0 0 1px #56638a; }
-.ooo .pair.a { color: #a9e6dc; } .ooo .pair.b { color: #ffd98a; } .ooo .pair.c { color: #ec6a55; }
+.ooo .pair.a { color: #a9e6dc; } .ooo .pair.b { color: #ffd98a; } .ooo .pair.c { color: #ffb8a8; }
 .ooo .pair { text-shadow: 0 0 2px #0d0f1a, 0 0 2px #0d0f1a, 0 0 4px #0d0f1a, 0 0 4px #0d0f1a; }
 .ooo .inside > .socket { min-height: 0; padding: 0; display: flex; flex-direction: column; justify-content: end; align-items: center; background: none; border: 1px solid transparent; font-size: 13px; line-height: 1.2; color: #dfe7f5; white-space: nowrap; }
 .ooo .socket b { position: absolute; left: 50%; top: 0; margin-left: -1.75em; font-weight: 400; color: #fff3cf; text-shadow: 0 1px 0 #1d1722, 1px 0 0 #1d1722, -1px 0 0 #1d1722, 0 -1px 0 #1d1722; }

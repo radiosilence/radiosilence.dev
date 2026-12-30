@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { lines, play } from "./play.js";
+import { lines, mend, play } from "./play.js";
 import { EARS } from "./robot.js";
 import { CALLS, HEARD, LAST } from "./script.js";
 import { listen, parse } from "./wire.js";
@@ -150,4 +150,13 @@ test("the same call to the same person hurts, does nothing or helps, by what she
   assert.equal(ends(EARS.ahead()), "noBo");
   assert.equal(ends(EARS.stay()), undefined);
   assert.equal(ends(EARS.editor(["warm", "key"], ["harm"])), "mended");
+});
+
+test("a damaged save costs only the part of it that is damaged", () => {
+  assert.equal(mend(null), null);
+  assert.deepEqual(mend({ night: 2, taken: null, flags: ["robbed"], known: ["1", "elvis"] }), { night: 2, taken: [], flags: ["robbed"], known: ["1"] });
+  assert.deepEqual(mend({ night: 9, taken: [1, 1, "2", 8], flags: {}, known: 3 }), { night: 1, taken: [], flags: [], known: [] });
+  // Never so many gone that there would be no last one.
+  assert.deepEqual(mend({ night: 3, taken: [1, 2, 3, 4, 5, 6, 7] }).taken, [1, 2, 3, 4]);
+  for (const record of [{}, [], "no", { night: 3, taken: "all" }]) play({ was: mend(record) }).step({ pressed: { use: true } });
 });

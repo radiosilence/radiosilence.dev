@@ -60,6 +60,10 @@ export const drive = ({ now, wide, high, time, rain, tonight, isCalm }) => {
   // The handset of the works radio, on its curly lead, and a mint tin.
   for (let along = 0; along < 40; along += 1) drop(radio[0] + 49 + along * 0.35 + Math.sin(along * 1.3) * 2, radio[1] + 6 + along * 0.4, C["2e3754"]);
   box(8, dash - 3, 15, 4, C["7a2430"]); box(8, dash - 3, 15, 1, C.c23a3c);
+  // The job sheet under its clip, and a flask.
+  const paper = Math.round(wide * 0.13);
+  for (let y = 0; y < 21; y += 1) for (let x = 0; x < 17; x += 1) drop(paper + x + y * 0.15, dash + 7 + y, y % 4 === 2 && x > 2 && x < 5 + hash(y, 40) * 11 ? C["56638a"] : x + y < 12 ? C.dfe7f5 : C["93a1c4"]);
+  box(paper + 5, dash + 5, 7, 3, C["56638a"]); box(paper + 29, dash + 4, 9, 24, (a) => (a < 2 ? C["1f5e5e"] : a > 6 ? C["2f8f8a"] : C["17393f"])); box(paper + 28, dash + 1, 11, 5, (a) => (a > 7 ? C.a9e6dc : C["56638a"]));
   // The wheel, and her: a grey bun, one good ear and a yellow coat.
   const wx = Math.round(wide * 0.74), wy = dash + 20, size = 27;
   for (const dial of [-9, 9]) for (let y = -6; y <= 6; y += 1) for (let x = -6; x <= 6; x += 1) { const away = Math.hypot(x, y); if (away < 6) drop(wx + dial + x, dash + 10 + y, away > 5 ? C["653826"] : (x === -y && x < 0) || (x === 0 && y === 0) ? C.f2a03d : C["0d0f1a"]); }

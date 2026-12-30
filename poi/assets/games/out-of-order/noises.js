@@ -39,7 +39,7 @@ export const noises = (sound) => {
     /** Rain by what it lands on. `near` says how close she is to each, from 0 to 1. */
     rain(time, place, { box = 0, van = 0, water = 0, bridge = 0 }) {
       const isOut = place === "street";
-      bed({ road: isOut ? 0.05 * (1 - bridge * 0.75) : place === "cabinet" ? 0.012 : 0.008, roof: place === "van" ? 0.16 : isOut ? van * 0.05 + bridge * 0.05 : 0.01, water: isOut ? water * 0.13 : 0 });
+      bed({ road: isOut ? 0.04 * (1 - bridge * 0.75) : place === "cabinet" ? 0.012 : 0.008, roof: place === "van" ? 0.16 : isOut ? van * 0.05 + bridge * 0.05 : 0.01, water: isOut ? water * 0.13 : 0 });
       if (time % 5 || !isOut && place !== "van") return;
       const roll = hash(time, 91), pan = hash(time, 92) * 1.6 - 0.8;
       if (roll < box * 0.6) sound.noise({ filter: "bandpass", from: 4200 + hash(time, 93) * 2600, q: 9, length: 0.03, loud: 0.05, pan });
@@ -48,22 +48,22 @@ export const noises = (sound) => {
       else if (roll > 0.86) sound.noise({ filter: "highpass", from: 3000, length: 0.02, loud: 0.018, pan });
     },
     /** The mains on the pair that the clip is on. */
-    line(isOn) { bed({ hum: isOn ? 0.03 : 0, line: isOn ? 0.012 : 0 }); },
+    line(isOn) { bed({ hum: isOn ? 0.011 : 0, line: isOn ? 0.007 : 0 }); },
     ring(since, loud, pan = 0) { const beat = since % RING; if (beat === 0 || beat === 36) bell(loud, pan); },
     word(text, who, isLoud) {
       const base = 105 + hash([...who].reduce((sum, letter) => sum * 31 + letter.charCodeAt(0), 7) & 0xffff, 5) * 170, parts = Math.max(1, Math.min(4, Math.round(text.length / 3)));
-      if (text.startsWith("(")) { sound.noise({ filter: "bandpass", from: base * 5, to: base * 3, q: 2, length: 0.5, loud: 0.09 }); return; }
+      if (text.startsWith("(")) { sound.noise({ filter: "bandpass", from: base * 5, to: base * 3, q: 2, length: 0.5, loud: 0.18 }); return; }
       for (let part = 0; part < parts; part += 1) {
         const from = base * (1 + (hash(text.length + part, text.charCodeAt(part) || 0) - 0.5) * 0.3) * (/\?$/.test(text) && part === parts - 1 ? 1.3 : 1);
-        sound.tone({ from, to: from * 0.93, shape: "triangle", length: 0.1, loud: isLoud ? 0.11 : 0.065, at: part * 0.075, attack: 0.015 });
-        sound.tone({ from: from * 4.02, shape: "sine", length: 0.06, loud: 0.014, at: part * 0.075 });
+        sound.tone({ from, to: from * 0.93, shape: "triangle", length: 0.1, loud: isLoud ? 0.24 : 0.14, at: part * 0.075, attack: 0.015 });
+        sound.tone({ from: from * 4.02, shape: "sine", length: 0.06, loud: 0.03, at: part * 0.075 });
       }
     },
-    piece(voice) { const [shape, from] = VOICES[voice]; sound.tone({ from, to: from * 0.97, shape, length: 0.17, loud: shape === "sawtooth" || shape === "square" ? 0.025 : 0.07 }); sound.noise({ filter: "highpass", from: 3000, length: 0.015, loud: 0.05 }); },
+    piece(voice) { const [shape, from] = VOICES[voice]; sound.tone({ from, to: from * 0.97, shape, length: 0.17, loud: shape === "sawtooth" || shape === "square" ? 0.05 : 0.14 }); sound.noise({ filter: "highpass", from: 3000, length: 0.015, loud: 0.05 }); },
     foot(isBad, isWet) { sound.noise({ filter: "lowpass", from: isBad ? 520 : 760, to: 200, length: isBad ? 0.09 : 0.06, loud: isBad ? 0.1 : 0.15 }); if (isWet) sound.noise({ filter: "bandpass", from: 2600, to: 1400, q: 1.5, length: 0.08, loud: 0.03 }); },
-    ratchet(turn) { sound.tone({ from: 1500 + turn * 9, to: 700, shape: "square", length: 0.018, loud: 0.03 }); },
-    bolt() { sound.tone({ from: 2100, to: 1900, shape: "triangle", length: 0.22, loud: 0.06 }); sound.noise({ filter: "bandpass", from: 3000, q: 5, length: 0.05, loud: 0.12, at: 0.06 }); },
-    grind() { sound.noise({ filter: "bandpass", from: 3400, to: 2700, q: 3, length: 0.12, loud: 0.08 }); sound.tone({ from: 118, shape: "sawtooth", length: 0.12, loud: 0.03 }); },
+    ratchet(turn) { sound.tone({ from: 1500 + turn * 9, to: 700, shape: "square", length: 0.018, loud: 0.07 }); },
+    bolt() { sound.tone({ from: 2100, to: 1900, shape: "triangle", length: 0.22, loud: 0.13 }); sound.noise({ filter: "bandpass", from: 3000, q: 5, length: 0.05, loud: 0.12, at: 0.06 }); },
+    grind() { sound.noise({ filter: "bandpass", from: 3400, to: 2700, q: 3, length: 0.12, loud: 0.16 }); sound.tone({ from: 118, shape: "sawtooth", length: 0.12, loud: 0.05 }); },
     gone() { sound.noise({ filter: "lowpass", from: 900, to: 90, length: 0.5, loud: 0.3 }); sound.tone({ from: 90, to: 45, length: 0.5, loud: 0.2 }); },
     clip(isOn) { sound.noise({ filter: "highpass", from: isOn ? 2600 : 1700, length: 0.03, loud: 0.12 }); if (isOn) sound.tone({ from: 1250, to: 500, shape: "square", length: 0.02, loud: 0.03 }); },
     plug() { sound.tone({ from: 240, to: 80, shape: "triangle", length: 0.09, loud: 0.16 }); sound.noise({ filter: "bandpass", from: 1500, q: 3, length: 0.05, loud: 0.12 }); },
@@ -74,8 +74,8 @@ export const noises = (sound) => {
       if (time % 24 === 0) sound.tone({ from: 46, to: 47, shape: "sawtooth", length: 0.6, loud: 0.025, attack: 0.15 });
       if (time % 22 === 0) {
         const beat = time / 22, note = TUNE[beat % TUNE.length];
-        if (note) { sound.tone({ from: pitch(note), shape: "triangle", length: 0.7, loud: 0.035, pan: -0.3 }); sound.tone({ from: pitch(note) * 2.003, length: 0.35, loud: 0.01, pan: -0.3 }); }
-        if (beat % 4 === 0) sound.tone({ from: pitch(BASS[(beat / 4) % BASS.length] + 12), length: 0.9, loud: 0.05, pan: -0.3 });
+        if (note) { sound.tone({ from: pitch(note), shape: "triangle", length: 0.7, loud: 0.07, pan: -0.3 }); sound.tone({ from: pitch(note) * 2.003, length: 0.35, loud: 0.02, pan: -0.3 }); }
+        if (beat % 4 === 0) sound.tone({ from: pitch(BASS[(beat / 4) % BASS.length] + 12), length: 0.9, loud: 0.08, pan: -0.3 });
         if (beat % 2) sound.noise({ filter: "highpass", from: 6000, length: 0.03, loud: 0.012, pan: -0.3 });
       }
     },

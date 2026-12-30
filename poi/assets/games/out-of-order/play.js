@@ -40,6 +40,15 @@ export const lines = (block) => block.trim().split("\n").map((raw) => {
   return { who, kind: who === "Wren" ? "wren" : "said", text };
 });
 
+/** A saved game, read part by part, so that whatever is wrong with one of them costs only that one. */
+export const mend = (record) => {
+  if (!record || typeof record !== "object") return null;
+  const names = (list) => (Array.isArray(list) ? [...new Set(list.filter((one) => typeof one === "string"))] : []);
+  const night = [1, 2, 3].includes(record.night) ? record.night : 1;
+  const taken = Array.isArray(record.taken) ? [...new Set(record.taken.filter((id) => Number.isInteger(id) && PHONES[id]))] : [];
+  return { night, taken: taken.slice(0, (night - 1) * 2), flags: names(record.flags), known: names(record.known).filter((id) => PEOPLE[id]) };
+};
+
 export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
   const fresh = () => ({ night: 1, taken: [], flags: [], known: [] });
   const s = {

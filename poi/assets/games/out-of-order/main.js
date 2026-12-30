@@ -6,7 +6,7 @@ import { arcs, behind, bolts, crowd, her } from "./crowd.js";
 import { at, INK } from "./light.js";
 import { noises } from "./noises.js";
 import { TOP, WIDE } from "./paint.js";
-import { BOLT, CUT, VAN, play } from "./play.js";
+import { BOLT, CUT, VAN, mend, play } from "./play.js";
 import { EARS, wanderer } from "./robot.js";
 import { scene } from "./scene.js";
 import { PEOPLE, PHONES, STREETS } from "./script.js";
@@ -14,7 +14,7 @@ import { street } from "./streets.js";
 import { APART, drive, row } from "./van.js";
 import { written } from "./wire.js";
 
-const FEET = 137, LOCK = 340;
+const FEET = 137, LOCK = 340, SAVED = 2;
 const isTouch = matchMedia("(pointer: coarse)").matches;
 /** What is written by each socket. */
 const CARDS = { 1: "Bright Spot", 2: "Cab rank", 3: "Barge Lock", 4: "Buses", 5: "Casualty", 6: "Marlow Ct", 7: "Lay-by", spot: "Washing", apex: "Cabs", vera: "Flat 5B", x: "" };
@@ -34,8 +34,8 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
   const isPlaced = ["night", "taken", "flags", "open"].some((name) => asked.has(name));
   const was = isPlaced
     ? { night: Number(asked.get("night") ?? 1), taken: list("taken").map(Number), flags: list("flags"), known: list("known") }
-    : save.read(1);
-  const game = play({ was, keep: (record) => { if (!isPlaced) save.write(1, record); }, hear: ({ who, text }) => say(who ? `${who}: ${text}` : text) });
+    : mend(save.read(SAVED));
+  const game = play({ was, keep: (record) => { if (!isPlaced) save.write(SAVED, record); }, hear: ({ who, text }) => say(who ? `${who}: ${text}` : text) });
   const { s } = game;
   const [where, which] = (asked.get("open") ?? "").split(":");
   if (where === "street") game.jump.arrive(which);
@@ -246,8 +246,8 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     heard.line(Boolean(isInside && wire?.at));
     if (now === "drive") heard.van(drove);
     if (s.street === "basin" && now === "street" && (steps + 900) % 2600 === 0) heard.train();
-    if (s.ringing) heard.ring(steps - ringing, 0.09);
-    if (wire?.guest && !wire.guest.isOn && s.mode === "wire") heard.ring(wire.now - wire.guest.from + 100, 0.022, 0.4);
+    if (s.ringing) heard.ring(steps - ringing, 0.2);
+    if (wire?.guest && !wire.guest.isOn && s.mode === "wire") heard.ring(wire.now - wire.guest.from + 100, 0.05, 0.4);
     if (s.mode === "wire" && wire) {
       wire.call.lines.forEach((line, index) => line.words.forEach((word, at2) => {
         if (wire.now !== Math.round((word.from * 2 + word.to) / 3) || !wire.heard[index][at2]) return;
@@ -349,7 +349,7 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       if (now === "cabinet") drawCabinet();
       else if (now === "row") drawRow();
       else if (now === "street") drawStreet();
-      else { drive({ now: dusk, wide: size.wide, high: size.high, time: now === "drive" ? drove : 60, rain: steps, tonight: s.tonight.length, isCalm: settings.calm }); show(dusk, 0, 0); }
+      else { drive({ now: dusk, wide: size.wide, high: size.high, time: now === "drive" && !settings.calm ? drove : 60, rain: steps, tonight: s.tonight.length, isCalm: settings.calm }); show(dusk, 0, 0); }
     },
     resize(width, height, ratio) {
       const isTall = height > width, scale = Math.max(1, Math.round((width * ratio) / (isTall ? 160 : 320))), one = scale / ratio;
