@@ -1,7 +1,7 @@
 const delay = 90;
 const speed = 3;
 const turn = 15;
-export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const near = (p, box, margin = 0) =>
   p.x >= box.x - margin && p.x <= box.x + box.w + margin &&
   p.y >= box.y - margin && p.y <= box.y + box.h + margin;
@@ -50,7 +50,7 @@ export const begin = (index) => {
   };
 };
 
-export const ready = (s) => !s.sweep && s.path.length >= 60;
+export const charge = (s) => s.sweep ? 0 : Math.min(1, s.path.length / 60);
 export const open = (s) => !s.ice && !s.tray && s.guards.every((g) => g.gone);
 export const atDoor = (s, p) => p.x >= 562 && Math.abs(p.y - s.room.exit) <= 35;
 export const enemy = (g) => ({
@@ -76,7 +76,7 @@ const walk = (s, dx, dy) => {
 
 // Visit every recorded point so the return follows tight corners even at six times walking speed.
 const sweep = (s) => {
-  const next = Math.floor(s.length * (s.sweep - 1) / turn);
+  const next = Math.floor((s.trace.length - 1) * (s.sweep - 1) / turn);
   while (s.path.length > next) {
     s.player = s.path.pop();
     for (const g of s.guards) {
@@ -91,12 +91,17 @@ const sweep = (s) => {
   if (--s.sweep) return;
   s.player = s.porter;
   if (s.dragging) {
-    if (near(s.porter, s.tray.pad)) s.tray = null;
-    else {
+    if (near(s.porter, s.tray.pad)) {
+      s.parked = s.porter;
+      s.tray = null;
+    } else {
       Object.assign(s.tray, s.tray.home);
       tell(s, "The trolley rolled back. Put gold on the marked pad.");
     }
     s.dragging = false;
+  }
+  if (!s.pulled && s.guards.some((g) => !g.gone && g.age >= 0) && !s.until) {
+    tell(s, "Too soon. Wait for the white ring around the guard.");
   }
   if (s.room.linked && s.pulled === 1) {
     s.lost = "One guard freed the other. Catch both on one return.";
@@ -108,16 +113,15 @@ const sweep = (s) => {
 export const step = (s, { dx = 0, dy = 0, pull = false }) => {
   if (s.won || s.lost) return;
   s.time += 1;
-  if (pull && ready(s)) {
+  if (pull && charge(s) === 1) {
     s.trace = [s.porter, ...s.path];
-    s.length = s.path.length;
     s.sweep = turn;
     s.pulled = 0;
     s.returns += 1;
     s.until = 0;
   }
   for (const g of s.guards) if (!g.gone && g.age >= 0) g.age += 1;
-  if (s.closes && s.time >= s.closes) s.lost = "The lift left. Take a tighter turn to give him time.";
+  if (s.closes && s.time >= s.closes) s.lost = "The lift left. Give the porter time to catch up.";
   else if (s.sweep) sweep(s);
   else {
     walk(s, dx, dy);

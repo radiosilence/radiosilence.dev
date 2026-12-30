@@ -1,4 +1,4 @@
-import { atDoor, begin, enemy, near, onLine, open, ready, rooms, step } from "./room.js";
+import { atDoor, begin, charge, enemy, near, onLine, open, rooms, step } from "./room.js";
 import { replay, runs } from "./runner.js";
 
 const gold = "#ffcf52", white = "#f2f5f6", red = "#ff785f", blue = "#78d5ff", green = "#88e9b3";
@@ -7,19 +7,22 @@ const time = (s) => (s.time / 60).toFixed(1) + "s";
 
 function hint(s) {
   if (s.lost) return s.lost;
-  if (s.won) return s.index === rooms.length - 1 ? "Cake delivered. Enter to play again." : "Both through. Enter for the next room.";
+  if (s.won) {
+    if (s.index === rooms.length - 1) return "Cake delivered. Enter to play again.";
+    return s.returns === 1 ? "Both through in one pull." : "Both through in " + s.returns + " pulls. Can you do it in one?";
+  }
   if (s.sweep) return "Returning";
   if (s.time < s.until) return s.notice;
   if (s.ice) {
     if (!onLine(s, s.room.grip)) return "Cross the blue ring. Only the porter slips on ice.";
-    if (!ready(s)) return "Keep walking. Space pulls the ice back.";
+    if (charge(s) < 1) return "Keep walking. Space pulls the ice back.";
     if (s.room.linked) return "Space   Clear the ice before the porter steps on it.";
     return s.guards[0].age < 0 ? "Space pulls the ice. Can you take the guard too?" : "Space   Pull before the porter slips.";
   }
   if (s.tray) {
     const p = s.tray.pad;
     if (!onLine(s, s.tray)) return "Run through the trolley. Watch the gold square.";
-    return near(s.porter, p) && ready(s) ?
+    return near(s.porter, p) && charge(s) === 1 ?
       "Space   Pull the trolley to the porter." : "Keep moving until gold is on the pad.";
   }
   if (open(s)) {
@@ -27,7 +30,7 @@ function hint(s) {
     return s.closes ? "Get him inside before the lift shuts." : "Take the porter through the green door.";
   }
   const linked = s.guards.filter((g) => !g.gone && g.age >= 0 && onLine(s, enemy(g))).length;
-  if (linked === s.guards.length && ready(s)) return "Space   Sweep back along the line.";
+  if (linked === s.guards.length && charge(s) === 1) return "Space   Sweep back along the line.";
   if (s.room.linked) return linked ? "Catch both on one return." : "Cross both red rings. Keep the turn tight.";
   return s.guards.some((g) => g.age >= 0) ? "Keep moving until the triangle lands." : "Cross the red ring. Space when the guard lands.";
 }
@@ -61,8 +64,12 @@ function draw(c, s, calm) {
   rect(0, 0, 640, 360, ink);
   rect(14, 52, 612, 256, "#1d2931");
   label((s.index + 1) + "/" + rooms.length + "   " + s.room.name, 16, 26, 17, white);
-  label("● You", 303, 26, 14, white);
-  label("■ Porter", 377, 26, 14, gold);
+  if (s.lost || s.won) {
+    label(s.lost ? "R   Try again" : "Enter   Continue", 385, 26, 17, s.lost ? red : green, "center");
+  } else {
+    label("● You", 303, 26, 14, white);
+    label("■ Porter", 377, 26, 14, gold);
+  }
   label(time(s), 622, 26, 15, dim, "right");
   const door = open(s);
   rect(562, s.room.exit - 35, 64, 70, door ? "#214c3c" : "#2f3b43");
@@ -85,6 +92,11 @@ function draw(c, s, calm) {
     circle(s.tray, 24, blue);
   }
 
+  if (s.parked) {
+    const { x, y } = s.parked;
+    rect(x - 17, y - 17, 34, 34, "#375668");
+    rect(x - 13, y - 13, 26, 26, ink);
+  }
   for (const g of s.guards) {
     if (g.gone) continue;
     const foe = enemy(g);
@@ -109,12 +121,9 @@ function draw(c, s, calm) {
   if (x === s.player.x && y === s.player.y) circle(s.player, 16, gold);
   circle(calm && s.sweep ? s.porter : s.player, 10, white, true);
 
-  if (s.lost || s.won) {
-    rect(268, 7, 240, 36, ink);
-    label(s.lost ? "R   Try again" : "Enter   Continue", 385, 26, 17, s.lost ? red : green, "center");
-  } else {
+  if (!s.lost && !s.won) {
     rect(14, 312, 612, 3, "#344047");
-    rect(14, 312, 612 * Math.min(1, s.path.length / 60), 3, ready(s) ? gold : dim);
+    rect(14, 312, 612 * charge(s), 3, charge(s) === 1 ? gold : dim);
   }
   const advice = hint(s);
   label(advice, 320, 337, 17, s.lost ? red : advice.startsWith("Space") ? gold : white, "center");
@@ -134,7 +143,7 @@ export const mount = ({ stage, asked, input, settings, save, say }) => {
     pull: ["Space"], retry: ["KeyR"], next: ["Enter"],
   });
   const robot = asked.get("robot") === "1";
-  const level = Number(asked.get("level") ?? save.read(1)?.level) - 1;
+  const level = Number(asked.get("level") ?? (robot ? 1 : save.read(1)?.level)) - 1;
   let s, moves, last;
   function start(index) {
     s = begin(index);

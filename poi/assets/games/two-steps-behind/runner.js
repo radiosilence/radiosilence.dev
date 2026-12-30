@@ -4,7 +4,7 @@ export const runs = [
   "R122 S15 R59 U40 R220",
   "R88 D45 S15 R41 D36 R220",
   "R86 D24 L24 S15 R46 D24 R220",
-  "R75 S15 R92 U34 R33 S15 R20 U39 R220",
+  "R75 S15 R92 U34 R33 S15 R8 U39 R220",
 ];
 
 const direction = {
