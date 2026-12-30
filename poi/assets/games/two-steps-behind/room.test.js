@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { atDoor, begin, charge, near, open, rooms, step } from "./room.js";
+import { atDoor, begin, near, open, rooms, step } from "./room.js";
 import { replay, runs } from "./runner.js";
 
 const play = (room, plan, mashEvery = null) => {
@@ -34,12 +34,12 @@ test("a return takes 15 steps along the actual corner and spends the line", () =
     assert.ok(!s.room.walls.some((wall) => near(s.player, wall, 10)));
   }
   assert.equal(s.time - before, 15);
-  assert.equal(charge(s), 0);
+  assert.equal(s.path.length, 0);
   assert.equal(s.pulled, 2);
   assert.ok(open(s));
   for (let i = 0; i < 60; i++) step(s, { dx: 1, pull: true });
   assert.equal(s.returns, 1);
-  assert.equal(charge(s), 1);
+  assert.ok(s.won);
 });
 
 test("a missed trap, a premature return and a deliberate catch have distinct outcomes", () => {
@@ -67,8 +67,8 @@ test("the trolley rolls back unless the porter is on the pad", () => {
   assert.ok(open(hit));
 });
 
-test("leaving the second guard behind fails, as does missing the last lift", () => {
-  assert.match(play(3, "R88 D24 S15").lost, /both/);
+test("single catches are refused for linked guards and the lift has a deadline", () => {
+  assert.match(play(3, "R88 D24 S15").notice, /both/);
   assert.match(play(4, "R75 S15 R92 U34 R33 S15 R301").lost, /lift left/);
 });
 
@@ -76,7 +76,8 @@ for (const [index, room] of rooms.entries()) {
   test(room.name + " rewards timed pulls over repeated or missing presses", () => {
     const s = play(index, runs[index]);
     assert.equal(s.lost, "");
-    assert.ok(s.won && atDoor(s, s.player) && atDoor(s, s.porter));
+    assert.ok(s.won);
+    if (room.shutter) assert.ok(atDoor(s, s.player) && atDoor(s, s.porter));
     const finish = s.time;
     step(s, { dx: -1, pull: true });
     assert.equal(s.time, finish);

@@ -1,4 +1,4 @@
-import { atDoor, begin, charge, enemy, near, onLine, open, rooms, step } from "./room.js";
+import { atDoor, begin, enemy, near, onLine, open, rooms, step } from "./room.js";
 import { replay, runs } from "./runner.js";
 
 const gold = "#ffcf52", white = "#f2f5f6", red = "#ff785f", blue = "#78d5ff", green = "#88e9b3";
@@ -11,27 +11,24 @@ function hint(s) {
     if (s.index === rooms.length - 1) return "Cake delivered. Enter to play again.";
     return s.returns === 1 ? "Both through in one pull." : "Both through in " + s.returns + " pulls. Can you do it in one?";
   }
-  if (s.sweep) return "Returning";
+  if (s.sweep) return "Reeling in";
   if (s.time < s.until) return s.notice;
   if (s.ice) {
     if (!onLine(s, s.room.grip)) return "Cross the blue ring. Only the porter slips on ice.";
-    if (charge(s) < 1) return "Keep walking. Space pulls the ice back.";
-    if (s.room.linked) return "Space   Clear the ice before the porter steps on it.";
+    if (s.index > 1) return "The porter slips on ice. Bring the blue ring back first.";
     return s.guards[0].age < 0 ? "Space pulls the ice. Can you take the guard too?" : "Space   Pull before the porter slips.";
   }
   if (s.tray) {
-    const p = s.tray.pad;
-    if (!onLine(s, s.tray)) return "Run through the trolley. Watch the gold square.";
-    return near(s.porter, p) && charge(s) === 1 ?
-      "Space   Pull the trolley to the porter." : "Keep moving until gold is on the pad.";
+    return "Drag the trolley to the porter. He needs to be on the pad.";
   }
   if (open(s)) {
     if (atDoor(s, s.player)) return "Wait for the porter.";
     return s.closes ? "Get him inside before the lift shuts." : "Take the porter through the green door.";
   }
+  if (s.room.linked) return "Linked guards. Catch both on the same line.";
+  if (s.index > 1) return "Draw the guards onto your line.";
   const linked = s.guards.filter((g) => !g.gone && g.age >= 0 && onLine(s, enemy(g))).length;
-  if (linked === s.guards.length && charge(s) === 1) return "Space   Sweep back along the line.";
-  if (s.room.linked) return linked ? "Catch both on one return." : "Cross both red rings. Keep the turn tight.";
+  if (linked === s.guards.length) return "Space   Sweep back along the line.";
   return s.guards.some((g) => g.age >= 0) ? "Keep moving until the triangle lands." : "Cross the red ring. Space when the guard lands.";
 }
 
@@ -71,11 +68,14 @@ function draw(c, s, calm) {
     label("■ Porter", 377, 26, 14, gold);
   }
   label(time(s), 622, 26, 15, dim, "right");
+  if (s.room.shutter) {
   const door = open(s);
   rect(562, s.room.exit - 35, 64, 70, door ? "#214c3c" : "#2f3b43");
   rect(620, s.room.exit - 35, 6, 70, door ? green : dim);
   const left = s.closes ? ((s.closes - s.time) / 60).toFixed(1) : "OUT";
   label(door ? left : "Shut", 590, s.room.exit - 18, 14, door ? green : dim, "center");
+  }
+  if (s.room.linked) line(s.guards, red, 2);
   for (const wall of s.room.walls) rect(wall.x, wall.y, wall.w, wall.h, "#465560");
   if (s.ice) {
     const b = s.ice;
@@ -121,10 +121,6 @@ function draw(c, s, calm) {
   if (x === s.player.x && y === s.player.y) circle(s.player, 16, gold);
   circle(calm && s.sweep ? s.porter : s.player, 10, white, true);
 
-  if (!s.lost && !s.won) {
-    rect(14, 312, 612, 3, "#344047");
-    rect(14, 312, 612 * charge(s), 3, charge(s) === 1 ? gold : dim);
-  }
   const advice = hint(s);
   label(advice, 320, 337, 17, s.lost ? red : advice.startsWith("Space") ? gold : white, "center");
 }
@@ -140,11 +136,12 @@ export const mount = ({ stage, asked, input, settings, save, say }) => {
   input.bind({
     left: ["ArrowLeft", "KeyA"], right: ["ArrowRight", "KeyD"],
     up: ["ArrowUp", "KeyW"], down: ["ArrowDown", "KeyS"],
-    pull: ["Space"], retry: ["KeyR"], next: ["Enter"],
+    pull: ["Space"], retry: ["KeyR"], next: ["Enter"], back: ["BracketLeft"], ahead: ["BracketRight"],
   });
   const robot = asked.get("robot") === "1";
   const level = Number(asked.get("level") ?? (robot ? 1 : save.read(1)?.level)) - 1;
   let s, moves, last;
+  let unlocked = Math.max(rooms[level] ? level : 0, Math.min(rooms.length - 1, save.read(1)?.unlocked ?? 0));
   function start(index) {
     s = begin(index);
     moves = robot && replay(runs[index]);
@@ -153,14 +150,19 @@ export const mount = ({ stage, asked, input, settings, save, say }) => {
   start(rooms[level] ? level : 0);
   return {
     step() {
-      if (input.pressed("retry")) start(s.index);
+      if (input.pressed("back") && s.index) start(s.index - 1);
+      else if (input.pressed("ahead") && s.index < unlocked) start(s.index + 1);
+      else if (input.pressed("retry")) start(s.index);
       else if (s.won && input.pressed("next")) start((s.index + 1) % rooms.length);
       else if (!s.lost && !s.won) {
         const dx = input.held("right") - input.held("left");
         const dy = input.held("down") - input.held("up");
         const action = robot ? moves.next().value ?? {} : { dx, dy, pull: input.pressed("pull") };
-        if (s.time || action.dx || action.dy) step(s, action);
-        if (s.won && !robot && !asked.has("level")) save.write(1, { level: (s.index + 1) % rooms.length + 1 });
+        if (s.time || action.dx || action.dy || action.pull) step(s, action);
+        if (s.won) {
+          unlocked = Math.max(unlocked, Math.min(rooms.length - 1, s.index + 1));
+          if (!robot && !asked.has("level")) save.write(1, { level: unlocked + 1, unlocked });
+        }
       }
       const advice = hint(s);
       if (last !== advice) {
