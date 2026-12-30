@@ -58,6 +58,8 @@ const set = (now, says, does) => {
   // One exact moment stays the one that was asked for.
   play.hidden = button("forget").disabled = isStill;
   button("again").disabled = !game || isStill;
+  // What's under the plate can't be reached with the Tab key, or it could be played while it's paused.
+  host.inert = now !== "playing";
   keys.live(now === "playing");
   heard.hold(now !== "playing");
 };
@@ -79,7 +81,7 @@ new ResizeObserver(() => {
 
 const frame = (now) => {
   if (state !== "playing") return;
-  // A game that removes the element with the focus leaves the keys with nobody.
+  // A game that removes or hides the element with the focus leaves the keys with nobody.
   if (!isLeaving && document.activeElement === document.body) host.focus({ preventScroll: true });
   const { steps, between } = tick(now - (last ?? now), settings.half ? 0.5 : 1);
   last = now;
@@ -218,11 +220,13 @@ document.addEventListener("fullscreenchange", () => {
 addEventListener("blur", pause);
 addEventListener("pagehide", pause);
 host.addEventListener("focusout", (event) => {
+  // The stage gives up the focus by itself when it's made inert.
+  if (state !== "playing") return;
   const [was] = event.composedPath();
   isLeaving = true;
   setTimeout(() => {
     isLeaving = false;
-    if (document.activeElement !== host && was.isConnected) pause();
+    if (document.activeElement !== host && was.checkVisibility()) pause();
   });
 });
 

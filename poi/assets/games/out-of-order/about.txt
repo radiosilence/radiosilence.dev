@@ -1,0 +1,14 @@
+draft: yes
+title: Out of Order
+teaser: You're paid to take away the city's last seven payphones, and one of them rings while you're unscrewing it.
+about: Three nights, three streets and seven phones. Wren Adeyemi has been a telephone engineer since she was nineteen, she's deaf in one ear, and the firm wants two boxes in the van every night.
+about: Every call comes into the street cabinet on two wires, one for each end of it, and Wren has one good ear. Listen to one half and you miss the other. Ring somebody in and they hear exactly what you're hearing.
+needs: Keyboard, mouse or touch
+control: A and D, arrows, or a click | Walk
+control: E, Space or Enter | Open, go on, or hold to unscrew
+control: W and S, or up and down | Put the clip on the upper wire or the lower one
+control: E or Space, while listening | Lift the clip off both wires
+control: R | Ring somebody and let them hear what you hear
+control: Q | Cut them off, or hang up
+calm: The rain stays where it is.
+ceiling: 60 KB
