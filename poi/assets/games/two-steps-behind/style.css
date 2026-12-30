@@ -1,0 +1,41 @@
+.game { position: absolute; inset: 0; background: #091725; color: #f2faf6; font: bold 16px/1.3 B612, sans-serif; user-select: none; -webkit-user-select: none; }
+canvas { position: absolute; image-rendering: pixelated; }
+button { margin: 0; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; touch-action: inherit; }
+button:focus-visible { outline: 3px solid #ffda5f; outline-offset: -3px; }
+
+/* For fingers. The picture has the room's name at the top left, and the keys' names go from the right. */
+.words { display: none; }
+.hand button { background: #193446; height: max(30px, var(--unit) * 37); padding: 0 max(10px, var(--unit) * 12); font-size: max(12px, var(--unit) * 13); }
+.hand button:active { background: #36617a; }
+.hand { position: absolute; z-index: 2; top: 2px; right: 6px; display: flex; gap: 6px; }
+.hand .next { background: #8cf7c5; color: #091725; }
+.hand .pull { position: absolute; top: calc(var(--picture) - var(--unit) * 48 - max(66px, var(--unit) * 88)); right: calc(var(--unit) * 14); width: max(66px, var(--unit) * 88); height: max(66px, var(--unit) * 88); padding: 0; border-radius: 50%; border: 3px solid #ffda5f; background: #09172580; color: #ffda5f; font-size: max(16px, var(--unit) * 19); }
+.hand .pull:active { background: #ffda5f; color: #091725; }
+
+.tall .words { position: absolute; top: calc(var(--picture) + 8px); left: 16px; right: 16px; margin: 0; display: block; text-align: center; font-size: 17px; }
+.tall .words[hidden] { display: none; }
+.tall .words.bad { color: #ff7958; }
+.tall .hand { top: calc(var(--picture) + 60px); left: 12px; right: 12px; bottom: 12px; flex-wrap: wrap; align-content: flex-start; }
+.tall .hand button { height: 44px; padding: 0 14px; font-size: 14px; }
+.tall .hand .pull { top: auto; bottom: 4px; right: 4px; width: 118px; height: 118px; padding: 0; font-size: 20px; }
+
+.rooms { position: absolute; inset: 0; z-index: 1; display: grid; grid-template: auto repeat(6, 1fr) auto / repeat(4, minmax(0, 1fr)); gap: calc(var(--unit) * 4) calc(var(--unit) * 8); padding: calc(var(--unit) * 14) calc(var(--unit) * 20) calc(var(--unit) * 10); background: #091725; overflow: auto; touch-action: pan-y; }
+.rooms h2, .rooms p { margin: 0; font-size: calc(var(--unit) * 13); color: #a4bac6; align-self: center; }
+.rooms h2 { grid-column: span 2; font-size: calc(var(--unit) * 19); color: #f2faf6; }
+.rooms h2 + p { grid-column: span 2; justify-self: end; }
+.touch .rooms h2 + p { justify-self: start; }
+.rooms .foot { grid-column: 1 / -1; justify-self: center; white-space: pre; }
+.rooms button { display: flex; align-items: center; gap: calc(var(--unit) * 5); min-width: 0; padding: 0 calc(var(--unit) * 6); text-align: left; font-size: calc(var(--unit) * 11); cursor: pointer; }
+.rooms button:hover:enabled { background: #193446; }
+.rooms button:disabled { color: #80909c; cursor: default; }
+.rooms .number { color: #a4bac6; }
+.rooms .name { flex: 1; }
+.rooms .pulls { color: #a4bac6; white-space: nowrap; }
+.rooms .best .pulls { color: #ffda5f; }
+.rooms .chosen, .rooms .chosen:hover:enabled { background: #ffda5f; }
+.rooms .chosen, .rooms .chosen span { color: #091725 !important; }
+.tall .rooms { grid-template: auto / 1fr 1fr; grid-auto-rows: minmax(44px, auto); gap: 4px; padding: 10px 10px 64px; }
+.tall.picking .hand { top: auto; bottom: 10px; }
+.tall .rooms h2 { grid-column: 1; font-size: 18px; }
+.tall .rooms h2 + p { grid-column: 2; justify-self: end; font-size: 13px; }
+.tall .rooms button { font-size: 13px; gap: 6px; padding: 0 8px; }

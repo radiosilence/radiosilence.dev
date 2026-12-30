@@ -1,35 +1,17 @@
-import { atDoor, begin, enemy, near, onLine, step } from "./room.js";
+import { begin, enemy, lit, near, onLine, step, wound } from "./room.js";
 import { floors, rooms } from "./market.js";
-import { replay, runs } from "./runner.js";
+import { replay, runs, targets } from "./runner.js";
+import { kept, recall } from "./progress.js";
+import { ALONE, hint, verdict } from "./words.js";
 import { auction } from "./auction.js";
 import { person } from "./people.js";
+import { chain, lap, shutter, winch } from "./winch.js";
 
 const gold = "#ffda5f", white = "#f2faf6", red = "#ff7958", blue = "#9cecff", green = "#8cf7c5";
 const ink = "#091725", dim = "#a4bac6";
 const pad = n => String(n).padStart(2, "0");
 
-function hint(s) {
-  if (s.lost) return s.lost;
-  if (s.won) return s.room.quip;
-  if (s.time < s.until) return s.notice;
-  if (s.closes) return atDoor(s, s.player) ? "Hold the lift for the porter." : "Get both of you inside before the lift shuts.";
-  if (s.index < 2 && s.sweep) return "Hold on to the cake.";
-  if (s.ice) {
-    if (s.index === 1 && onLine(s, s.room.grip)) return "Space pulls the ice. Can you take the guard too?";
-    return "Pull the blue ring before the porter steps on the ice.";
-  }
-  if (s.tray) return "Pull the trolley to the porter while he’s on the pad.";
-  if (s.room.linked && s.guards.some(g => g.age >= 0 && !g.gone)) return "Linked guards. Get both white rings on one line.";
-  if (s.bell) return "Lead the porter over the bell. Only his boots ring it.";
-  if (s.tickets) return "Collect the slips in one pull. Walk from the highest to 1.";
-  if (s.room.linked) return "Linked guards. Get both white rings on one line.";
-  if (s.index > 1) return "Draw the guards onto your line.";
-  const g = s.guards[0];
-  if (g.age < 0) return "Cross the red ring. Keep moving to protect the cake.";
-  return onLine(s, enemy(g)) ? "Space    Sweep back through the guard." : "Keep going. Watch for the white ring.";
-}
-
-function draw(c, s, background, calm, menu, best, unlocked) {
+function draw(c, s, background, calm, view) {
   const rect = (x, y, w, h, colour) => {
     c.fillStyle = colour;
     c.fillRect(x, y, w, h);
@@ -57,36 +39,19 @@ function draw(c, s, background, calm, menu, best, unlocked) {
   };
   const clock = s.time + s.after;
   c.drawImage(background, 0, 0);
-  if (menu !== null) {
-    rect(0, 0, 640, 360, "#091725ec");
-    label("Choose a room", 26, 27, 19, white);
-    label("Best pulls", 610, 27, 13, dim, "right");
-    for (let i = 0; i < rooms.length; i++) {
-      const x = 26 + (i % 4) * 149, y = 67 + 41 * Math.floor(i / 4);
-      if (i === menu) rect(x - 6, y - 16, 144, 34, gold);
-      const colour = i === menu ? ink : i <= unlocked ? white : "#80909c";
-      label(pad(i + 1), x, y, 11, i === menu ? ink : dim);
-      label(i <= unlocked ? rooms[i].name : "Locked", x + 20, y, 11, colour, "left", 98);
-      if (best[i]) label(best[i], x + 134, y, 12, i === menu ? ink : gold, "right");
-    }
-    label("Arrows    Choose       Enter    Play       M    Back", 320, 335, 14, white, "center");
-    return;
-  }
   rect(13, 10, 28, 22, gold);
   label(pad(s.index + 1), 27, 21, 14, ink, "center");
   label(s.room.name, 50, 21, 16, white, "left", 212);
-  if (s.won) {
-    const par = s.room.route.split("S15").length - 1;
-    label(s.returns > par ? "Try " + par + (par > 1 ? " pulls" : " pull") : s.returns + (s.returns === 1 ? " pull" : " pulls"), 260, 21, 13, gold);
-    label(s.index === rooms.length - 1 ? "Enter   Again" : "Enter   Next", 624, 21, 14, green, "right");
-    label("R   Replay", 445, 21, 13, dim, "right");
-  } else if (s.lost) {
-    label("R   Try again", 624, 21, 15, red, "right");
-  } else {
-    label(floors[Math.floor(s.index / 4)], 280, 21, 13, dim);
-    label("M   Rooms", 475, 21, 12, dim, "center");
-    label((s.time / 60).toFixed(1) + " s", 624, 21, 13, white, "right");
+  if (s.won && !(view.isTall && view.touch)) label(verdict(s.returns, targets[s.index]), 276, 21, 13, gold);
+  if (!view.touch) {
+    const [does, colour] = s.won ? [s.index === rooms.length - 1 ? "Enter   Again" : "Enter   Next", green]
+      : s.lost ? ["R   Try again", red] : [(s.time / 60).toFixed(1) + " s", white];
+    label(does, 624, 21, s.won || s.lost ? 14 : 13, colour, "right");
+    if (s.won) label("R   Replay", 520, 21, 13, dim, "right");
+    else if (view.canSkip) label("]   Skip this room", 494, 21, 13, s.lost ? white : dim, "right");
+    else label("M   Rooms", 475, 21, 12, dim, "center");
   }
+  if (!s.won && !view.touch && !view.canSkip) label(floors[Math.floor(s.index / 4)], 280, 21, 13, dim);
 
   c.save();
   c.beginPath();
@@ -135,7 +100,7 @@ function draw(c, s, background, calm, menu, best, unlocked) {
     for (let j = 0; j < 2; j++) {
       for (let i = 0; i < b.w - 8; i += 9) rect(b.x + i + 3, b.y + 2 + j * (b.h - 8), 5, 6, active ? gold : blue);
     }
-    label("PAD", b.x + b.w / 2, b.y + b.h - 16, 11, white, "center");
+    label("PAD", b.x + 9, b.y + b.h - 16, 11, white);
     if (s.tray) {
       circle(p, 24, ink, 6);
       circle(p, 24, onLine(s, p) ? white : blue, 3);
@@ -150,6 +115,14 @@ function draw(c, s, background, calm, menu, best, unlocked) {
     rect(x - 15, y - 2, 30, 3, blue);
     rect(x - 18, y - 16, 37, 3, white);
     for (let i = -10; i <= 10; i += 5) rect(x + i, y + 1, 2, 5, ink);
+  }
+  if (s.room.winch) {
+    const at = s.room.winch, turned = s.hits.find((hit) => hit.kind === "winch");
+    const since = turned ? (calm ? 60 : clock - turned.time) : 0, line = !turned && wound([s.porter, ...s.path], at);
+    chain(c, at, s.room.gate, turned);
+    shutter(c, s.room.gate, Math.min(1, since / 24));
+    if (line) lap(c, at, line);
+    winch(c, at, line ? line.turn : 1, 0.4 + Math.PI * (1 - (1 - Math.min(1, since / 40)) ** 2), turned);
   }
   if (s.bell) {
     const { x, y } = s.bell;
@@ -209,7 +182,18 @@ function draw(c, s, background, calm, menu, best, unlocked) {
       circle(foe, 25, ink, 7);
       circle(foe, 25, white, 4);
     }
-    person(c, "guard", {x:foe.x, y: Math.max(73, foe.y)});
+    const stands = Math.max(73, foe.y);
+    person(c, "guard", {x:foe.x, y: stands});
+    // His lamps go out one at a time, from the top. He charges when the last one does.
+    const left = lit(g);
+    if (left || g.age < 0) {
+      rect(foe.x + 19, stands - 24, 10, g.lamps * 8 + 2, ink);
+      for (let i = 0; i < g.lamps; i++) {
+        const isLit = i >= g.lamps - left;
+        rect(foe.x + 21, stands - 22 + i * 8, 6, 6, isLit ? (g.age < 0 ? red : gold) : "#4a2a33");
+        if (isLit) rect(foe.x + 22, stands - 21 + i * 8, 2, 2, white);
+      }
+    }
   }
   s.tickets?.forEach((p, i) => {
     rect(p.x - 8, p.y - 8, 16, 20, onLine(s,p) ? gold : "#e5daba");
@@ -227,7 +211,7 @@ function draw(c, s, background, calm, menu, best, unlocked) {
             const x = hit.x + Math.cos(t) * (12 + age), y = hit.y + Math.sin(t) * (12 + age) - Math.sin(age / 7) * 9;
             rect(Math.round(x), Math.round(y), 5, 3, hit.kind === "ice" ? blue : white);
           }
-        } else circle(hit, 22 + age / 2, gold);
+        } else circle(hit, (hit.kind === "winch" ? 30 : 22) + age / 2, gold);
       }
       continue;
     }
@@ -279,7 +263,9 @@ function draw(c, s, background, calm, menu, best, unlocked) {
     c.restore();
   }
   c.restore();
-  label(hint(s), 320, 339, 15, s.lost ? red : s.won ? gold : white, "center");
+  if (view.isTall && view.touch) return;
+  if (view.line) label(view.line, 320, 339, 15, s.lost ? red : s.won ? gold : white, "center");
+  else if (!view.touch) label("H    Hint", 320, 339, 14, dim, "center");
 }
 
 function foley(sound, s) {
@@ -287,7 +273,11 @@ function foley(sound, s) {
   if (s.sweep && s.lastPull === s.time) sound.noise({ filter: "bandpass", from: 430, to: 4100, length: 0.24, loud: 0.31, pan });
   if (s.moving && !s.sweep && s.time % 13 === 0) sound.noise({from: 540, to: 150, length: 0.08, loud: 0.24, pan});
   if (s.tailMoving && s.time % 13 === 6) sound.tone({from: 720, to: 330, length: 0.048, loud: 0.025, pan});
-  for (const g of s.guards) if (!g.gone && g.age === 0) sound.tone({from: 185, to: 130, shape: "triangle", length: 0.24});
+  for (const g of s.guards) {
+    if (g.gone || g.age < 0 || s.sweep) continue;
+    if (!g.age) sound.tone({from: 185, to: 130, shape: "triangle", length: 0.24});
+    else if (g.age % 8 === 0 && g.age <= g.lamps * 8) sound.tone({from: lit(g) ? 520 : 780, length: 0.05, loud: 0.07, pan: g.x / 340 - 0.9});
+  }
   for (const hit of s.hits) {
     if (hit.time !== s.time) continue;
     if (hit.guard) {
@@ -297,6 +287,9 @@ function foley(sound, s) {
     } else if (hit.kind === "bell") {
       sound.tone({from: 1060, length: 0.55, loud: 0.115});
       sound.tone({from: 2166, length: 0.2, loud: 0.035});
+    } else if (hit.kind === "winch") {
+      for (let i = 0; i < 7; i++) sound.noise({filter: "bandpass", from: 1500 + i * 90, to: 700, at: i * 0.055, length: 0.04, loud: 0.3, pan});
+      sound.noise({from: 260, to: 90, at: 0.06, length: 0.42, loud: 0.4});
     } else if (hit.kind === "tray") {
       for (let i = 0; i < 4; i++) sound.noise({from: 700, to: 280, at: i * 0.047, length: 0.06, loud: 0.28});
     } else sound.noise({filter: "highpass", from: 5300, to: 1200, length: 0.17, loud: 0.087, pan});
@@ -305,39 +298,151 @@ function foley(sound, s) {
   if (s.lost) sound.tone({from: 224, to: 65, length: 0.38, shape: "triangle"});
 }
 
+// A finger steers from where it went down, in the eight directions that the arrow keys give.
+const STILL = 8, FAR = 28;
+const steer = (from, at) => {
+  const x = at.x - from.x, y = at.y - from.y, length = Math.hypot(x, y);
+  if (length < STILL) return { dx: 0, dy: 0 };
+  // The middle follows a finger that goes too far, so that turning back is quick.
+  if (length > FAR) Object.assign(from, { x: at.x - x * FAR / length, y: at.y - y * FAR / length });
+  const angle = Math.round(Math.atan2(y, x) / (Math.PI / 4)) * Math.PI / 4;
+  return { dx: Math.round(Math.cos(angle)), dy: Math.round(Math.sin(angle)) };
+};
+
+// How long somebody may stand about, and how often they may fail, before they are helped.
+const LOST = 1500, STUCK = 3;
+
 export const mount = ({ stage, asked, input, sound, settings, save, say }) => {
-  const canvas = document.createElement("canvas");
+  const make = (tag, name, parent, text = "") => {
+    const element = Object.assign(document.createElement(tag), { className: name, textContent: text });
+    parent.append(element);
+    return element;
+  };
+  const game = make("div", "game", stage), canvas = make("canvas", "", game);
   canvas.width = 1280;
   canvas.height = 720;
-  Object.assign(canvas.style, { width: "100%", height: "100%", objectFit: "contain" });
-  stage.append(canvas);
   const c = canvas.getContext("2d");
   c.scale(2, 2);
   c.imageSmoothingEnabled = false;
   c.lineJoin = "round";
   input.bind({
     left: ["ArrowLeft", "KeyA"], right: ["ArrowRight", "KeyD"],
-    up: ["ArrowUp", "KeyW"], down: ["ArrowDown", "KeyS"],
-    menu: ["KeyM"], pull: ["Space"], retry: ["KeyR"], next: ["Enter"], back: ["BracketLeft"], ahead: ["BracketRight"],
+    up: ["ArrowUp", "KeyW"], down: ["ArrowDown", "KeyS"], drag: ["Pointer"],
+    menu: ["KeyM"], pull: ["Space"], retry: ["KeyR"], next: ["Enter"], help: ["KeyH"], back: ["BracketLeft"], ahead: ["BracketRight"],
   });
-  const robot = asked.get("robot") === "1";
-  const record = robot || asked.has("level") ? {} : save.read(1) ?? {};
-  const level = Number(asked.get("level") ?? record.level) - 1;
-  const best = Array.isArray(record.best) ? record.best : [];
-  let s, moves, last, background, hold, menu = null;
-  let unlocked = Math.max(rooms[level] ? level : 0, rooms[record.unlocked] ? record.unlocked : 0);
+
+  const words = make("p", "words", game), hand = make("div", "hand", game), keys = {};
+  for (const [action, text] of [["help", "Hint"], ["ahead", "Skip"], ["menu", "Rooms"], ["retry", "Again"], ["next", "Next"], ["pull", "Pull"]]) {
+    keys[action] = make("button", action, hand, text);
+    input.button(keys[action], action);
+  }
+  const list = make("div", "rooms", game);
+  make("h2", "", list, "Choose a room");
+  make("p", "", list, "Your pulls / fewest");
+  const doors = rooms.map((room, i) => {
+    const door = make("button", "", list);
+    make("span", "number", door, pad(i + 1));
+    make("span", "name", door);
+    make("span", "pulls", door);
+    door.addEventListener("click", () => start(i));
+    return door;
+  });
+  const foot = make("p", "foot", list);
+  // The keys stay with the game when a button is pressed.
+  game.addEventListener("mousedown", (event) => event.preventDefault());
+
+  const robot = Number(asked.get("robot")), isKept = !robot && !asked.has("level");
+  const { level, unlocked: reached, best } = recall(isKept ? save.read(1) : null, rooms.length);
+  const wanted = Number(asked.get("level")) - 1, first = rooms[wanted] ? wanted : level;
+  let unlocked = Math.max(first, reached);
+  let touch = matchMedia("(pointer: coarse)").matches;
+  let s, moves, last, background, hold, menu = null, isTold, idle, tries = 0, caught, isTall = false;
+  const thumb = { x: 0, y: 0 };
+  const write = () => { if (isKept) save.write(1, kept({ unlocked, best })); };
+  const canSkip = () => tries >= STUCK && s.index === unlocked && unlocked < rooms.length - 1 && !s.won;
   function start(index) {
+    if (index !== s?.index) [tries, isTold] = [0, false];
     menu = null;
     s = begin(index);
-    s.after = 0;
-    hold = 0;
+    s.after = hold = idle = caught = 0;
     background = auction(s);
-    moves = robot && replay(runs[index]);
+    moves = robot && replay(robot === 2 ? rooms[index].fewest ?? runs[index] : runs[index]);
     last = "";
   }
-  start(rooms[level] ? level : 0);
+  start(first);
+
+  const view = () => {
+    const help = isTold || tries > 0 || s.index < ALONE || Boolean(s.room.teaches);
+    const line = hint(s, { help, press: touch ? "Pull" : "Space" });
+    return { touch, isTall, line, isAsking: !line, canSkip: canSkip() };
+  };
+  // Only what changes is touched, since this is asked at every step.
+  const show = (element, is) => { if (element.hidden === is) element.hidden = !is; };
+  const put = (element, text) => { if (element.textContent !== text) element.textContent = text; };
+  function arrange(now) {
+    const isPicking = menu !== null;
+    game.classList.toggle("touch", touch);
+    game.classList.toggle("picking", isPicking);
+    show(list, isPicking);
+    show(hand, touch);
+    show(words, touch);
+    put(words, isPicking ? "" : s.won ? `${verdict(s.returns, targets[s.index])}. ${now.line}` : now.line);
+    words.classList.toggle("bad", Boolean(s.lost));
+    show(keys.help, now.isAsking && !isPicking);
+    show(keys.ahead, now.canSkip && !isPicking);
+    show(keys.retry, !isPicking);
+    show(keys.next, s.won && !isPicking);
+    show(keys.pull, !s.won && !s.lost && !isPicking);
+    put(keys.menu, isPicking ? "Back" : "Rooms");
+    put(keys.next, s.index === rooms.length - 1 ? "From the start" : "Next");
+    if (!isPicking) return;
+    put(foot, touch ? "" : "Arrows  Choose      Enter  Play      M  Back");
+    doors.forEach((door, i) => {
+      const isOpen = i <= unlocked, pulls = best[i] ? `${best[i]} / ${targets[i]}` : isOpen ? `– / ${targets[i]}` : "";
+      door.disabled = !isOpen;
+      door.classList.toggle("chosen", i === menu);
+      door.classList.toggle("best", Boolean(best[i]) && best[i] <= targets[i]);
+      put(door.children[1], isOpen ? rooms[i].name : "Locked");
+      put(door.children[2], pulls);
+    });
+  }
+
+  function walk() {
+    let dx = input.held("right") - input.held("left"), dy = input.held("down") - input.held("up");
+    if (input.pressed("drag")) Object.assign(thumb, { x: input.pointer.x, y: input.pointer.y });
+    if (!dx && !dy && input.held("drag")) ({ dx, dy } = steer(thumb, input.pointer));
+    const action = robot ? moves.next().value ?? {} : { dx, dy, pull: input.pressed("pull") };
+    if (!s.time && !action.dx && !action.dy && !action.pull) return;
+    const { player, porter, returns } = s;
+    step(s, action);
+    s.moving = player.x !== s.player.x || player.y !== s.player.y;
+    s.tailMoving = porter.x !== s.porter.x || porter.y !== s.porter.y;
+    if (s.returns !== returns) s.lastPull = s.time;
+    if (s.hits.some(h => h.time === s.time && h.guard)) hold = 5;
+    if (s.hits.length > caught) [caught, idle] = [s.hits.length, 0];
+    foley(sound, s);
+    if (s.lost) tries++;
+    if (s.won) {
+      tries = 0;
+      unlocked = Math.max(unlocked, Math.min(rooms.length - 1, s.index + 1));
+      best[s.index] = Math.min(best[s.index] ?? Infinity, s.returns);
+      write();
+    }
+  }
+
   return {
+    resize(width, height) {
+      const scale = Math.min(width / 640, height / 360), high = 360 * scale;
+      // On a phone held upright there is room for the hand under the picture.
+      isTall = height - high > 150;
+      game.classList.toggle("tall", isTall);
+      Object.assign(canvas.style, { width: 640 * scale + "px", height: high + "px", left: (width - 640 * scale) / 2 + "px", top: (isTall ? 0 : (height - high) / 2) + "px" });
+      game.style.setProperty("--picture", high + "px");
+      game.style.setProperty("--unit", scale + "px");
+      arrange(view());
+    },
     step() {
+      if (input.pressed("drag") && input.pointer.kind === "touch") touch = true;
       if (input.pressed("menu")) {
         menu = menu === null ? s.index : null;
         last = "";
@@ -347,36 +452,30 @@ export const mount = ({ stage, asked, input, sound, settings, save, say }) => {
         menu = Math.min(unlocked, Math.max(0, menu + across + 4 * down));
         if (input.pressed("next")) start(menu);
       } else if (input.pressed("back") && s.index) start(s.index - 1);
-      else if (input.pressed("ahead") && s.index < unlocked) start(s.index + 1);
-      else if (input.pressed("retry")) start(s.index);
-      else if (s.won && input.pressed("next")) start((s.index + 1) % rooms.length);
-      else if (hold) hold--;
-      else if (s.lost || s.won) s.after = Math.min(90, s.after + 1);
+      else if (input.pressed("ahead") && (s.index < unlocked || canSkip())) {
+        unlocked = Math.max(unlocked, s.index + 1);
+        write();
+        start(s.index + 1);
+      } else if (input.pressed("retry")) {
+        // Giving up on a try that had got somewhere is a failure too, but one that was lost has been counted.
+        if (!s.won && !s.lost && s.time > 60) tries++;
+        start(s.index);
+      } else if (s.won && input.pressed("next")) start((s.index + 1) % rooms.length);
       else {
-        const dx = input.held("right") - input.held("left");
-        const dy = input.held("down") - input.held("up");
-        const action = robot ? moves.next().value ?? {} : { dx, dy, pull: input.pressed("pull") };
-        if (s.time || action.dx || action.dy || action.pull) {
-          const { player, porter, returns } = s;
-          step(s, action);
-          s.moving = player.x !== s.player.x || player.y !== s.player.y;
-          s.tailMoving = porter.x !== s.porter.x || porter.y !== s.porter.y;
-          if (s.returns !== returns) s.lastPull = s.time;
-          if (s.hits.some(h => h.time === s.time && h.guard)) hold = 5;
-          foley(sound, s);
-        }
-        if (s.won) {
-          unlocked = Math.max(unlocked, Math.min(rooms.length - 1, s.index + 1));
-          best[s.index] = Math.min(best[s.index] || Infinity, s.returns);
-          if (!robot && !asked.has("level")) save.write(1, { level: unlocked + 1, unlocked, best });
-        }
+        if (input.pressed("help") || ++idle > LOST) isTold = true;
+        if (hold) hold--;
+        else if (s.lost || s.won) s.after = Math.min(90, s.after + 1);
+        else walk();
       }
-      const advice = menu === null ? hint(s) : "Room " + (menu + 1) + ". " + rooms[menu].name + ". Enter to play.";
+      const now = view();
+      arrange(now);
+      const advice = menu !== null ? `Room ${menu + 1}. ${rooms[menu].name}. Enter to play.`
+        : now.isAsking ? `Room ${s.index + 1}. ${s.room.name}. ${touch ? "There is a hint" : "H for a hint"}.` : now.line;
       if (last !== advice) {
         say(advice);
         last = advice;
       }
     },
-    draw() { draw(c, s, background, settings.calm, menu, best, unlocked); },
+    draw() { draw(c, s, background, settings.calm, view()); },
   };
 };
