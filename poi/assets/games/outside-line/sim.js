@@ -1,7 +1,8 @@
 // A job, as numbers. Nothing here draws or listens, so that it can be played by a program and copied to look ahead.
 //
 // Pia walks a route that she was given beforehand. Orders reach the building late, by as much as the wire is long. The
-// trace comes the other way along the same wire, and gains on every order that it meets.
+// trace comes the other way along the same wire, and gains on every order that it meets. An order leaves the player's name
+// on each machine that it goes through, and one kind of order goes only as far as a machine, to wipe it.
 
 export const RATE = 60;
 const seconds = (many) => Math.round(many * RATE);
@@ -32,7 +33,7 @@ export const begin = (job, hops, seed, { head = 0 } = {}) => {
   return {
     tick: 0, dice: seed >>> 0, over: null, events: [],
     wire, lag: wire.reduce((sum, hop) => sum + hop.lag, 0), hold: wire.reduce((sum, hop) => sum + hop.hold, 0),
-    trace: { is: false, at: 0, head }, orders: [], sent: 0, last: 0,
+    trace: { is: false, at: 0, head }, orders: [], sent: 0, last: 0, names: wire.map(() => false),
     doors: job.doors.map(([on, at]) => ({ floor: on, x: at, open: 0 })),
     phones: job.phones.map(([on, at]) => ({ floor: on, x: at, ring: 0, calls: 0, by: -1 })),
     lights: job.lights.map(([on, from, to]) => ({ floor: on, from, to, dark: 0 })),
@@ -66,12 +67,16 @@ export const traceAt = ({ wire, trace }) => {
 const lists = { d: "doors", p: "phones", l: "lights" };
 export const find = (state, name) => state[lists[name[0]]]?.[Number(name.slice(1)) - 1];
 
-/** `d3`, `p1`, `l2`: a door to open, a phone to ring, lights to put out. */
+const isMachine = (state, many) => many >= 1 && many < state.wire.length;
+/** Whether the trace has read what a machine knows. */
+export const isRead = (state, many) => state.trace.is && traceAt(state) <= many;
+
+/** `d3`, `p1`, `l2`, `w1`: a door to open, a phone to ring, lights to put out, and a machine to wipe. */
 export const order = (state, name) => {
-  if (state.over || !find(state, name)) return false;
+  if (state.over || !(name[0] === "w" ? isMachine(state, Number(name.slice(1))) : find(state, name))) return false;
   state.last += 1;
   state.sent += 1;
-  state.orders.push({ id: state.last, name, from: state.tick, met: false });
+  state.orders.push({ id: state.last, name, from: state.tick, met: false, past: 0 });
   state.events.push(["sent", name]);
   return true;
 };
@@ -98,7 +103,9 @@ const land = (state, name) => {
   if (name[0] !== "p") return;
   if (it.calls >= RULES.calls) { state.events.push(["dead", name]); return; }
   it.calls += 1;
-  it.ring = RULES.ring;
+  // Whoever is on it already has more to say.
+  const on = state.guards.find((guard) => guard.does === "talk" && state.phones[guard.phone] === it);
+  if (on) on.left = RULES.talk; else it.ring = RULES.ring;
 };
 
 const shut = (state, floor, a, b) => state.doors.some((door) => (
@@ -272,16 +279,24 @@ const wireStep = (state) => {
     trace.at += 1;
   }
   const from = traceAt(state);
+  const landing = [], going = [];
   for (const one of state.orders) {
-    if (trace.is && !one.met && orderAt(state, one) >= from) {
+    const at = orderAt(state, one), end = one.name[0] === "w" ? Number(one.name.slice(1)) : state.wire.length;
+    for (; one.past < Math.min(Math.floor(at), state.wire.length - 1); state.names[one.past] = true) one.past += 1;
+    (at >= end ? landing : going).push(one);
+    if (trace.is && !one.met && at >= from) {
       one.met = true;
       trace.at += RULES.gain;
       state.events.push(["met", one.name]);
     }
   }
-  const landing = state.orders.filter((one) => state.tick - one.from >= state.lag);
-  state.orders = state.orders.filter((one) => state.tick - one.from < state.lag);
-  landing.forEach(({ name }) => land(state, name));
+  state.orders = going;
+  for (const { name } of landing) {
+    const many = Number(name.slice(1));
+    if (name[0] !== "w") land(state, name);
+    else if (isRead(state, many)) state.events.push(["read", name]);
+    else { state.names[many] = false; state.events.push(["wiped", name]); }
+  }
   if (trace.at >= state.hold) { state.over = "traced"; state.events.push(["traced"]); }
 };
 

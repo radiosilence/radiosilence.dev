@@ -6,6 +6,7 @@ needs: Keyboard and mouse, or touch
 control: D and a number | Open that door
 control: P and a number | Ring that phone, and somebody will go and answer it
 control: L and a number | Put out those lights
+control: W and a number | Wipe your name from that machine. Every order that goes through it writes it there again
 control: Space | Tell Pia to stop, or to go on. She hears it at once
 control: Backspace | Pull back the last order, if it hasn't arrived
 control: F | Freeze, to look at everything for as long as you like
