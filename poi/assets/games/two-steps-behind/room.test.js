@@ -183,8 +183,9 @@ test("a loop that is too wide for the line says so, and so does one that stops s
   const wide = play(13, "R28 D16 R32 U32 L32 D16 S15");
   assert.ok(wide.winch);
   assert.match(wide.notice, /closer/);
-  // It isn't said of a walk that began again after a pull.
-  const short = play(13, "R28 D16 R32 U32 L32 D16 S15 R30 D9 R28 U18 L10 S15");
+  // What was walked before that pull doesn't count towards the next.
+  assert.match(play(13, "R28 D16 R32 U32 L32 D16 S15 L10 S15").notice, /Nothing caught/);
+  const short = play(13, "R30 D9 R28 U18 L14 S15");
   assert.ok(short.winch);
   assert.match(short.notice, /Not quite/);
 });

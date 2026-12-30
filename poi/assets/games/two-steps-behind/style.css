@@ -5,18 +5,18 @@ button:focus-visible { outline: 3px solid #ffda5f; outline-offset: -3px; }
 
 /* For fingers. The hand is a column beside the picture, or under it on a phone held upright. */
 .words { display: none; }
-.hand button { background: #193446; min-height: 40px; padding: 0 4px; font-size: clamp(13px, var(--unit) * 13, 18px); }
+.hand button { flex: 0 1 44px; min-height: 24px; background: #193446; padding: 0 4px; font-size: clamp(13px, var(--unit) * 13, 18px); }
 .hand button:active { background: #36617a; }
 .hand { position: absolute; z-index: 2; top: 6px; bottom: 6px; right: 6px; width: calc(var(--side) - 12px); display: flex; flex-direction: column; gap: 6px; }
 .hand .next { background: #8cf7c5; color: #091725; }
-.hand .pull { margin-top: auto; aspect-ratio: 1; padding: 0; border-radius: 50%; border: 3px solid #ffda5f; background: #091725; color: #ffda5f; font-size: max(16px, var(--unit) * 19); }
+.hand .pull { flex: 0 1 calc(var(--side) - 12px); min-height: 52px; margin-top: auto; padding: 0; border-radius: 50%; border: 3px solid #ffda5f; background: #091725; color: #ffda5f; font-size: max(16px, var(--unit) * 19); }
 .hand .pull:active { background: #ffda5f; color: #091725; }
 
 .tall .words { position: absolute; top: calc(var(--picture) + 8px); left: 16px; right: 16px; margin: 0; display: block; text-align: center; font-size: 16px; }
 .tall .words[hidden] { display: none; }
 .tall .words.bad { color: #ff7958; }
 .tall .hand { top: calc(var(--picture) + 78px); left: 12px; right: 12px; bottom: 12px; width: auto; flex-flow: row wrap; align-content: flex-start; justify-content: flex-end; }
-.tall .hand button { height: 44px; padding: 0 14px; font-size: 14px; }
+.tall .hand button { flex: none; height: 44px; padding: 0 14px; font-size: 14px; }
 .tall .hand .pull { position: absolute; bottom: 4px; right: 4px; width: 118px; height: 118px; padding: 0; font-size: 20px; }
 
 .rooms { position: absolute; inset: 0; z-index: 1; display: grid; grid-template: auto repeat(6, 1fr) auto / repeat(4, minmax(0, 1fr)); gap: calc(var(--unit) * 4) calc(var(--unit) * 8); padding: calc(var(--unit) * 14) calc(var(--unit) * 20 + var(--side)) calc(var(--unit) * 10) calc(var(--unit) * 20); background: #091725; overflow: auto; touch-action: pan-y; }

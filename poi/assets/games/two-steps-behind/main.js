@@ -344,19 +344,27 @@ export const mount = ({ stage, asked, input, sound, settings, save, say }) => {
       // These act when the finger lifts, since what they bring up would otherwise be under it. Until then it may turn out
       // to be a finger that walks.
       input.button(key, "grip");
-      key.addEventListener("pointerdown", () => { isWalking = false; });
-      key.addEventListener("click", (event) => { if (!event.detail || !isWalking) tapped.add(action); });
+      key.addEventListener("pointerdown", (event) => { isWalking = false; isFirst = event.isPrimary; });
+      // A second finger gets no click while the first is down.
+      key.addEventListener("pointerup", (event) => {
+        const box = key.getBoundingClientRect(), { clientX: x, clientY: y } = event;
+        if (!isWalking && x >= box.left - PRESS && x <= box.right + PRESS && y >= box.top - PRESS && y <= box.bottom + PRESS) tapped.add(action);
+      });
+      key.addEventListener("click", (event) => { if (!event.detail) tapped.add(action); });
     }
   }
   const list = make("div", "rooms", game);
   make("h2", "", list, "Choose a room");
   make("p", "", list, "Your pulls / fewest");
+  let touched;
   const doors = rooms.map((room, i) => {
     const door = make("button", "", list);
     make("span", "number", door, pad(i + 1));
     make("span", "name", door);
     make("span", "pulls", door);
-    door.addEventListener("click", () => start(i));
+    // The click of a tap that opened the list can land here.
+    door.addEventListener("pointerdown", () => { touched = door; });
+    door.addEventListener("click", (event) => { if (!event.detail || touched === door) start(i); });
     return door;
   });
   const foot = make("p", "foot", list);
@@ -368,7 +376,7 @@ export const mount = ({ stage, asked, input, sound, settings, save, say }) => {
   const wanted = Number(asked.get("level")) - 1, first = rooms[wanted] ? wanted : level;
   let unlocked = Math.max(first, reached);
   let touch = matchMedia("(pointer: coarse)").matches;
-  let s, moves, last, background, hold, menu = null, isTold, idle, tries = 0, caught, isTall = false, isWalking = false;
+  let s, moves, last, background, hold, menu = null, isTold, idle, tries = 0, caught, isTall = false, isWalking = false, isFirst = false;
   let wide = 640, high = 360;
   const thumb = { x: 0, y: 0 };
   const write = () => { if (isKept) save.write(1, kept({ unlocked, best })); };
@@ -466,11 +474,12 @@ export const mount = ({ stage, asked, input, sound, settings, save, say }) => {
         touch = true;
         lay();
       }
-      // A second finger on a button doesn't move the middle of the first.
-      if (input.pressed("drag") || (input.pressed("grip") && !input.held("drag"))) Object.assign(thumb, { x: input.pointer.x, y: input.pointer.y });
-      if (input.held("grip") && Math.hypot(input.pointer.x - thumb.x, input.pointer.y - thumb.y) >= PRESS) isWalking = true;
+      // Only the first finger down is followed, so a second one on a button leaves it to walk.
+      if (input.pressed("drag") || (input.pressed("grip") && isFirst)) Object.assign(thumb, { x: input.pointer.x, y: input.pointer.y });
+      if (input.held("grip") && isFirst && Math.hypot(input.pointer.x - thumb.x, input.pointer.y - thumb.y) >= PRESS) isWalking = true;
       if (pressed("menu")) {
         menu = menu === null ? s.index : null;
+        touched = undefined;
         last = "";
       } else if (menu !== null) {
         const across = input.pressed("right") - input.pressed("left");
