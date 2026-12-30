@@ -376,14 +376,10 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       const t = state.activeTag;
       let [tx, ty] = renderer.worldToScreen(t.x, t.y);
       const [px, py] = renderer.worldToScreen(state.player.x, state.player.y);
-      const dx = tx - px;
-      const dy = ty - py;
-      const d = Math.hypot(dx, dy);
-      if (d < 78) {
-        const pushX = d > 1 ? dx / d : 0;
-        const pushY = d > 1 ? dy / d : -1;
-        tx = px + pushX * 82;
-        ty = py + pushY * 54 - 22;
+      // It is wide and low, so it goes over or under the operative, and never beside them.
+      if (Math.abs(tx - px) < 130 && Math.abs(ty - py) < 62) {
+        tx = px;
+        ty = py < 84 ? py + 62 : py - 62;
       }
       const padX = Math.min(130, fieldW * 0.24);
       const sx = Math.max(padX, Math.min(fieldW - padX, tx));

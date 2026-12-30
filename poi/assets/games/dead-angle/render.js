@@ -360,6 +360,11 @@ export function createRenderer(canvas) {
   const MAX_VERTS = 32768;
   const vertData = new Float32Array(MAX_VERTS * 6);
   let vertCount = 0;
+  // People are drawn this much larger than the circles they collide as, about their own middle.
+  const FIGURE = 1.22;
+  let figure = 1;
+  let figureX = 0;
+  let figureY = 0;
 
   const primVao = gl.createVertexArray();
   const primBuf = gl.createBuffer();
@@ -408,8 +413,8 @@ export function createRenderer(canvas) {
   const pushVert = (x, y, r, g, b, a) => {
     if (vertCount >= MAX_VERTS) return;
     const o = vertCount * 6;
-    vertData[o] = x;
-    vertData[o + 1] = y;
+    vertData[o] = figureX + (x - figureX) * figure;
+    vertData[o + 1] = figureY + (y - figureY) * figure;
     vertData[o + 2] = r;
     vertData[o + 3] = g;
     vertData[o + 4] = b;
@@ -566,11 +571,19 @@ export function createRenderer(canvas) {
     vertCount = 0;
   };
 
-  // Distinct high-contrast top-down human silhouettes (readable at a glance!)
+  const scaleAbout = (x, y, by) => {
+    figureX = x;
+    figureY = y;
+    figure = by;
+  };
+
+  // Distinct high-contrast top-down human silhouettes, with a pale rim that holds them off a floor of any colour
   const drawEnemyFigure = (e, ex, ey) => {
     const ang = e.facing;
     const sway = Math.sin(e.stride) * 1.5;
-    pushCircle(ex + 2, ey + 4, e.kind === "enforcer" ? 18 : 14.5, 12, 0.02, 0.03, 0.04, 0.52);
+    const [rimX, rimY] = e.kind === "enforcer" ? [14.4, 22.4] : e.kind === "tech" ? [10.9, 16.1] : [11.9, 17.7];
+    pushCircle(ex + 2, ey + 4, rimY, 14, 0.02, 0.03, 0.04, 0.62);
+    pushEllipse(ex, ey, rimX, rimY, ang, 18, 1.0, 0.94, 0.86, 1);
 
     if (e.kind === "enforcer") {
       // Heavy Enforcer: massive armored shoulders, bright amber pauldrons, gloved hands on heavy pump shotgun
@@ -601,7 +614,7 @@ export function createRenderer(canvas) {
       pushRotRect(ex, ey, 0.5, 0, 2.6, 11, ang, 0.84, 0.92, 0.98, 0.92);
     } else {
       // Security Guard: crisp crimson shoulder flashes over dark coat, extended arms & sidearm, peaked cap
-      pushEllipse(ex, ey, 10.0, 15.8, ang, 14, 0.62, 0.20, 0.18, 1);
+      pushEllipse(ex, ey, 10.0, 15.8, ang, 14, 0.15, 0.17, 0.24, 1);
       pushRotRect(ex, ey, 0, -12.2 + sway, 9, 5.8, ang, 0.96, 0.34, 0.28, 1);
       pushRotRect(ex, ey, 0, 12.2 - sway, 9, 5.8, ang, 0.96, 0.34, 0.28, 1);
       pushRotRect(ex, ey, 9.5, 5, 11, 4.6, ang, 0.26, 0.18, 0.18, 1);
@@ -814,9 +827,20 @@ export function createRenderer(canvas) {
         }
         const ex = e.prevX + (e.x - e.prevX) * between;
         const ey = e.prevY + (e.y - e.prevY) * between;
+        scaleAbout(ex, ey, FIGURE);
         drawEnemyFigure(e, ex, ey);
+        scaleAbout(0, 0, 1);
       }
       flush(xform, 1);
+
+      // Whoever is taking aim is seen, wherever they stand
+      for (let i = 0; i < state.enemies.length; i += 1) {
+        const e = state.enemies[i];
+        if (!e.alive || e.windup <= 0 || e.seenYellow || e.seenRed) continue;
+        scaleAbout(e.x, e.y, FIGURE);
+        drawEnemyFigure(e, e.x, e.y);
+        scaleAbout(0, 0, 1);
+      }
 
       // Pass 3d: Always-visible tactical layer
       for (let i = 0; i < state.rings.length; i += 1) {
@@ -979,11 +1003,13 @@ export function createRenderer(canvas) {
         pushCircle(px - p.dashDx * 16, py - p.dashDy * 16, PLAYER_R, 14, 0.40, 0.76, 1.0, 0.38);
         pushCircle(px - p.dashDx * 28, py - p.dashDy * 28, PLAYER_R * 0.8, 12, 0.40, 0.76, 1.0, 0.18);
       }
+      scaleAbout(px, py, FIGURE);
       drawOperative(p, px, py, p.invuln > 0 && state.step % 6 < 3);
+      scaleAbout(0, 0, 1);
 
       if (!calm && p.recoil >= 5) {
-        const mx = px + Math.cos(p.aim) * 24;
-        const my = py + Math.sin(p.aim) * 24;
+        const mx = px + Math.cos(p.aim) * 32;
+        const my = py + Math.sin(p.aim) * 32;
         pushCircle(mx, my, 5.2, 8, 1.0, 0.96, 0.56, 0.88);
       }
 
@@ -1046,6 +1072,8 @@ export function createRenderer(canvas) {
       gl.deleteProgram(coneProg);
       gl.deleteProgram(floorProg);
       gl.deleteProgram(primProg);
+      // A browser allows only so many contexts, and a new one is made each time the game starts again.
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
     },
   };
 }

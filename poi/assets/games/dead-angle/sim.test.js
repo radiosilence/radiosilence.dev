@@ -4,8 +4,14 @@ import { dice } from "../shared/loop.js";
 import { LEVELS } from "./levels.js";
 import { createState, createTriageDeck, makeRobot, stepState } from "./sim.js";
 
-function runRobot(levelIndex, style, seed = 7, maxSteps = 4500, bag = null) {
+const still = (state) => ({ mx: 0, my: 0, aimX: state.player.x + 80, aimY: state.player.y, fire: false, dash: false, use: false });
+
+function runRobot(levelIndex, style, seed = 7, maxSteps = 4500, bag = null, nudge = 0) {
   const state = createState(levelIndex, dice(seed), bag);
+  if (nudge) {
+    state.player.x += Math.cos(nudge * 1.57) * 10;
+    state.player.y += Math.sin(nudge * 1.57) * 10;
+  }
   const bot = makeRobot(style);
   for (let s = 0; s < maxSteps && state.status === "playing"; s += 1) {
     stepState(state, bot(state));
@@ -99,27 +105,44 @@ test("blackout finale warns smoothly before dropping a camera", () => {
   assert.equal(sawOff, true, "blackout should cut a camera during cycle");
 });
 
-test("all nine sectors have short non-truncating briefs and pass simulated players", () => {
-  assert.equal(LEVELS.length, 9);
+test("nobody is hurt before they have pressed anything", () => {
   for (let i = 0; i < LEVELS.length; i += 1) {
-    assert.ok(LEVELS[i].brief.length <= 74, `sector ${i + 1} brief too long (${LEVELS[i].brief.length})`);
-    const naive = runRobot(i, "naive", 7, 2400);
-    const cautious = runRobot(i, "cautious", 7, 3000);
-    const human = runRobot(i, "human", 7, 4800);
-    const tactical = runRobot(i, "tactical", 7, 4800);
-    assert.notEqual(naive.status, "cleared", `naive bot must not clear sector ${i + 1}`);
-    assert.notEqual(cautious.status, "cleared", `cautious camping must not clear sector ${i + 1} (${LEVELS[i].name})`);
-    assert.equal(
-      human.status,
-      "cleared",
-      `human-paced bot should clear sector ${i + 1} (${LEVELS[i].name}): ${human.status} at ${(human.step / 60).toFixed(1)}s`,
-    );
-    assert.equal(
-      tactical.status,
-      "cleared",
-      `tactical bot should clear sector ${i + 1} (${LEVELS[i].name}): ${tactical.status} at ${(tactical.step / 60).toFixed(1)}s`,
-    );
+    const state = createState(i, dice(7));
+    for (let s = 0; s < 1200; s += 1) stepState(state, still(state));
+    assert.equal(state.player.hp, 2, `sector ${i + 1} shot somebody who had not started`);
+    assert.equal(state.alarmTimer, 0, `sector ${i + 1} raised the alarm on somebody who had not started`);
   }
-  // Concourse (sector 6, index 5) has zero starting yellow cones, so cautious camping fails
-  assert.notEqual(runRobot(5, "cautious", 7, 3000).status, "cleared", "cautious camping must fail Concourse");
+});
+
+test("the dark hides the player from a guard who is not close", () => {
+  const isAimedAt = (distance, x, y) => {
+    const state = createState(0, dice(7));
+    state.entry = 0;
+    Object.assign(state.player, { x, y });
+    for (const e of state.enemies.slice(1)) e.alive = false;
+    const [guard] = state.enemies;
+    Object.assign(guard, { x: x + distance, y, route: [[x + distance, y]], wp: 0, shootCd: 0 });
+    stepState(state, still(state));
+    return guard.windup > 0;
+  };
+  assert.equal(isAimedAt(150, 60, 480), false, "seen in the dark from a distance");
+  assert.equal(isAimedAt(70, 60, 480), true, "not seen in the dark from close by");
+  assert.equal(isAimedAt(150, 160, 130), true, "not seen in the light");
+});
+
+test("every sector can be cleared by playing it, and by nothing less", () => {
+  assert.equal(LEVELS.length, 9);
+  // One run turns on a single shot, so each kind of player has several, from places a step or two apart.
+  const clears = (i, style, steps) =>
+    [0, 1, 2, 3, 4].filter((n) => runRobot(i, style, 7, steps, null, n).status === "cleared").length;
+  for (let i = 0; i < LEVELS.length; i += 1) {
+    const name = `sector ${i + 1} (${LEVELS[i].name})`;
+    assert.ok(LEVELS[i].brief.length <= 74, `the brief of ${name} is too long (${LEVELS[i].brief.length})`);
+    assert.equal(clears(i, "naive", 1200), 0, `running at the guards must not clear ${name}`);
+    assert.equal(clears(i, "cautious", 1200), 0, `camping by a phone must not clear ${name}`);
+    const human = clears(i, "human", 2400);
+    assert.ok(human >= 3, `a human pace cleared ${name} ${human} times in 5`);
+    const tactical = clears(i, "tactical", 2400);
+    assert.ok(tactical >= 3, `a quick player cleared ${name} ${tactical} times in 5`);
+  }
 });

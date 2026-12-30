@@ -20,7 +20,7 @@ export const LEVELS = [
     name: "Atrium",
     theme: 0,
     par: 24,
-    brief: "Yellow cones lock your gun. Ring the phone or flip the east breaker.",
+    brief: "Your gun locks in yellow light. Flip the east breaker. The dark hides you.",
     spawn: [110, 445],
     walls: [
       ...OUTER,
@@ -297,7 +297,7 @@ export const LEVELS = [
     ],
     enemies: [
       { kind: "guard", x: 280, y: 270, route: [[280, 270], [420, 270], [420, 445], [220, 445]] },
-      { kind: "guard", x: 330, y: 88, route: [[330, 88], [160, 88], [160, 270]] },
+      { kind: "guard", x: 330, y: 88, route: [[330, 88], [430, 120], [330, 88], [160, 88], [160, 270]] },
       { kind: "enforcer", x: 540, y: 270, route: [[540, 270], [720, 270]] },
       { kind: "tech", x: 545, y: 118, route: [[545, 118], [765, 118], [765, 250]] },
       { kind: "guard", x: 660, y: 425, route: [[660, 425], [785, 425], [785, 290]] },
@@ -323,7 +323,7 @@ export const LEVELS = [
       [720, 310, 32, 115],
     ],
     cameras: [
-      { id: "c1", x: 52, y: 52, side: "yellow", base: 38 * D, sweep: 18 * D, speed: 0.56, fov: 48 * D, range: 300, phase: 0 },
+      { id: "c1", x: 52, y: 52, side: "yellow", base: 38 * D, sweep: 18 * D, speed: 0.56, fov: 48 * D, range: 270, phase: 0 },
       { id: "c2", x: 375, y: 42, side: "red", base: 90 * D, sweep: 44 * D, speed: 0.78, fov: 48 * D, range: 440, phase: 0.5, junction: "j1" },
       { id: "c3", x: 375, y: 498, side: "red", base: -90 * D, sweep: 44 * D, speed: 0.74, fov: 48 * D, range: 440, phase: 2.7, junction: "j2" },
       { id: "c4", x: 912, y: 58, side: "red", base: 146 * D, sweep: 34 * D, speed: 0.78, fov: 48 * D, range: 460, phase: 1.4, junction: "j3" },

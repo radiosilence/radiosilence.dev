@@ -1,6 +1,7 @@
 title: Dead Angle
 teaser: Your gun only locks inside friendly camera cones. Outside them, enemies are only footsteps.
 about: A top-down WebGL2 action game across nine guarded floors. Outside live camera cones the room drops to monochrome blueprint and guards vanish into footstep rings, while your sidearm clicks dry with no visual lock.
+about: The dark hides you as well. Out of every beam, a guard has to be almost on top of you to see you, and one who takes aim comes into view.
 about: Ring payphones to pull guards into friendly yellow searchlights, shoot hostile red camera lenses to blind them, or slide-dash through beams to flip wall breakers and turn the building's own cameras against its guards.
 needs: Requires a keyboard and mouse
 control: WASD or Arrows | Move

@@ -13,6 +13,10 @@ const CAM_SHOT_RANGE = 285;
 const PHONE_CD = 240;
 const LOCK_GAIN = 1 / 34;
 const LOCK_DECAY = 1 / 24;
+// The dark hides the player as it hides the guards: out of every beam, they have to be this near to see anybody.
+const DARK_SIGHT = 95;
+// Nobody looks for the player until they first act, and for this long after.
+const ENTRY_STEPS = 75;
 const CELL = 40;
 const GRID_W = WORLD_W / CELL;
 
@@ -417,6 +421,7 @@ export function createState(levelIndex, dice, triageBag = null) {
     triageLog: [],
     events: [],
     alarmTimer: 0,
+    entry: ENTRY_STEPS,
     combo: 0,
     comboTimer: 0,
     maxCombo: 0,
@@ -568,6 +573,9 @@ export function stepState(state, ctrl) {
   }
 
   state.step += 1;
+  if (state.entry < ENTRY_STEPS || ctrl.mx || ctrl.my || ctrl.fire || ctrl.dash || ctrl.use) {
+    state.entry = Math.max(0, state.entry - 1);
+  }
   if (state.shake > 0) state.shake = Math.max(0, state.shake - 0.55);
   if (state.alarmTimer > 0) state.alarmTimer -= 1;
   if (state.comboTimer > 0) {
@@ -681,7 +689,7 @@ export function stepState(state, ctrl) {
 
   // Player red-cone lock-on check
   const pVis = visionAt(state, p.x, p.y);
-  if (pVis.red && p.dash <= 0) {
+  if (pVis.red && p.dash <= 0 && state.entry === 0) {
     p.redLock = Math.min(1, p.redLock + LOCK_GAIN);
     if (state.step % 10 === 0) state.events.push({ kind: "red-tick", level: p.redLock, x: p.x });
     if (p.redLock >= 1) {
@@ -827,8 +835,10 @@ export function stepState(state, ctrl) {
     if (e.alert > 0) e.alert -= 1;
 
     const dPlayer = dist(e.x, e.y, p.x, p.y);
-    const sightRange = e.kind === "enforcer" ? 215 : e.kind === "tech" ? 200 : 230;
+    const litSight = e.kind === "enforcer" ? 215 : e.kind === "tech" ? 200 : 230;
+    const sightRange = pVis.yellow || pVis.red ? litSight : DARK_SIGHT;
     const canSeePlayer =
+      state.entry === 0 &&
       (dPlayer <= sightRange || state.alarmTimer > 0) &&
       !segmentHitsWalls(e.x, e.y, p.x, p.y, state.walls);
 
@@ -957,7 +967,7 @@ export function stepState(state, ctrl) {
       e.footTimer += 1;
       if (e.footTimer >= 22) {
         e.footTimer = 0;
-        addRing(state, e.x, e.y, 46, e.seenYellow ? "yellow" : e.seenRed ? "red" : "foot", 30);
+        addRing(state, e.x, e.y, 46, e.seenYellow ? "yellow" : e.seenRed ? "red" : "foot", 42);
         if (!e.seenYellow && !e.seenRed && dist(e.x, e.y, p.x, p.y) < 340) {
           state.events.push({ kind: "footstep", x: e.x, loud: 1 - dist(e.x, e.y, p.x, p.y) / 380 });
         }
