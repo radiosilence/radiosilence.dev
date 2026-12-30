@@ -52,8 +52,8 @@ test("a missed trap, a premature return and a deliberate catch have distinct out
 });
 
 test("ice is safe for the leader and lethal only on the later footfall", () => {
-  assert.equal(play(1, "R140").lost, "");
-  assert.match(play(1, "R141").lost, /slipped/);
+  assert.equal(play(1, "R138").lost, "");
+  assert.match(play(1, "R139").lost, /slipped/);
   const s = play(1, "R122 S15");
   assert.ok(open(s));
   assert.equal(s.returns, 1);

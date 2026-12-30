@@ -81,7 +81,7 @@ export const rooms = [
     name: "Left luggage", start: point(571, 222), tray: tray(410, 222, box(487, 182, 96, 80)),
     pins: [pin(201, 211, 66), pin(201, 118, 65, 8)], linked: true,
     walls: [box(180, 148, 115, 30)],
-    route: "L105 S15 L120 U35 R32 S15", quip: "A suitcase full of eels. Somebody will be back for it.",
+    route: "L105 S15 L120 U35 R26 S15", quip: "A suitcase full of eels. Somebody will be back for it.",
   },
   {
     name: "The long way", start: point(52, 114), ...ice(352, 230),
@@ -136,7 +136,7 @@ export const rooms = [
     name: "Surprise", start: point(52, 119), ...ice(245, 119), bell: point(210, 241),
     pins: [pin(394, 236, 295), pin(395, 151, 64, 8)], linked: true,
     walls: [box(271, 176, 135, 32), box(14, 164, 125, 45)],
-    route: "R91 S15 R52 D41 R77 U30 L29 S15", quip: "The guests were told to hide. Two picked the same cupboard.",
+    route: "R91 S15 R52 D41 R71 U30 L28 S15", quip: "The guests were told to hide. Two picked the same cupboard.",
   },
   {
     name: "No candles", start: point(571, 240), bell: point(471, 113),
