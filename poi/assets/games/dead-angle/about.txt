@@ -1,13 +1,15 @@
 title: Dead Angle
-teaser: Your gun only locks inside friendly camera cones. Outside them, enemies are only footsteps.
-about: A top-down WebGL2 action game across nine guarded floors. Outside live camera cones the room drops to monochrome blueprint and guards vanish into footstep rings, while your sidearm clicks dry with no visual lock.
+teaser: Nine floors of guards, and a gun that only fires at what a friendly camera can see.
+about: You are Ida Kessell, who fetches people out of buildings, and the person you have come for is on the ninth floor of an insurance company. A voice on the payphones has borrowed some of its cameras. Your gun locks inside their yellow light, on a knee, and nowhere else. Outside it a guard is a ring of footsteps.
 about: The dark hides you as well. Out of every beam, a guard has to be almost on top of you to see you, and one who takes aim comes into view.
-about: Ring payphones to pull guards into friendly yellow searchlights, shoot hostile red camera lenses to blind them, or slide-dash through beams to flip wall breakers and turn the building's own cameras against its guards.
+about: Ring a payphone to bring guards into the yellow light, shoot the lens of a red camera to blind it, and flip the breaker boxes on the walls to turn the building’s own cameras round.
 needs: Requires a keyboard and mouse
 control: WASD or Arrows | Move
-control: Mouse and Left Click | Aim and fire (yellow-cone lock or red camera lens)
-control: Shift, Space, or Right Click | Slide-dash through beams and bullets
-control: E | Flip a wired breaker box or ring a payphone
-control: R | Restart the current sector
-calm: Removes camera shake, hitstop freeze, muzzle flash, and light shimmer; power drops fade smoothly.
+control: Mouse and Left Click | Aim and fire, at a guard in yellow light or at a red lens
+control: Shift, Space, or Right Click | Dash through beams and bullets
+control: E | Flip a breaker box, ring a payphone, or drink an espresso, which gives you your dash back
+control: Q | Hold to see the whole floor
+control: R | Start the floor again
+control: Enter | Go on to the next floor
+calm: The view moves at once instead of gliding. Nothing shakes, freezes, flashes or shimmers, and power drops fade smoothly.
 ceiling: 100 KB

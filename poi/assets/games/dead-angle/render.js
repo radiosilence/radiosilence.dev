@@ -229,7 +229,12 @@ vec3 inMoon(vec3 paint, float level) {
   float lum = dot(paint, vec3(0.3, 0.59, 0.11));
   return mix(vec3(lum), paint, 0.52) * vec3(0.52, 0.72, 1.16) * level;
 }
-vec3 inYellow(vec3 paint, float level) { return paint * vec3(1.26, 1.1, 0.78) * level; }
+vec3 inYellow(vec3 paint, float level) {
+  // Lamplight takes the blue out of slate and steel.
+  float lum = dot(paint, vec3(0.3, 0.59, 0.11));
+  float cold = clamp((paint.b - max(paint.r, paint.g)) * 12.0, 0.0, 0.8);
+  return mix(paint, vec3(lum) * vec3(1.2, 1.0, 0.78), cold) * vec3(1.28, 1.08, 0.74) * level;
+}
 vec3 inRed(vec3 paint, float level) {
   float lum = dot(paint, vec3(0.3, 0.59, 0.11));
   return mix(vec3(lum), paint, 0.46) * vec3(1.26, 0.35, 0.31) * level;
@@ -516,8 +521,8 @@ export function createRenderer(canvas) {
   if (!gl) throw new Error("Dead Angle needs WebGL 2.");
   let own = build(gl);
   let painted;
-  const onLost = (event) => event.preventDefault();
-  const onRestored = () => { own = build(gl); painted = undefined; };
+  const onLost = (event) => { event.preventDefault(); canvas.style.visibility = "hidden"; };
+  const onRestored = () => { own = build(gl); painted = undefined; canvas.style.visibility = ""; };
   canvas.addEventListener("webglcontextlost", onLost);
   canvas.addEventListener("webglcontextrestored", onRestored);
 

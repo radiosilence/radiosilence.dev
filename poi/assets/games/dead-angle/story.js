@@ -5,7 +5,7 @@ import { paint } from "./people.js";
 /** Before the first floor, and then after each of the nine. What is in quotation marks is the voice on the payphone. */
 export const TOLD = [
   ["You are Ida Kessell, and people pay you to fetch other people out of buildings. In the lobby of Corbel House a payphone is ringing. It is for you.",
-    "“I’ve borrowed one camera on every floor. Your gun lets go when I can see that it’s only a knee. Osric Pell is on nine, and he has had nothing but mints since Monday.”"],
+    "“I’ve borrowed a camera or two on most of the floors. Your gun lets go when I can see that it’s only a knee. Osric Pell is on nine, and he has had nothing but mints since Monday.”"],
   ["“That’s six weeks at a desk for each of them. They’re well insured. This is an insurance company.”"],
   ["“Go round by the loading dock. The lifts write down who is in them. Everything here does, except the payphones. Nobody remembered to cancel those.”"],
   ["“Pell is an auditor. He found that the firm insures itself against fire, against flood, and against being found out. He asked what the third one was for.”"],
@@ -97,13 +97,14 @@ const screens = (c, t, still) => {
   }
 };
 
-const corner = (c, t, still, isFound) => {
-  box(c, 0, 0, W, H, "#0d1220");
-  box(c, 0, 226, W, 74, "#151b2b");
-  for (let x = -60; x < W; x += 46) stroke(c, 1, "#1d2538", x + 50, 226, x, 300);
-  box(c, 0, 222, W, 4, "#252e44");
+const corner = (c, t, still, isFound, left, right) => {
+  const wide = right - left;
+  box(c, left, 0, wide, H, "#0d1220");
+  box(c, left, 226, wide, 74, "#151b2b");
+  for (let x = -60 - 46 * 12; x < right; x += 46) stroke(c, 1, "#1d2538", x + 50, 226, x, 300);
+  box(c, left, 222, wide, 4, "#252e44");
   // Panelling, and pipes that go up through all nine floors.
-  for (let x = 408; x < W; x += 58) { c.strokeStyle = "#1a2236"; c.lineWidth = 2; c.strokeRect(x, 16, 46, 196); }
+  for (let x = 408 - 58 * 16; x < right; x += 58) { c.strokeStyle = "#1a2236"; c.lineWidth = 2; c.strokeRect(x, 16, 46, 196); }
   for (const [x, tone] of [[588, "#33405a"], [606, "#28334a"]]) { box(c, x - 7, 0, 14, 224, INK); box(c, x - 5, 0, 10, 224, tone); box(c, x - 4, 0, 2, 224, "#55658a"); }
   screens(c, t, still);
   for (let i = 0; i < 9; i += 1) glow(c, 96 + (i % 3) * 112, 50 + Math.floor(i / 3) * 70, 110, "#ffdc84", 0.1);
@@ -129,16 +130,16 @@ const corner = (c, t, still, isFound) => {
   dark.addColorStop(0, "transparent");
   dark.addColorStop(1, isFound ? "rgba(5,8,18,.34)" : "rgba(5,8,18,.66)");
   c.fillStyle = dark;
-  c.fillRect(380, 0, 260, H);
+  c.fillRect(380, 0, right - 380, H);
 };
 
-const lobby = (c, t, still) => {
+const lobby = (c, t, still, left, right) => {
   // Morning, through the doors.
   const sky = c.createLinearGradient(0, 0, 0, 226);
   sky.addColorStop(0, "#5b86b8");
   sky.addColorStop(0.6, "#f0b98a");
   sky.addColorStop(1, "#ffe2b0");
-  box(c, 0, 0, W, H, "#4c4638");
+  box(c, left, 0, right - left, H, "#4c4638");
   c.fillStyle = sky;
   c.fillRect(206, 16, 268, 210);
   for (let i = 0; i < 13; i += 1) {
@@ -150,14 +151,14 @@ const lobby = (c, t, still) => {
   for (const x of [204, 336, 470]) { box(c, x - 1.6, 10, 9.2, 218, INK); box(c, x, 10, 6, 216, "#a87c33"); box(c, x + 1, 10, 1.6, 216, "#f0cf7c"); }
   for (const y of [10, 118]) box(c, 204, y, 272, y === 10 ? 8 : 4, "#a87c33");
   for (const x of [318, 354]) { box(c, x, 128, 5, 40, INK); box(c, x + 1, 129, 3, 38, "#f0cf7c"); }
-  for (const [x, w] of [[0, 204], [476, 164]]) {
+  for (const [x, w, first] of [[left, 204 - left, 20 - 62 * 8], [476, right - 476, 496]]) {
     box(c, x, 0, w, 226, "#8d826c");
     box(c, x, 172, w, 54, "#2f5d54");
     box(c, x, 170, w, 3, "#d9ae5d");
-    for (let k = x + 20; k < x + w - 10; k += 62) { box(c, k, 0, 13, 226, "#a2967e"); box(c, k + 13, 0, 3, 226, "#5f5747"); }
+    for (let k = first; k < x + w - 10; k += 62) { box(c, k, 0, 13, 226, "#a2967e"); box(c, k + 13, 0, 3, 226, "#5f5747"); }
   }
-  box(c, 0, 226, W, 74, "#7d735f");
-  for (let k = -4; k < 12; k += 1) stroke(c, 1.4, "#655c4b", 340 + (k - 4) * 44, 226, 340 + (k - 4) * 110, 300);
+  box(c, left, 226, right - left, 74, "#7d735f");
+  for (let k = -16; k < 24; k += 1) stroke(c, 1.4, "#655c4b", 340 + (k - 4) * 44, 226, 340 + (k - 4) * 110, 300);
   // The light lies the length of the floor, with the door frames across it.
   c.save();
   c.globalAlpha = 0.5;
@@ -188,11 +189,13 @@ const lobby = (c, t, still) => {
   glow(c, 340, 130, 250, "#ffcf8a", 0.32);
 };
 
-/** Paints one picture of the ending to fill w by h, `t` steps after it came up. */
+/** Paints one picture of the ending to fill w by h, `t` steps after it came up. A wider one shows more of the walls. */
 export function paintEnding(c, which, w, h, t, still) {
-  const scale = Math.max(w / W, h / H);
-  c.setTransform(scale, 0, 0, scale, (w - W * scale) / 2, (h - H * scale) / 2);
+  const scale = h / H;
+  const left = Math.min(0, (W - w / scale) / 2);
+  const right = W - left;
+  c.setTransform(scale, 0, 0, scale, (w - W * scale) / 2, 0);
   c.lineCap = c.lineJoin = "round";
-  if (which < 2) corner(c, t, still, which === 1);
-  else lobby(c, t, still);
+  if (which < 2) corner(c, t, still, which === 1, left, right);
+  else lobby(c, t, still, left, right);
 }

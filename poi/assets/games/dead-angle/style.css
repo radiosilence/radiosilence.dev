@@ -1,4 +1,5 @@
 .da-wrap {
+  container-type: size;
   position: relative;
   width: 100%;
   height: 100%;
@@ -12,6 +13,8 @@
 }
 
 .da-topbar {
+  position: relative;
+  z-index: 5;
   flex: 0 0 auto;
   display: flex;
   align-items: center;
@@ -231,8 +234,8 @@
 .da-modal.whole {
   flex-direction: column;
   align-items: stretch;
-  justify-content: flex-start;
-  padding: 0;
+  justify-content: center;
+  padding: 35px 0 0;
   background: #0a0e14;
 }
 
@@ -241,6 +244,7 @@
   flex: 1 1 0;
   width: 100%;
   min-height: 0;
+  max-height: 46.9cqw;
 }
 
 .da-told {
@@ -312,4 +316,40 @@
 .da-btn.quiet:hover {
   border-color: #f0ea42;
   color: #f0ea42;
+}
+
+@container (max-width: 860px) {
+  .da-count,
+  .da-hints {
+    display: none;
+  }
+
+  .da-topbar {
+    font-size: 13px;
+  }
+
+  .da-lvl {
+    min-width: 22px;
+    padding: 0 3px;
+  }
+
+  .da-picture {
+    min-height: 42cqh;
+  }
+
+  .da-told {
+    padding: 10px 14px;
+  }
+
+  .da-told p {
+    margin-bottom: 8px;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .da-told .da-stats {
+    margin-bottom: 10px;
+    padding: 6px 0;
+    font-size: 13px;
+  }
 }
