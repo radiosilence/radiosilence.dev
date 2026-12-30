@@ -162,7 +162,7 @@ export const mount = ({ stage, seed, dice, input, save, sound, settings, asked, 
     screen = "end";
     show(letter(title, [line], [
       ...(from ? [[`Go back ${Math.round((state.tick - from.tick) / RATE)} seconds`, () => { from.goes = (from.goes ?? 0) + 1; const now = Object.assign(structuredClone(from), { dice: (from.dice + from.goes * 7919) >>> 0 }); backs = backs.slice(0, backs.indexOf(from) + 1); start(now); }]] : []),
-      ["From the beginning", enter], ...(job.isHome ? [] : [["Another way there", toRoute]]),
+      ["From the beginning", enter], ...(job.isHome ? [] : [["Another way there", () => toRoute()]]),
     ]));
   };
   const finish = () => {
