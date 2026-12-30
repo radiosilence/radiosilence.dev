@@ -1,6 +1,6 @@
 // Everything between the jobs: the rack of cards, the route, what came of it, and the end.
 
-import { FLOWERS, cards, flowers, friends, machines, refuse, word } from "./campaign.js";
+import { FLOWERS, cards, flowers, friends, isLast, machines, refuse, word } from "./campaign.js";
 import { building, roofs } from "./city.js";
 import { box, disc, group, html, line, svg } from "./draw.js";
 import { HOPS, JOBS } from "./jobs.js";
@@ -27,7 +27,7 @@ export const rack = (kept, { chosen, choose, take, no, on }) => {
     drawing(job),
     ...(isRefused && job.id === "petition" ? [html("p", { className: "after", textContent: "The car park won't have you now, unless somebody sends flowers." })] : []),
     ...(isRefused ? [html("div", { className: "keys" }, key("Put the card back", on, { className: "key go" }))] : isLost ? [] : [html("div", { className: "keys" }, key(isDone ? "Do it again, for nothing" : "Take it", () => take(job), { className: "key go" }),
-      !isDone && key("Say no", () => { refuse(kept, job); no(job); }))]));
+      isDone ? isLast(kept) && key("Put the card back", on) : key("Say no", () => { refuse(kept, job); no(job); }))]));
   const her = figure(PIA);
   her.draw({ does: "talk", tick: 5 });
   return html("div", { className: "desk rack" },

@@ -189,10 +189,10 @@ export const house = (job, { isHome = false } = {}) => {
     seen = now;
   };
 
-  const drawGuard = (state, guard, one) => {
+  const drawGuard = (state, guard, one, isCalm) => {
     const { is: body, draw, sign: note, high } = guards[one], foot = base(guard.floor), far = reach(state, guard) * 10, isWalking = guard.does === "walk" || (["answer", "heard"].includes(guard.does) && guard.left <= 0);
     put(body, guard.floor, guard.x);
-    draw({ far: guard.x * 10 * guard.way + 400, way: guard.way, tick: state.tick + one * 40, isAway: guard.does === "talk", does: guard.does === "talk" ? "phone" : isWalking ? "walk" : "stand" });
+    draw({ far: guard.x * 10 * guard.way + 400, way: guard.way, tick: state.tick + one * 40, isCalm, isAway: guard.does === "talk", does: guard.does === "talk" ? "phone" : isWalking ? "walk" : "stand" });
     const from = guard.x * 10 + guard.way * 5, to = Math.max(0, Math.min(ACROSS, guard.x * 10 + guard.way * far));
     move(beams[one], { d: far > 6 ? `M${at(from, foot - 24)}L${at(to, foot - 37)}V${at(foot)}H${at(guard.x * 10 + guard.way * 9)}L${at(from, foot - 21)}z` : "", opacity: guard.sees ? 0.62 : 0.3 });
     const says1 = guard.sees || guard.does === "excuse" ? "!" : guard.does === "heard" ? "?" : guard.does === "answer" ? "?" : "";
@@ -228,7 +228,7 @@ export const house = (job, { isHome = false } = {}) => {
       });
       state.doors.forEach((one, many) => plates.d[many].draw({ coming: coming(`d${many + 1}`), share: one.open / RULES.open }));
       state.lights.forEach((one, many) => plates.l[many].draw({ coming: coming(`l${many + 1}`), share: one.dark / RULES.dark }));
-      state.guards.forEach((guard, one) => drawGuard(state, guard, one));
+      state.guards.forEach((guard, one) => drawGuard(state, guard, one, isCalm));
 
       const climbs = pia.does === "stairs" ? 1 - pia.left / RULES.stairs : 0, to = pia.to ?? state.path[pia.leg]?.floor ?? pia.floor;
       const floor = pia.floor + ((pia.does === "stairs" ? to : pia.floor) - pia.floor) * climbs;

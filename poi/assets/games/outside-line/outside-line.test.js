@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cards, flowers, fresh, homeFor, isLast, machines, refuse, settle } from "./campaign.js";
-import { ask, beginHome, go, typistStep, youStep } from "./home.js";
+import { cards, flowers, fresh, homeFor, isLast, machines, refuse, restored, settle } from "./campaign.js";
+import { ask, beginHome, go, steer, typistStep, youStep } from "./home.js";
+import { input } from "../shared/input.js";
 import { HOME, HOPS, JOBS } from "./jobs.js";
 import { ahead, begin, hold, isHidden, isLaden, order, step, wayLeft } from "./sim.js";
 
@@ -145,4 +146,53 @@ test("on the last night the player walks, and Pia types it wrong and puts it rig
   for (let many = 0; many < 6; many += 1) { ask(state, "d"); move(360); }
   assert.ok(typed.some(([kind]) => kind === "slip"));
   assert.ok(typed.some(([kind, name]) => kind === "landed" && name === "d1"));
+});
+
+test("a damaged save is a campaign with whatever was still good in it", () => {
+  for (const bad of [null, 7, "x", [], { jobs: null }, { money: null }, { due: null, shut: null }, { jobs: [], nights: "3", word: NaN, isOver: 1 }]) {
+    assert.deepEqual(restored(bad), fresh());
+    assert.ok(cards(restored(bad)).length);
+  }
+  const mixed = restored({ money: 140, nights: 1, jobs: { teeth: "done", umbrella: null, nothing: "done" }, due: { dentist: 2, school: "x" }, shut: null });
+  assert.deepEqual(mixed, { ...fresh(), money: 140, nights: 1, jobs: { teeth: "done" }, due: { dentist: 2 } });
+  const { kept } = campaign("petition");
+  assert.deepEqual(restored(JSON.parse(JSON.stringify(kept))), kept);
+});
+
+test("whoever lets go of an arrow stands still, frozen or paused or not", () => {
+  const stage = Object.assign(new EventTarget(), { style: {} }), keys = input(stage), state = beginHome(HOME, [], 4);
+  const send = (kind, code) => stage.dispatchEvent(Object.assign(new Event(kind), { code }));
+  let was = 0;
+  const steps = (isFrozen = false) => { was = steer(state, keys.game, was); if (!isFrozen) step(state, { walks: youStep, types: typistStep }); keys.stepped(); };
+  keys.game.bind({ left: ["ArrowLeft"], right: ["ArrowRight"] });
+  keys.live(true);
+  send("keydown", "ArrowLeft");
+  steps();
+  assert.ok(state.pia.x < 34);
+  steps(true);
+  send("keyup", "ArrowLeft");
+  steps(true);
+  const { x } = state.pia;
+  steps();
+  assert.equal(state.pia.x, x, "let go of while it was frozen");
+
+  send("keydown", "ArrowLeft");
+  steps();
+  assert.ok(state.pia.x < x);
+  keys.live(false);
+  keys.live(true);
+  const there = state.pia.x;
+  steps();
+  assert.equal(state.pia.x, there, "let go of while it was paused");
+
+  go(state, 1);
+  steps();
+  assert.ok(state.pia.x > there, "a button goes on without a key");
+  send("keydown", "ArrowRight");
+  send("keydown", "ArrowLeft");
+  steps();
+  const back = state.pia.x;
+  send("keyup", "ArrowLeft");
+  steps();
+  assert.ok(state.pia.x > back, "the other arrow is still down");
 });

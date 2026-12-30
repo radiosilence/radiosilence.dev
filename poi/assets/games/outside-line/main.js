@@ -1,7 +1,7 @@
-import { cards, fresh, homeFor, isLast, machines, settle } from "./campaign.js";
+import { cards, fresh, homeFor, isLast, machines, restored, settle } from "./campaign.js";
 import { ending, letter, rack, route } from "./desk.js";
 import { html, move } from "./draw.js";
-import { ask, beginHome, go, typistStep, youStep } from "./home.js";
+import { ask, beginHome, go, steer, typistStep, youStep } from "./home.js";
 import { HOME, HOPS, JOBS } from "./jobs.js";
 import { homeRobot, robot } from "./robot.js";
 import { house, strip } from "./scene.js";
@@ -12,10 +12,10 @@ import { LOST, SAYS, TYPES, YOURS } from "./words.js";
 const VERSION = 2;
 const at = (all, one) => all[Math.min(Math.max(one, 0), all.length - 1)];
 
-export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) => {
+export const mount = ({ stage, seed, dice, input, save, sound, settings, asked, say }) => {
   const host = stage.getRootNode().host, music = tune(sound);
-  let kept = { ...fresh(), ...save.read(VERSION) }, screen = "rack", chosen, job, picked = [], state, view, letters = "", isFrozen = false, plays = 0, path = [], bot, shape = [1, 1, false];
-  let speech = { text: "", until: 0 }, told = new Set(), backs = [], feet = 0, shown;
+  let kept = restored(save.read(VERSION)), screen = "rack", chosen, job, picked = [], state, view, letters = "", isFrozen = false, plays = 0, path = [], bot, shape = [1, 1, false];
+  let speech = { text: "", until: 0 }, told = new Set(), backs = [], feet = 0, arrows = 0, shown;
   const isShown = ["robot", "done", "refused", "end"].some((name) => asked.has(name));
   const keep = () => { if (!isShown) save.write(VERSION, kept); };
 
@@ -55,6 +55,7 @@ export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) 
     view = undefined;
     screen = "route";
     const all = machines(kept, job);
+    picked = picked.filter((id) => all.some((one) => one.id === id && !one.isShut));
     if (!picked.length && !isPicking) picked = job.route.filter((id) => all.some((one) => one.id === id && !one.isShut));
     const last = picked.at(-1);
     const made = route(kept, job, { picked, last, change: (now) => { picked = now; toRoute(true); }, ring: enter, back: toRack, spent: () => { keep(); toRoute(); } });
@@ -72,6 +73,8 @@ export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) 
     [screen, letters, isFrozen, path] = ["job", "", false, []];
     speech = { text: "", until: 0 };
     const isHome = Boolean(job.isHome);
+    arrows = 0;
+    if (isHome) go(state, 0);
     view = { isHome, house: house(job, { isHome }), strip: strip(job, hops(), { isHome }) };
     glass.replaceChildren(view.house.is);
     wire.replaceChildren(view.strip.is);
@@ -117,8 +120,8 @@ export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) 
     if (id) pull(state, Number(id)); else if (hop) give(`w${hop}`);
   });
 
+  input.bind({ left: ["ArrowLeft"], right: ["ArrowRight"] });
   // The page's own bindings go by where a key is, and these go by what is printed on it.
-  const down = new Set();
   const key = (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     const is = event.key.toLowerCase(), isButton = event.composedPath()[0] !== host, take = () => event.preventDefault();
@@ -130,19 +133,12 @@ export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) 
     }
     if (is === "f" && !event.repeat) { isFrozen = !isFrozen; return; }
     if (view.isHome) {
-      if (is === "arrowleft" || is === "arrowright") { take(); if (!event.repeat) { down.add(is); if (isOn()) go(state, is === "arrowleft" ? -1 : 1); } } else if (is === " ") { if (!isButton) { take(); stay(); } } else if (!event.repeat && "dpl".includes(is)) shout(is);
+      if (is === " ") { if (!isButton) { take(); stay(); } } else if (!event.repeat && "dpl".includes(is)) shout(is);
       return;
     }
     if (event.repeat) return;
     if (is === " ") { if (!isButton) { take(); stay(); } } else if (is === "backspace") { take(); if (letters) letters = ""; else if (isOn()) pull(state); } else if ("dplw".includes(is)) letters = is; else if (/^[1-9]$/.test(is) && letters) { give(letters + is); letters = ""; }
   };
-  const lift = (event) => {
-    const is = event.key.toLowerCase();
-    if (!down.delete(is) || !isOn() || !view.isHome) return;
-    if (!down.size) go(state, 0); else go(state, down.has("arrowleft") ? -1 : 1);
-  };
-  host.addEventListener("keydown", key);
-  host.addEventListener("keyup", lift);
 
   /** The last night is started by whoever has read what it is. */
   const home = () => {
@@ -220,8 +216,12 @@ export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) 
     if (asked.has("hops")) { picked = asked.get("hops").split(",").filter((id) => HOPS.some((one) => one.id === id)); enter(); } else toRoute();
   } else toRack();
 
+  // Last, since nobody would take it away again if any of that went wrong.
+  host.addEventListener("keydown", key);
+
   return {
     step() {
+      if (screen === "job" && view.isHome) arrows = steer(state, input, arrows);
       if (!isOn()) return;
       bot?.(state);
       const now = script.get(String(state.tick));
@@ -261,6 +261,6 @@ export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) 
       stage.classList.toggle("tall", shape[2]);
       fit();
     },
-    destroy() { host.removeEventListener("keydown", key); host.removeEventListener("keyup", lift); },
+    destroy() { host.removeEventListener("keydown", key); },
   };
 };
