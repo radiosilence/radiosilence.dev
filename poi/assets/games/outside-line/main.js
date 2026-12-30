@@ -57,7 +57,7 @@ export const mount = ({ stage, seed, dice, save, sound, settings, asked, say }) 
     screen = "brief";
     panel.hidden = false;
     panel.classList.remove("low");
-    const open = JOBS.slice(0, Math.min(kept.done, JOBS.length - 1) + 1);
+    const open = JOBS.slice(0, Math.min(Math.max(kept.done, JOBS.indexOf(job)), JOBS.length - 1) + 1);
     const lag = hops().reduce((sum, hop) => sum + hop.lag, 0.2), long = hops().reduce((sum, hop) => sum + hop.hold, 18);
     const audited = HOPS.filter((hop) => isAudited(hop.id)).map((hop) => hop.name);
     panel.replaceChildren(
