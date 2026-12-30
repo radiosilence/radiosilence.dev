@@ -96,7 +96,7 @@ function stamp(c, rows, left, top) {
   }
 }
 
-export function person(c, kind, point, { stride = 0, lift = 0, angle = 0, wobble = 0, drop = 0 } = {}) {
+export function person(c, kind, point, { stride = 0, lift = 0, angle = 0, wobble = 0, drop = 0, party = false } = {}) {
   c.save();
   c.translate(Math.round(point.x), Math.round(point.y));
   c.fillStyle = "#05111d69";
@@ -114,6 +114,7 @@ export function person(c, kind, point, { stride = 0, lift = 0, angle = 0, wobble
   if (kind === "porter") {
     c.translate(14 + drop, -8 - wobble + drop * 0.7);
     c.rotate(drop / 17 + wobble / 65);
+    if (party) c.rotate(Math.PI / 2);
     stamp(c, cake, -14, -16);
   }
   c.restore();

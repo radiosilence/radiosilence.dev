@@ -85,6 +85,25 @@ export function auction(s) {
     wash(x, 56, 105, floor === 5 ? "#ffa85575" : "#81f6ff55");
     wash(x, 296, 92, "#ffba5937");
   }
+  if (floor === 1) {
+    for (let j = 0; j < 260; j++) {
+      const x = rand(610) + 14, y = rand(27);
+      r(x, j % 2 ? 52 + y : 307 - y, rand(8) + 1, 2, "#b3e7ff42");
+    }
+  }
+  if (floor === 2 || floor === 4) {
+    for (const x of [192, 406]) {
+      for (let j = 0; j < 7; j++) {
+        for (let k = 0; k < 9; k++) r(x + k, 61 + j * 36 + k, 5, 18, "#efb66665");
+      }
+    }
+  }
+  if (floor === 5) {
+    for (let i = 0; i < 148; i++) {
+      const x = 18 + rand(603), y = 55 + rand(242);
+      r(x, y, 2 + rand(3), 2, ["#f4d65d87", "#de7e6e9f", "#76ddd499"][i % 3]);
+    }
+  }
   c.restore();
   // Pipes, joints, lamp guards and deep window reveals.
   for (const y of [41, 308]) {
@@ -144,6 +163,17 @@ export function auction(s) {
       }
       r(a + width - 15, b + height - 7, 10, 5, "#efc063");
       r(a + width - 13, b + height - 5, 5, 1, dark);
+    }
+  }
+  if (floor === 5) {
+    for (let x = 14; x < 620; x++) {
+      const y = Math.round(51 + Math.abs(Math.sin((x - 14) * Math.PI / 202)) * 13);
+      r(x, y, 1, 2, dark);
+      if (x % 22) continue;
+      for (let i = 0; i < 10; i++) {
+        const w = 7 - Math.floor(i * 0.7);
+        r(x - w, y + i, 2 * w, 1, ["#e98561", "#6ebabb", "#eed170"][x / 22 % 3]);
+      }
     }
   }
   return canvas;
