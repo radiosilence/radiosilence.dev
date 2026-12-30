@@ -39,19 +39,18 @@ test("nobody fires until their gun has been in plain view for 700 ms, on any flo
   for (const name of Object.keys(SCENES)) {
     for (const floor of [SCENES[name].from, TOP - 1]) {
       for (const seed of [1, 2]) for (const squeeze of [1, 0.78]) {
-          const { w, step } = run({ dice: dice(seed), floor, scene: { name, isTrue: true } });
-          w.squeeze = squeeze;
-          const plain = new Map();
-          for (let many = 0; many < 400 && w.phase !== "over" && w.floor === floor && w.past.length < 2; many += 1) {
-            step();
-            for (const who of w.cast) if (who.holds === "pistol") plain.set(who, (plain.get(who) ?? 0) + isPlain(w, who));
-            for (const { what, who } of w.events) if (what === "bang") {
-              shots += 1;
-              assert.ok(plain.get(who) >= LEAST, `${name} on ${floor}: fired after ${plain.get(who)} steps in view`);
-              plain.set(who, 0);
-            }
-            w.events.length = 0;
+        const { w, step } = run({ dice: dice(seed), floor, scene: { name, isTrue: true } });
+        w.squeeze = squeeze;
+        const plain = new Map();
+        for (let many = 0; many < 400 && w.phase !== "over" && w.floor === floor && w.past.length < 2; many += 1) {
+          step();
+          for (const who of w.cast) if (who.holds === "pistol") plain.set(who, (plain.get(who) ?? 0) + isPlain(w, who));
+          for (const { what, who } of w.events) if (what === "bang") {
+            shots += 1;
+            assert.ok(plain.get(who) >= LEAST, `${name} on ${floor}: fired after ${plain.get(who)} steps in view`);
+            plain.set(who, 0);
           }
+          w.events.length = 0;
         }
       }
     }

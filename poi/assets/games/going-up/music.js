@@ -166,7 +166,8 @@ export const band = (sound) => {
       const now = context.currentTime, isTense = w.cast.some((is) => is.wind) || w.riders.some((is) => is.wind);
       // On the roof they stop, for as long as you have to choose.
       const loud = w.next?.isTop && w.isDrawn && !w.ending ? 0.0001 : isOver ? 0.4 : isTense ? 0.36 : 0.62;
-      out.gain.setTargetAtTime(loud, now, 0.12);
+      // Two players are quieter than five, and shouldn't be.
+      out.gain.setTargetAtTime(loud * (floor < 11 ? 1.5 : 1), now, 0.12);
       low.frequency.setTargetAtTime(w.duck > 0.5 ? 700 : 9000, now, 0.05);
       if (due < now) due = now + 0.05;
       while (due < now + 0.12) {

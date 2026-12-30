@@ -150,6 +150,8 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       { is: box([0, -0.05, 4.5], [side, 0.05, 3.4]), ink: ground, isRoom: true }, { is: box([0, 1.7, WALL + 0.1], [side, 1.8, 0.1]), ink: wall, isRoom: true }, { is: box([0, 3.5, 4.5], [side, 0.05, 3.4]), ink: wall, isRoom: true },
       { is: box([-side - 0.1, 1.7, 4.5], [0.1, 1.8, 3.4]), ink: wall, isRoom: true }, { is: box([side + 0.1, 1.7, 4.5], [0.1, 1.8, 3.4]), ink: wall, isRoom: true }, { is: box([0, 0.06, WALL - 0.01], [side, 0.06, 0.02]), ink: inks.paper, isRoom: true },
     ];
+    // A roof has nothing over it.
+    if (w.next?.isTop) all.splice(2, 1);
     for (const prop of w.props) all.push(...prop.now);
     all.push(...people(w.cast), ...lights(w.cast));
     for (const one of w.loose) all.push(...loose(one));
@@ -172,12 +174,12 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
     return [...car, ...people(w.riders), ...lights(w.riders), ...(w.stow?.now ?? []), ...me];
   };
   const front = () => {
-    const half = HALF * w.squeeze, lit = w.gap > 0.02 && w.look ? w.look.wall : EDGE;
+    const half = HALF * w.squeeze, lamp = w.squeeze < 1 ? 0.075 : 0.1, lit = w.gap > 0.02 && w.look ? w.look.wall : EDGE;
     return put([
       B("steel", -half - 1, 1.5, DOOR, 1, 2, 0.01), B("steel", half + 1, 1.5, DOOR, 1, 2, 0.01), B("steel", 0, HIGH + 1, DOOR, half, 1, 0.01),
       ...[-1, 1].flatMap((x) => [{ ...B("edge", x * (half + 0.02), 1.15, DOOR - 0.012, 0.02, 1.16, 0.004), glows: true }, { ...B("lit", x * (half + 0.004), 1.15, DOOR - 0.016, 0.005, 1.16, 0.004), glows: true }]),
       { ...B("edge", 0, HIGH + 0.02, DOOR - 0.012, half + 0.04, 0.02, 0.004), glows: true }, B("floor", 0, -0.05, 0.4, 2, 0.05, 0.9),
-      ...Array.from({ length: TOP }, (_, at) => ({ ...T(at + 1 === w.floor ? "now" : at + 1 < w.floor ? "paper" : "edge", half + 0.1 + (at % 2) * 0.065, 1.02 + (at >> 1) * 0.05, DOOR - 0.02, 0.016, half + 0.1 + (at % 2) * 0.065, 1.02 + (at >> 1) * 0.05, DOOR - 0.021, 0.016, 1, true), glows: true })),
+      ...Array.from({ length: TOP }, (_, at) => ({ ...T(at + 1 === w.floor ? "now" : at + 1 < w.floor ? "paper" : "edge", half + lamp + (at % 2) * lamp * 0.65, 1.02 + (at >> 1) * 0.05, DOOR - 0.02, 0.016, half + lamp + (at % 2) * lamp * 0.65, 1.02 + (at >> 1) * 0.05, DOOR - 0.021, 0.016, 1, true), glows: true })),
     ], [0, 0, 0], AXES, (is) => ({ ...LIFT, edge: EDGE, lit, now: [0.95, 0.42, 0.25] })[is]);
   };
 

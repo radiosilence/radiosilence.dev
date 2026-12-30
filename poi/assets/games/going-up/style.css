@@ -5,7 +5,6 @@
 .right { right: 0; }
 .left b { position: absolute; top: 0; font-size: clamp(20px, calc(var(--jamb) * .5), 60px); font-size: 4.6cqw; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .left i { width: 1em; height: 1em; border-radius: 50%; background: #f6f0e2; }
-.left i:nth-of-type(4) { background: #e2653f; }
 .left i.gone { background: none; box-shadow: inset 0 0 0 2px #7d8290; }
 .right i { width: 1.5em; height: .55em; background: #f6f0e2; }
 .right i.gone { background: none; box-shadow: inset 0 0 0 2px #7d8290; }
@@ -21,7 +20,9 @@
 .menu div { display: flex; gap: .6em; flex-wrap: wrap; justify-content: center; }
 .menu button, .hand button { font: inherit; font-weight: 700; color: #17151b; background: #f6f0e2; border: 0; padding: .55em 1em; min-width: 3em; cursor: pointer; }
 .menu button:focus-visible { outline: 3px solid #eee93c; outline-offset: 2px; }
-.hand { position: absolute; inset: auto var(--jamb) 4.6em; display: none; justify-content: space-between; padding: 0 .4em; }
+.hand { position: absolute; inset: auto var(--jamb) .5em; display: none; gap: .5em; padding: 0 .5em; }
 .touch .hand { display: flex; }
-.hand button { pointer-events: auto; padding: 1em 1.2em; opacity: .88; }
+.hand button { pointer-events: auto; padding: .8em 1em; min-height: 40px; opacity: .9; }
+.hand button:first-child { margin-right: auto; }
+.touch .said { bottom: calc(40px + 1.6em); }
 .touch .cross { opacity: .5; }

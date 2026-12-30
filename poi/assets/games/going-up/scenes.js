@@ -445,13 +445,13 @@ export const build = (d, name, n, isTrue, someone, sorry) => {
 /** Floor 40, which is the roof: the number, whoever they came with, and what they do when they're nervous. */
 export const finale = (d, number) => {
   const side = d.below(2) ? 1 : -1, act = (name) => ({ pose: HABITS.DO[name].pose, does: HABITS.DO[name].does });
-  const [a, b, c] = number.tells, [e, f] = [number.others[0], number.others[1]];
+  const [one, other] = d.below(2) ? ["paper", "rust"] : ["rust", "paper"], [a, b, c] = number.tells, [e, f] = [number.others[0], number.others[1]];
   const body = (x, acts, more) => who(d, x, 4.5, { face: 0, ...acts[0], turns: { at: 62, ...acts[1], then: { at: 116, ...acts[2] } }, ...more });
   const plain = (acts) => acts.map((is) => act(is === "back" ? "collar" : is));
   const made = {
     name: "The roof", isTop: true, line: undefined,
-    cast: [body(side * 1.7, plain([a, b, c]), { isNumber: true, isDanger: number.isDanger, wear: { ...COAT } }), body(side * -1.7, plain([e, f, e]), { isOther: true, isDanger: !number.isDanger, wear: { ...COAT, top: "ink" } })],
-    props: [at(P.skyline(3), 0, 7.2), at(P.skyline(5).map((is) => ({ ...is })), 0.4, 6.9), at(P.moon(0, 2.45, 0.62), 0, 7.35), at([P.B("ink", 0, 0.45, 0, 5.8, 0.03, 0.03), ...row(14, -5.6, 5.6, (x) => P.T("ink", x, 0, 0, 0.012, x, 0.45, 0, 0.012))], 0, 6.2)],
+    cast: [body(side * 1.7, plain([a, b, c]), { isNumber: true, isDanger: number.isDanger, wear: { ...COAT, top: one } }), body(side * -1.7, plain([e, f, e]), { isOther: true, isDanger: !number.isDanger, wear: { ...COAT, top: other } })],
+    props: [at(P.skyline(3), 0, 7.2), at(P.skyline(5).map((is) => ({ ...is })), 0.4, 6.9), at(P.moon(0, 2.05, 1.1), 0, 7.35), at([P.B("ink", 0, 0.45, 0, 5.8, 0.03, 0.03), ...row(14, -5.6, 5.6, (x) => P.T("ink", x, 0, 0, 0.012, x, 0.45, 0, 0.012))], 0, 6.2)],
   };
   return finish(d, { look: "night", gobo: "none" }, made, { key: "roof", isTrue: true });
 };

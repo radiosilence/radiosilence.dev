@@ -34,13 +34,14 @@ export const passenger = (d, number, isTrouble) => ({
   isTrouble, brings: isTrouble ? "pistol" : pick(d, ["phone", "sandwich", "banana", "letter", "ring", "remote", "duster", "fish"]), wear: dress(d), habit: does(pick(d, number.others)),
 });
 
-export const meetNumber = (d) => {
+export const meetNumber = (d, from = 1) => {
   const names = Object.keys(DO), take = () => names.splice(d.below(names.length), 1)[0];
   const tells = [take(), take(), take()], others = names, isDanger = d() < 0.5, id = `${1 + d.below(9)}${d.below(10)}${d.below(10)}${d.below(10)}`;
   const known = (many) => tells.slice(0, many).map((is) => DO[is].say);
-  let been = 0;
+  const due = [8, 14, 23, 32, 36], floors = due.filter((is) => is >= from);
+  let been = due.length - floors.length;
   const number = {
-    id, tells, others, isDanger, floors: [8, 14, 23, 32, 36],
+    id, tells, others, isDanger, floors,
     boarded() { been += 1; number.floors = number.floors.slice(1); number.met = been; },
     /** Whoever it is comes alone at first, and with company after that. */
     party(dice) {

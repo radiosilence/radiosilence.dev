@@ -46,7 +46,7 @@ export const put = (model, at, axes, ink, zone, out = []) => {
     if (one.box) out.push({ zone, ink: ink(one.ink), glows: one.glows, is: boxed(at, axes, one.box) });
     else {
       const [x, y, z, r, X, Y, Z, R, flat] = one.tube;
-      out.push({ zone, ink: ink(one.ink), glows: one.glows, cut: one.cut, ...tube(place(at, axes, x, y, z), place(at, axes, X, Y, Z), r, R, flat === 1 ? undefined : axes[flat < 0 ? 1 : 0], Math.abs(flat)) });
+      out.push({ zone, ink: ink(one.ink), glows: one.glows, cut: one.cut, ...tube(place(at, axes, x, y, z), place(at, axes, X, Y, Z), r, R, one.wide ?? (flat === 1 ? undefined : axes[flat < 0 ? 1 : 0]), Math.abs(flat)) });
     }
   }
   return out;

@@ -27,7 +27,7 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
   const w = {
     phase: "ride", t: 0, floor, from: floor, hits: 0, bags: BAGS, spare: 0, gap: 0, duck: 0, behind: 0, squeeze: 1, cam: [0, EYE, STAND],
     cast: [], props: [], riders: [], flying: [], loose: [], marks: [], events: [], past: [], stow: undefined, runners: [],
-    name: "", said: "", light: 1, next: undefined, waits: 0, steps: 0, shots: 0, number: meetNumber(dice),
+    name: "", said: "", light: 1, next: undefined, waits: 0, steps: 0, shots: 0, number: meetNumber(dice, floor),
     did: { guns: 0, early: 0, knees: 0, sorry: 0, rides: 0 },
   };
   let riders = 0, cooling = 0, moment = 0, pressed = 0, lines = [];
@@ -74,6 +74,8 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
     say("");
     Object.assign(w, { cast: cast.map((one) => mind({ ...one, inks })), props: props.map((is) => ({ ...is })), inks, look, isDark, lights, loose: [], marks: [], void: false, waits: 0, t: 0, phase: "opening", bags: w.next.isTop ? 1 : BAGS + w.spare, clear: 0, fired: 0, ending: undefined });
     w.hadGuns = w.cast.some(isArmed);
+    // A dark floor is dark before the doors open. Going dark in front of you and then light again would be a flash.
+    w.light = isDark ? 0.34 : 1;
     // Long enough for the last of them to have fired, and for you to have something left to do about it. A floor with
     // nothing wrong with it lasts for as long as its joke.
     const armed = w.cast.filter(isArmed), slow = needs(w.floor), beat = Math.max(0, ...w.cast.map((is) => (is.turns?.at ?? 0)));
