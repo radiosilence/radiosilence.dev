@@ -227,8 +227,14 @@ export const mount = ({ stage, dice, input, sound, save, settings, asked, say })
       }
       // Getting behind the door brings the door across. Moving the view instead drags everybody past, there and back.
       if (w.behind > 0) {
-        const edge = Math.round(across * (1 - 0.95 * w.behind)), grey = w.look ? w.look.wall.map((is, at) => STEEL[at] * 0.6 + is * 0.3) : STEEL;
-        paint.paint([], { ...view, within: [edge, 0, across - edge, down], back: grey });
+        const edge = Math.round(across * (1 - 0.95 * w.behind)), jamb = Math.min(across - edge, flat(half, 0)[0] < across ? Math.round(across - flat(half, 0)[0]) : 0);
+        const door = w.look && w.gap > 0 ? w.look.door.map((is) => is * w.light) : LIFT.panel;
+        // On the back of it, a seam round the edge and a dent for everything that it has stopped, which move as it does.
+        const shift = 1.9 * (1 - w.behind), on = (x, y, z = 1) => [cam[0] + (x + shift) * lens.wide * z, cam[1] + (y * lens.high - lens.shift) * z, cam[2] + z], [dark, light] = [door.map((is) => is * 0.8), door.map((is) => Math.min(1, is * 1.12))];
+        const seam = (x, y, wide_, high_) => ({ is: box(on(x, y), [wide_ * lens.wide, high_ * lens.high, 0.0005]), ink: dark, glows: true });
+        const back = [seam(-0.03, 0.86, 0.74, 0.005), seam(-0.03, -0.86, 0.74, 0.005), seam(-0.77, 0, 0.003, 0.865), seam(0.71, 0, 0.003, 0.865), ...w.dents.slice(-14).flatMap(([x, y]) => [round(on(x, y, 0.99), 0.034, dark), round(on(x - 0.008, y + 0.012, 0.98), 0.022, light)])];
+        paint.paint(back, { ...view, within: [edge, 0, across - edge - jamb, down], back: door });
+        paint.paint([], { ...view, within: [across - jamb, 0, jamb, down], back: STEEL });
         paint.paint([], { ...view, within: [edge, 0, Math.round(across * 0.008), down], back: EDGE });
       }
       number.textContent = w.floor;

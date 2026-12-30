@@ -3,7 +3,7 @@
 //
 // The same scene has more than one truth, so knowing it from the last run is a warning and not an answer.
 
-import { COAT, GOWN, LOOKS, STONE, SUIT, WALL, WHITES, at, facing, gobo, gun, inksOf, later, pick, row, some, who } from "./floor.js";
+import { doorOf, COAT, GOWN, LOOKS, STONE, SUIT, WALL, WHITES, at, facing, gobo, gun, inksOf, later, pick, row, some, who } from "./floor.js";
 import { HABITS } from "./number.js";
 import * as P from "./props.js";
 
@@ -421,7 +421,7 @@ const crowd = (d, cast, n) => {
 };
 
 const finish = (d, scene, made, more) => {
-  const look = { ...LOOKS[scene.look], gobo: scene.gobo }, flip = d.below(2) ? -1 : 1;
+  const look = { ...LOOKS[scene.look], gobo: scene.gobo, door: doorOf(scene.look) }, flip = d.below(2) ? -1 : 1;
   for (const one of made.cast) {
     one.x *= flip;
     one.face *= flip;

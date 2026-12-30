@@ -27,7 +27,7 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
   const w = {
     phase: "ride", t: 0, floor, from: floor, hits: 0, bags: BAGS, spare: 0, gap: 0, duck: 0, behind: 0, squeeze: 1, cam: [0, EYE, STAND],
     cast: [], props: [], riders: [], flying: [], loose: [], marks: [], events: [], past: [], stow: undefined, runners: [],
-    name: "", said: "", light: 1, next: undefined, waits: 0, steps: 0, shots: 0, number: meetNumber(dice, floor),
+    name: "", said: "", light: 1, next: undefined, waits: 0, dents: [], steps: 0, shots: 0, number: meetNumber(dice, floor),
     did: { guns: 0, early: 0, knees: 0, sorry: 0, rides: 0 },
   };
   let riders = 0, cooling = 0, moment = 0, pressed = 0, lines = [];
@@ -123,6 +123,7 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
       who.cool = Math.max(20, 66 - w.floor * 1.3);
       if (w.waits < 2) w.lasts += 60;
       w.waits += 1;
+      w.dents.push([dice() * 1.4 - 0.75, dice() * 1.2 - 0.45]);
       tell("miss");
       say("They hit the door.");
     } else if (isYou) {
