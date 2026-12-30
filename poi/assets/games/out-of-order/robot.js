@@ -19,6 +19,12 @@ export const EARS = {
     const next = call.lines.find((line) => line.to > now + 12 && line.from < now + 60);
     return next?.side;
   },
+  /** Knows the call, and lets only some of it through: what gives away one of `wants`, and none of what gives away `shuns`. */
+  editor: (wants, shuns = []) => ({ call, now }) => {
+    const next = call.lines.find((line) => line.to > now && line.from < now + 50 && line.tags.some((tag) => wants.includes(tag) || shuns.includes(tag)));
+    if (!next) return null;
+    return next.tags.some((tag) => shuns.includes(tag)) ? null : next.side;
+  },
 };
 
 /** Presses for a wire until the clip has been told to go there. */
@@ -46,12 +52,12 @@ export const wanderer = ({ dice, ear = EARS.ahead(), rings = 0.5, takes = 0.4 })
       return { pressed: reach(s.wire, ear(s.wire)) };
     }
     if (goal === null) {
-      const all = game.spots().filter(({ kind }) => kind !== "bolts" && kind !== "thing");
+      const all = game.spots().filter(({ kind }) => !["bolts", "thing"].includes(kind) || dice() < 0.2);
       const isDone = s.tonight.length === 2;
       const cabinet = all.find(({ kind }) => kind === "cabinet");
       const spot = isDone || (cabinet && !game.calls().length) || dice() < 0.3 ? all[dice.below(all.length)] : cabinet ?? all[dice.below(all.length)];
       goal = spot.x;
-      plan = spot.kind === "phone" ? { left: dice() < takes ? 400 : 60 + dice.below(120) } : { left: 1 };
+      plan = spot.kind === "phone" ? { left: dice() < takes ? 400 : 60 + dice.below(120) } : { left: spot.kind === "van" || spot.kind === "cabinet" ? 1 : 20 };
     }
     if (Math.abs(goal - s.x) > 2) return { goto: goal };
     plan.left -= 1;

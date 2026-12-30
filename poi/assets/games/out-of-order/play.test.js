@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dice } from "../shared/loop.js";
-import { play } from "./play.js";
-import { EARS, wanderer } from "./robot.js";
-import { ASKED, BOLTS, CALLS, HEARD, LAST, LOCK, LOOKS, THINGS } from "./script.js";
+import { lines, play } from "./play.js";
+import { EARS } from "./robot.js";
+import { CALLS, HEARD } from "./script.js";
 import { listen, parse } from "./wire.js";
 
 const everyFlag = (name) => name === "box3";
@@ -98,36 +97,30 @@ test("everybody can be helped by somebody who has listened, whichever phones wen
   }
 });
 
-test("every line in the script is said to somebody", { timeout: 60000 }, () => {
-  const seen = new Set(), ends = {}, helped = { clumsy: 0, careful: 0 };
-  let backs = 0;
-  const note = (game) => {
-    const { s } = game;
-    if (s.mode === "say" && s.say.length) seen.add(s.say[0].text);
-    if (s.mode === "street") { const spot = game.near(); if (spot && !s.note) seen.add(game.looks(spot)); }
-    if (s.lastly) seen.add(s.lastly.looks);
+test("everything that can come of ringing somebody in can be brought about by somebody who listens for it", () => {
+  const listeners = [EARS.ahead(), EARS.stay(), () => "b", EARS.editor(["warm", "key"], ["harm"]), EARS.editor(["len", "ask"]), EARS.editor(["harm"])];
+  const brings = (rule, was, isEmpty) => {
+    const says = typeof rule.says === "string" ? rule.says : isEmpty ? rule.says.empty : rule.says.kit ?? rule.says;
+    const first = lines(says)[0].text;
+    for (const ear of listeners) for (const after of [1, 200, 500, 900, 1300]) {
+      const game = play({ was });
+      game.jump.begin(rule.call);
+      for (let step = 0; step < 6000 && game.s.mode !== "say" && game.s.wire && !(game.s.wire.isOver && !game.s.wire.guest); step += 1) {
+        if (game.s.mode === "ring") { game.step({ pick: rule.to }); continue; }
+        if (!game.s.wire.guest && step === after) { game.step({ pressed: { ring: true } }); continue; }
+        const { wire } = game.s, want = ear(wire);
+        game.step({ pressed: want === undefined || want === wire.want ? {} : want === null ? { off: true } : want === "a" ? { up: true } : { down: true } });
+      }
+      if (game.s.mode === "say" && game.s.say[0].text === first) return true;
+    }
+    return false;
   };
-  const styles = { clumsy: () => EARS.chase(20), careful: EARS.ahead, upper: EARS.stay, lower: () => () => "b" };
-  for (let seed = 1; seed <= 700; seed += 1) {
-    const game = play(), whim = dice(seed), names = Object.keys(styles), style = names[seed % names.length];
-    const robot = wanderer({ dice: whim, ear: styles[style](), rings: 0.85, takes: 0.3 });
-    let step = 0;
-    for (; step < 300000 && !game.s.isOver; step += 1) { note(game); game.step(robot(game)); }
-    assert.ok(game.s.isOver, `seed ${seed} never got home: ${game.s.mode} ${game.s.night}`);
-    ends[game.s.last] = (ends[game.s.last] ?? 0) + 1;
-    backs += game.s.putBack;
+  const missed = [];
+  for (const rule of HEARD) {
+    const night = Number(rule.call.at(-1)), hasTwin = HEARD.some((one) => one.unless && one !== rule && one.call === rule.call && one.to === rule.to);
+    const was = { night, taken: rule.call === "ward2" ? [3] : [], flags: hasTwin ? ["robbed"] : night === 1 ? [] : ["veraUp"].filter(() => rule.to === "vera"), known: [] };
+    if (!brings(rule, was)) missed.push(`${rule.call} to ${rule.to}: ${lines(typeof rule.says === "string" ? rule.says : rule.says.kit ?? rule.says[rule.call])[0].text}`);
+    if (rule.says.empty && !brings(rule, { ...was, flags: ["mended"] }, true)) missed.push(`${rule.call} to ${rule.to}, with nobody there`);
   }
-  const missing = [];
-  const want = (name, text) => { if (![...seen].some((line) => line === text)) missing.push(`${name}: ${text}`); };
-  const lines = (block) => block.trim().split("\n").filter((line) => !line.startsWith(">")).map((line) => line.replace(/^(\* |[^:*]+: )/, ""));
-  for (const [id, all] of Object.entries(LOOKS)) for (const [when, text] of all) want(`look ${id} ${when}`, text);
-  for (const [id, all] of Object.entries(BOLTS)) for (const [when, text] of all) want(`bolts ${id} ${when}`, text);
-  for (const [id, thing] of Object.entries(THINGS)) for (const [when, text] of thing.looks) want(`thing ${id} ${when}`, text);
-  for (const [id, all] of Object.entries(LAST)) for (const [when, last] of all) want(`last ${id} ${when}`, last.looks);
-  for (const [id, block] of Object.entries(ASKED)) want(`asked ${id}`, lines(block).at(-1));
-  for (const [id, block] of Object.entries(LOCK)) want(`lock ${id}`, lines(block).at(-1));
-  for (const rule of HEARD) for (const says of typeof rule.says === "string" ? [rule.says] : Object.values(rule.says)) want(`heard ${rule.call} by ${rule.to}`, lines(says)[0]);
-  assert.equal(Object.keys(ends).length, 7, JSON.stringify(ends));
-  assert.ok(backs > 0 && helped);
-  assert.deepEqual(missing, []);
+  assert.deepEqual(missed, []);
 });

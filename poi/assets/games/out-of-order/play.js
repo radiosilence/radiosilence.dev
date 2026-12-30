@@ -135,7 +135,6 @@ export const play = ({ was = null, keep = () => {}, hear = () => {} } = {}) => {
   };
   const home = () => {
     if (s.night === 1 && !flags.has("lockDone")) flags.add("lockDone").add("robbed");
-    if (s.night === 2 && has("box3")) flags.add("nellTold");
     if (s.night === 2 && flags.has("lenVera")) flags.add("veraUp");
     if (s.night < 3) {
       s.card = { title: `${LEFT[left()]} left.`, text: "", button: NIGHTS[s.night] };
