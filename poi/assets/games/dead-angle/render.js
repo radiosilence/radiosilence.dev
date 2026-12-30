@@ -1004,7 +1004,7 @@ export function createRenderer(canvas) {
         pushCircle(px - p.dashDx * 28, py - p.dashDy * 28, PLAYER_R * 0.8, 12, 0.40, 0.76, 1.0, 0.18);
       }
       scaleAbout(px, py, FIGURE);
-      drawOperative(p, px, py, p.invuln > 0 && state.step % 6 < 3);
+      drawOperative(p, px, py, p.invuln > 0 && (calm || state.step % 6 < 3));
       scaleAbout(0, 0, 1);
 
       if (!calm && p.recoil >= 5) {
