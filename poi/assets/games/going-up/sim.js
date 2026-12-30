@@ -120,7 +120,7 @@ export const run = ({ dice, floor = 1, isNew = true, scene, top = TOP }) => {
     Object.assign(who, { wind: 0, cool: 30, flash: 4, since: undefined });
     if (isMissed) {
       // Somebody who has just missed has to start again, and the doors wait for it.
-      who.cool = Math.max(26, 66 - w.floor);
+      who.cool = Math.max(20, 66 - w.floor * 1.3);
       if (w.waits < 2) w.lasts += 60;
       w.waits += 1;
       tell("miss");

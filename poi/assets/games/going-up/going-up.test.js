@@ -81,11 +81,17 @@ test("everybody with a gun gets to use it on somebody who does nothing, so that 
 });
 
 test("somebody quicker gets further, and so does somebody who can tell a gun from a hairdryer", () => {
-  const far = (how) => middle(seeds(13).map((seed) => climb({ seed, ...how }).floor));
-  const [quick, usual, slow] = [250, 400, 600].map((react) => far({ react }));
-  assert.ok(quick >= usual + 4 && usual >= slow + 4, `floors ${quick}, ${usual} and ${slow}`);
-  assert.ok(usual > far({ react: 400, reads: false }), "reading is worth nothing");
-  assert.ok(slow >= 6, `a slow player sees only ${slow} floors`);
+  // How far, and how many hits for every ten floors: the best of them would go on past the top of any building.
+  const goes = (how) => {
+    let hits = 0, floors = 0;
+    const far = middle(seeds(13).map((seed) => { const { floor } = climb({ seed, ...how, watch: (w) => { hits += w.events.filter((is) => is.what === "hit").length; } }); floors += floor; return floor; }));
+    return { far, hits: (hits / floors) * 10 };
+  };
+  const [quick, usual, slow, waits] = [{ react: 250 }, { react: 400 }, { react: 600 }, { react: 400, reads: false }].map(goes);
+  assert.ok(usual.hits >= quick.hits * 1.15 && slow.hits >= usual.hits * 1.15, `hits ${quick.hits}, ${usual.hits} and ${slow.hits}`);
+  assert.ok(quick.far >= usual.far && usual.far >= slow.far + 6, `floors ${quick.far}, ${usual.far} and ${slow.far}`);
+  assert.ok(usual.far >= waits.far + 6, "reading is worth nothing");
+  assert.ok(slow.far >= 6, `a slow player sees only ${slow.far} floors`);
 });
 
 test("every scene can be cleared without a hit, on the highest floor too, by somebody who isn't quick", () => {

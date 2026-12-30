@@ -416,7 +416,7 @@ const crowd = (d, cast, n) => {
   const guns = cast.filter((is) => is.holds === "pistol" || is.draws), first = d.below(2) ? 1 : -1;
   // Not where they would stand in front of somebody else's gun.
   const side = [first, -first].find((way) => !guns.some((is) => Math.abs(is.x / (is.z + 0.4) - way * 0.54) < 0.25));
-  if (guns.length && side && guns.length < (n > 21 ? 3 : 2) && d() < 0.32 + n * 0.014) cast.push(gun(d, side * 5.2, 3.7, "you", { pose: "low", at: 58, wear: COAT, walks: { at: 14, to: [side * 2.2, 3.7], pace: 0.055 } }));
+  if (guns.length && side && guns.length < (n > 21 ? 3 : 2) && d() < 0.3 + n * 0.02) cast.push(gun(d, side * 5.2, 3.7, "you", { pose: "low", at: 58, wear: COAT, walks: { at: 14, to: [side * 2.2, 3.7], pace: 0.055 } }));
   if (d() < 0.3) cast.push(who(d, first * -5, 3.1, { pose: "carry", holds: pick(d, ["tray", "fish", "cake", "drinks"]), walks: { at: 10, to: [first * 7, 3.1], pace: 0.042 } }));
 };
 
